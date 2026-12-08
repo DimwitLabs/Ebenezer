@@ -99,6 +99,29 @@ func (s *Store) LatestPrices(ctx context.Context, isins []string) (map[string]Qu
 	return out, rows.Err()
 }
 
+// PricesOn returns each ISIN's close on day, or on the last trading day within a week before it.
+func (s *Store) PricesOn(ctx context.Context, isins []string, day time.Time) (map[string]float64, error) {
+	out := map[string]float64{}
+	if len(isins) == 0 {
+		return out, nil
+	}
+	rows, err := s.pool.Query(ctx, s.q(`SELECT DISTINCT ON (isin) isin, close::float8 FROM {s}.prices
+		WHERE isin = ANY($1) AND day <= $2 AND day > $2::date - 7 ORDER BY isin, day DESC`), isins, day)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var isin string
+		var close float64
+		if err := rows.Scan(&isin, &close); err != nil {
+			return nil, err
+		}
+		out[isin] = close
+	}
+	return out, rows.Err()
+}
+
 // SaveIndustries updates each company's industry; one missing from the list keeps whatever industry it had.
 func (s *Store) SaveIndustries(ctx context.Context, industries map[string]string) error {
 	isins := make([]string, 0, len(industries))

@@ -645,3 +645,19 @@ export interface ExportPortfolio {
   slug: string;
   files: ExportFile[];
 }
+
+export interface TrendPoint {
+  day: string;
+  xirr: number | null;
+  benchmark: number | null;
+  value: number;
+  invested: number;
+  unpriced: number;
+}
+
+export interface Trend {
+  options: { id: string; name: string }[];
+  points: TrendPoint[];
+  fetching: boolean;
+  left: string[];
+}

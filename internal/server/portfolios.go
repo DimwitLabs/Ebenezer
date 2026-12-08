@@ -404,6 +404,19 @@ func (s *Server) snapshots(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func (s *Server) xirrTrend(w http.ResponseWriter, r *http.Request) error {
+	_, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	t, err := s.app.XIRRTrend(r.Context(), p, r.URL.Query().Get("section"))
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, t)
+	return nil
+}
+
 func (s *Server) benchmark(w http.ResponseWriter, r *http.Request) error {
 	_, p, err := s.portfolio(r)
 	if err != nil {

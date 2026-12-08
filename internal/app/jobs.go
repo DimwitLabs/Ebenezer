@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
@@ -418,6 +419,11 @@ func (a *App) needHistory(sum value.Summary, series value.Series) {
 	if len(series) > 0 && !series[0].Day.After(first.AddDate(0, 0, 7)) {
 		return
 	}
+	a.fetchHistory()
+}
+
+// fetchHistory starts the benchmark job, at most hourly so a source that has nothing more never gets asked on every look.
+func (a *App) fetchHistory() {
 	a.mu.Lock()
 	tried := a.historyTried
 	if time.Since(tried) < benchmarkRetry {
@@ -443,9 +449,13 @@ func (a *App) backfill(ctx context.Context) (string, error) {
 	if recent != "" {
 		fact(ctx, "Last month", recent)
 	}
+	years, yerr := a.yearEndCloses(ctx, holidays)
+	if years != "" {
+		fact(ctx, "Year ends", years)
+	}
 	// Saved even when the run is stopped, so the days found are never asked for again.
 	serr := a.Store.SetSetting(context.WithoutCancel(ctx), holidaysSetting, holidays)
-	return msg, errors.Join(rerr, err, serr)
+	return msg, errors.Join(rerr, err, yerr, serr)
 }
 
 func (a *App) recentCloses(ctx context.Context, holidays map[string]bool) (string, error) {
@@ -555,20 +565,114 @@ func (a *App) recentFunds(ctx context.Context, since time.Time, holidays map[str
 	return fmt.Sprintf("%d days of fund NAVs added", added), nil
 }
 
+// firstInvestment is the earliest cash flow across every portfolio, which is how far back history is needed.
+func (a *App) firstInvestment(ctx context.Context, ps []store.Portfolio) (time.Time, error) {
+	var first time.Time
+	for i := range ps {
+		f, err := a.EarliestFlow(ctx, &ps[i])
+		if err != nil {
+			return time.Time{}, err
+		}
+		if !f.IsZero() && (first.IsZero() || f.Before(first)) {
+			first = f
+		}
+	}
+	return first, nil
+}
+
+// yearEndsSetting maps each past year to the trading day whose closes were saved for it, so the XIRR trend can value holdings then.
+const yearEndsSetting = "year_end_closes"
+
+const noYearEnd = "none"
+
+// yearEndCloses saves one day of share closes and fund NAVs for the last trading day of every year since the first investment.
+func (a *App) yearEndCloses(ctx context.Context, holidays map[string]bool) (string, error) {
+	ps, err := a.Store.AllPortfolios(ctx)
+	if err != nil {
+		return "", err
+	}
+	first, err := a.firstInvestment(ctx, ps)
+	if err != nil || first.IsZero() {
+		return "", err
+	}
+	done := map[string]string{}
+	if _, err := a.Store.Setting(ctx, yearEndsSetting, &done); err != nil {
+		return "", err
+	}
+	added := 0
+	for y := first.Year(); y < Today().Year(); y++ {
+		if done[strconv.Itoa(y)] != "" {
+			continue
+		}
+		day, err := a.yearEndClose(ctx, y, holidays)
+		if err != nil {
+			return plural(added, "year", "years") + " added", err
+		}
+		// A year with no trading day on file, such as one before the exchange's archive, is noted so it is never asked for again.
+		done[strconv.Itoa(y)] = noYearEnd
+		if !day.IsZero() {
+			done[strconv.Itoa(y)] = day.Format("2006-01-02")
+			added++
+		}
+		if err := a.Store.SetSetting(ctx, yearEndsSetting, done); err != nil {
+			return "", err
+		}
+	}
+	if added == 0 {
+		return "", nil
+	}
+	return plural(added, "year", "years") + " added", nil
+}
+
+// yearEndClose walks back from 31 December to the year's last trading day and saves its closes, prices only: an old file's names are out of date.
+func (a *App) yearEndClose(ctx context.Context, year int, holidays map[string]bool) (time.Time, error) {
+	for d := time.Date(year, 12, 31, 0, 0, 0, 0, time.UTC); d.Day() > 20; d = d.AddDate(0, 0, -1) {
+		key := d.Format("2006-01-02")
+		if d.Weekday() == time.Saturday || d.Weekday() == time.Sunday || holidays[key] {
+			continue
+		}
+		nse, err := a.Market.NSE(ctx, d)
+		if errors.Is(err, market.ErrNoData) {
+			holidays[key] = true
+			continue
+		}
+		if err != nil {
+			return time.Time{}, err
+		}
+		_, shares := toStore(nse, nil)
+		if err := a.Store.SavePrices(ctx, "nse", nil, shares); err != nil {
+			return time.Time{}, err
+		}
+		navs, err := a.Market.AMFIHistory(ctx, d.AddDate(0, 0, -3), d)
+		if err != nil && !errors.Is(err, market.ErrNoData) {
+			return time.Time{}, err
+		}
+		latest := map[string]market.Quote{}
+		for _, q := range navs {
+			if l, ok := latest[q.ISIN]; !q.Day.After(d) && (!ok || q.Day.After(l.Day)) {
+				latest[q.ISIN] = q
+			}
+		}
+		funds := make([]store.Price, 0, len(latest))
+		for _, q := range latest {
+			funds = append(funds, store.Price{ISIN: q.ISIN, Day: q.Day, Close: q.Close})
+		}
+		if err := a.Store.SavePrices(ctx, "amfi", nil, funds); err != nil {
+			return time.Time{}, err
+		}
+		return d, nil
+	}
+	return time.Time{}, nil
+}
+
 func (a *App) indexHistory(ctx context.Context, holidays map[string]bool) (string, error) {
 	ps, err := a.Store.AllPortfolios(ctx)
 	if err != nil {
 		return "", err
 	}
-	var first time.Time
-	for i := range ps {
-		f, err := a.EarliestFlow(ctx, &ps[i])
-		if err != nil {
-			return "", err
-		}
-		if !f.IsZero() && (first.IsZero() || f.Before(first)) {
-			first = f
-		}
+	first, err := a.firstInvestment(ctx, ps)
+	if err != nil {
+		return "", err
 	}
 	if first.IsZero() {
 		return "nothing invested yet", nil

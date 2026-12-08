@@ -91,7 +91,7 @@ func (a *App) savedNotes(ctx context.Context, portfolioID string) (map[string]wr
 	notes := map[string]written{}
 	if saved.Voice == notesVersion && len(saved.Notes) > 0 {
 		if err := json.Unmarshal(saved.Notes, &notes); err != nil {
-			slog.Warn("voiced notes unreadable, writing them again", "portfolio", portfolioID, "err", err)
+			slog.Warn("[notes/voiced]: voiced notes unreadable, writing them again", "portfolio", portfolioID, "err", err)
 			return map[string]written{}, nil
 		}
 	}
@@ -104,17 +104,17 @@ func (a *App) VoicedNotes(ctx context.Context, p *store.Portfolio, sum *Portfoli
 	note, tabs = a.Note(sum, items, v), a.TabNotes(sum, v.Tone)
 	sl, err := a.slices(ctx, p, sum, items)
 	if err != nil {
-		slog.Error("building note ledgers", "portfolio", p.ID, "err", err)
+		slog.Error("[notes/ledger]: building note ledgers failed", "portfolio", p.ID, "err", err)
 		return note, tabs, false
 	}
 	saved, err := a.savedNotes(ctx, p.ID)
 	if err != nil {
-		slog.Error("reading voiced notes", "portfolio", p.ID, "err", err)
+		slog.Error("[notes/voiced]: reading voiced notes failed", "portfolio", p.ID, "err", err)
 		return note, tabs, false
 	}
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {
-		slog.Error("reading settings", "err", err)
+		slog.Error("[notes/settings]: reading settings failed", "err", err)
 		return note, tabs, false
 	}
 	stale := false

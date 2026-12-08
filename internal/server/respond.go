@@ -43,7 +43,7 @@ func (s *Server) wrap(h handler) http.HandlerFunc {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 			return
 		}
-		slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+		slog.Error("[server/request]: request failed", "method", r.Method, "path", r.URL.Path, "err", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "something went wrong on the server"})
 	}
 }

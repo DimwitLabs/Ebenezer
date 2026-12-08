@@ -71,12 +71,12 @@ func (a *App) health(ctx context.Context) (string, error) {
 	}
 	if len(alerts) > 0 {
 		if err := a.notify(ctx, "Ebenezer: a source is failing", strings.Join(alerts, "\n"), "warning"); err != nil {
-			slog.Error("ntfy", "err", err)
+			slog.Error("[health/ntfy]: sending failed", "err", err)
 		}
 	}
 	if len(back) > 0 {
 		if err := a.notify(ctx, "Ebenezer: a source is back", strings.Join(back, "\n"), "white_check_mark"); err != nil {
-			slog.Error("ntfy", "err", err)
+			slog.Error("[health/ntfy]: sending failed", "err", err)
 		}
 	}
 	var bad []string

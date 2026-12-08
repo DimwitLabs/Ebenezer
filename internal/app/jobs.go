@@ -141,11 +141,11 @@ func (a *App) run(ctx context.Context, job, portfolioID string, catchUp *time.Ti
 	}
 	id, err := a.Store.StartJob(ctx, job, pid, catchUp)
 	if errors.Is(err, store.ErrNotFound) {
-		slog.Info("already caught up", "job", job, "portfolio", portfolioID)
+		slog.Info("[jobs/run]: already caught up", "job", job, "portfolio", portfolioID)
 		return false
 	}
 	if err != nil {
-		slog.Error("starting job", "job", job, "err", err)
+		slog.Error("[jobs/run]: starting a job failed", "job", job, "err", err)
 		return false
 	}
 	ctx, details := withFacts(ctx)
@@ -174,14 +174,14 @@ func (a *App) run(ctx context.Context, job, portfolioID string, catchUp *time.Ti
 		err = errStopped
 	}
 	if err != nil {
-		slog.Error("job failed", "job", job, "portfolio", portfolioID, "err", err)
+		slog.Error("[jobs/run]: job failed", "job", job, "portfolio", portfolioID, "err", err)
 		if msg != "" {
 			msg += "; "
 		}
 		msg += err.Error()
 	}
 	if ferr := a.Store.FinishJob(context.Background(), id, err == nil, msg, details.all()); ferr != nil {
-		slog.Error("finishing job", "job", job, "err", ferr)
+		slog.Error("[jobs/run]: finishing a job failed", "job", job, "err", ferr)
 	}
 	return err == nil
 }
@@ -195,7 +195,7 @@ func (a *App) AfterImport() {
 
 func (a *App) startQuietly(job, pid string) {
 	if err := a.Start(job, pid); err != nil && !errors.Is(err, ErrRunning) {
-		slog.Error("starting job", "job", job, "err", err)
+		slog.Error("[jobs/run]: starting a job failed", "job", job, "err", err)
 	}
 }
 
@@ -212,7 +212,7 @@ func (a *App) lastTradingDay(ctx context.Context) (time.Time, []market.Quote, er
 			return d, q, nil
 		}
 		if !errors.Is(err, market.ErrNoData) {
-			slog.Warn("nse bhavcopy", "day", d.Format("2006-01-02"), "err", err)
+			slog.Warn("[jobs/nse]: bhavcopy failed", "day", d.Format("2006-01-02"), "err", err)
 		}
 	}
 	return time.Time{}, nil, errors.New("no NSE bhavcopy in the last week")
@@ -486,7 +486,7 @@ func (a *App) recentShares(ctx context.Context, since time.Time, holidays map[st
 			return "", err
 		}
 		if bseErr != nil && !errors.Is(bseErr, market.ErrNoData) {
-			slog.Warn("bse bhavcopy", "day", key, "err", bseErr)
+			slog.Warn("[jobs/bse]: bhavcopy failed", "day", key, "err", bseErr)
 		}
 		fetched++
 		select {
@@ -932,7 +932,7 @@ func (a *App) Schedule(ctx context.Context) {
 	// A new install would value gold at nothing until the first evening run.
 	if m, err := a.LastMetals(ctx); err == nil && m.At.IsZero() {
 		if err := a.fetchMetals(ctx); err != nil {
-			slog.Warn("first gold rate", "err", err)
+			slog.Warn("[jobs/gold]: first gold rate failed", "err", err)
 		}
 	}
 	// Starting from the current minute keeps a restart from firing that minute's jobs twice.
@@ -962,17 +962,17 @@ func (a *App) Schedule(ctx context.Context) {
 func (a *App) tick(ctx context.Context, now time.Time, onTime bool, awake *time.Time) {
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {
-		slog.Error("reading settings", "err", err)
+		slog.Error("[jobs/catchup]: reading settings failed", "err", err)
 		return
 	}
 	ps, err := a.Store.AllPortfolios(ctx)
 	if err != nil {
-		slog.Error("listing portfolios", "err", err)
+		slog.Error("[jobs/catchup]: listing portfolios failed", "err", err)
 	}
 	var started map[string]time.Time
 	if awake != nil {
 		if started, err = a.Store.LastStarts(ctx); err != nil {
-			slog.Error("reading last runs", "err", err)
+			slog.Error("[jobs/catchup]: reading last runs failed", "err", err)
 		}
 	}
 	for _, c := range Chains {
@@ -993,7 +993,7 @@ func (a *App) tick(ctx context.Context, now time.Time, onTime bool, awake *time.
 				a.startChainQuietly(c.Name, pid, nil)
 			} else if awake != nil {
 				if due := w.Missed(now, *awake, started[c.Steps[0].Job+":"+pid]); due != nil {
-					slog.Info("catching up", "schedule", c.Name, "portfolio", pid, "missed", due.Format("2006-01-02 15:04"))
+					slog.Info("[jobs/catchup]: catching up", "schedule", c.Name, "portfolio", pid, "missed", due.Format("2006-01-02 15:04"))
 					a.startChainQuietly(c.Name, pid, due)
 				}
 			}

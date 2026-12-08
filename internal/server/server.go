@@ -50,7 +50,7 @@ func (s *Server) Janitor(ctx context.Context) {
 			return
 		case <-t.C:
 			if err := s.store.PurgeExpiredSessions(ctx); err != nil {
-				slog.Error("purging expired sessions", "err", err)
+				slog.Error("[server/sessions]: purging expired sessions failed", "err", err)
 			}
 			s.loginByIP.sweep()
 			s.loginByEmail.sweep()

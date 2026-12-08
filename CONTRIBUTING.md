@@ -64,6 +64,7 @@ The site at `docs/` is one Docusaurus build: the landing page in `docs/src/pages
 - Format Go with gofmt and TypeScript with prettier at `--print-width 200`; keep CSS to one rule per line and don't run prettier on it
 - Change the database by editing `internal/store/schema.sql` in place; there are no migrations. It runs on every start, so every statement must be safe to run again: `CREATE TABLE IF NOT EXISTS`, `CREATE [UNIQUE] INDEX IF NOT EXISTS`, `ON CONFLICT DO NOTHING` for seed rows, and an update that fills old rows only where they are still empty. To add a column, put it in the `CREATE TABLE` and add `ALTER TABLE {s}.table ADD COLUMN IF NOT EXISTS ...` with the same definition straight after it, so existing databases get it too; a `NOT NULL` column needs a `DEFAULT` for the rows already there. A constraint, type, function or trigger outside a `CREATE TABLE` needs its own guard, such as `CREATE OR REPLACE FUNCTION` or a `DO` block that checks the catalogue first
 - Comment the why, not the what; delete a comment that restates the code beneath it
+- Log with `slog`, writing the message as `[module/context]: what happened`, such as `[jobs/nse]: bhavcopy failed` or `[openrouter/chat]: replied`, and put the details in its fields rather than the message
 - Delete code you make unreachable rather than leaving it behind a flag
 - Include tests for new behaviour and ensure all tests pass before submitting
 - Update CHANGELOG.md with your changes

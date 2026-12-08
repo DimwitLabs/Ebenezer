@@ -29,7 +29,7 @@ func (a *App) Secret(ctx context.Context, name string) string {
 	v, err := a.cfg.Seal.Open(stored)
 	if err != nil {
 		if _, said := a.unopened.LoadOrStore(name, true); !said {
-			slog.Error("opening secret", "name", name, "err", err)
+			slog.Error("[secrets/open]: opening a secret failed", "name", name, "err", err)
 		}
 	}
 	return v
@@ -38,7 +38,7 @@ func (a *App) Secret(ctx context.Context, name string) string {
 func (a *App) storedSecret(ctx context.Context, name string) string {
 	var v string
 	if _, err := a.Store.Setting(ctx, name, &v); err != nil {
-		slog.Error("reading secret", "name", name, "err", err)
+		slog.Error("[secrets/read]: reading a secret failed", "name", name, "err", err)
 	}
 	return v
 }

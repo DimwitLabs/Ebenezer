@@ -73,7 +73,7 @@ func run() error {
 		return err
 	}
 	if !secureCookies {
-		slog.Warn("EBENEZER_SECURE_COOKIES=false: cookies work over plain http; use this for local testing only")
+		slog.Warn("[server/start]: EBENEZER_SECURE_COOKIES=false, so cookies work over plain http; use this for local testing only")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -106,7 +106,7 @@ func run() error {
 	}
 	go func() {
 		if err := a.RebuildAll(ctx); err != nil {
-			slog.Error("rebuilding holdings at startup", "err", err)
+			slog.Error("[holdings/startup]: rebuilding holdings failed", "err", err)
 		}
 	}()
 	srv := server.New(a, server.Config{SecureCookies: secureCookies, SessionTTL: time.Duration(sessionHours) * time.Hour}, web.Dist())
@@ -126,7 +126,7 @@ func run() error {
 	}
 	errs := make(chan error, 1)
 	go func() {
-		slog.Info("ebenezer listening", "addr", addr, "schema", schema, "scheduler", scheduler, "version", version)
+		slog.Info("[server/start]: listening", "addr", addr, "schema", schema, "scheduler", scheduler, "version", version)
 		errs <- httpServer.ListenAndServe()
 	}()
 
@@ -162,7 +162,7 @@ func main() {
 		os.Exit(healthcheck())
 	}
 	if err := run(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		slog.Error("ebenezer stopped", "err", err)
+		slog.Error("[server/stop]: stopped", "err", err)
 		os.Exit(1)
 	}
 }

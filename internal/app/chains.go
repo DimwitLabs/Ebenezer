@@ -68,7 +68,7 @@ func (a *App) startChain(name, portfolioID string, catchUp *time.Time) error {
 
 func (a *App) startChainQuietly(name, portfolioID string, catchUp *time.Time) {
 	if err := a.startChain(name, portfolioID, catchUp); err != nil && !errors.Is(err, ErrRunning) {
-		slog.Error("starting schedule", "schedule", name, "err", err)
+		slog.Error("[schedule/start]: starting a schedule failed", "schedule", name, "err", err)
 	}
 }
 
@@ -111,7 +111,7 @@ func (a *App) runChain(ctx context.Context, key string, c Chain, portfolioID str
 			if !c.Portfolio {
 				ps, err := a.Store.AllPortfolios(ctx)
 				if err != nil {
-					slog.Error("listing portfolios", "err", err)
+					slog.Error("[schedule/run]: listing portfolios failed", "err", err)
 					return
 				}
 				pids = pids[:0]

@@ -113,7 +113,7 @@ export default function Home() {
       <main className="eb">
         <section className="phero">
           <h1>Bah, Humbug!</h1>
-          <p className="plede">I Am Ebenezer. I keep a ledger of everything you own, on your own server, and I tell you plainly how it is doing.</p>
+          <p className="plede">I am Ebenezer. I keep a ledger of everything you own, on your own server, and I tell you plainly how it is doing.</p>
           <div className="ctas">
             <a className="btn" href="#run">
               <Icon name="dns" />

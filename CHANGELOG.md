@@ -5,6 +5,30 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Grouped Portfolios:** Bring several portfolios into one read-only view, with each kind in one merged section, every row saying whose it is, and everyone's spends and cards counted.
+- **Any Statement:** A statement without a built-in reader can still come in. Say what it is, see exactly what your model is sent with names and numbers disguised, and the reader it writes runs on the file in your browser.
+- **XIRR Over Time:** Your XIRR at the end of each past year and today, beside your index on the same money, for everything or one section.
+- **Fund And Bond Lookup:** Find a fund by its house or by name when a file's scheme name doesn't match AMFI's. Bonds get a type and a maturity, read from the exchange's code when it holds one.
+- **Imports That Fit The File:** A list of what you hold comes in at cost, and a bank statement or gold app history folds into one row per account or lot, with its withdrawals added to Expenses if you choose. A saved template is offered when a file's columns match it.
+- **Your Own Tone:** Describe how Ebenezer should sound in one word of your own.
+
+### Changed
+
+- **Ask:** Answers from every holding, not only the biggest in each section.
+- **Future:** The third lane shows what your 20-year estimate buys in today's money, and every figure carries its lane's colour.
+- **Data On Phones:** Rows show as cards, with the figure each one is valued by up front.
+- **Passwords:** Mix at least two of letters, numbers and symbols, and leave out your name and email.
+
+### Fixed
+
+- **Prices From Before July 2024:** NSE's older bhavcopy format is read, so past year ends and history can be priced.
+- **News From BSE:** Announcements load again, and a late indices file no longer fails the evening's prices.
+- **After An Update:** A page opened on the old version reloads instead of failing to open a screen.
+
 ## [0.1.0] - 2026-10-13
 
 ### Added

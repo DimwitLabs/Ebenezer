@@ -16,7 +16,7 @@ export interface DematHolding {
 }
 
 export interface DematStatement {
-  depository: Depository;
+  depository: Depository | null;
   from: string | null;
   to: string | null;
   holdings: DematHolding[];

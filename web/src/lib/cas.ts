@@ -195,7 +195,9 @@ const CLOSE_BAL_RE = /Closing\s+Unit\s+Balance\s*:?\s*([\d,.]+)/i;
 const NAV_RE = /NAV\s+on\s+(\d{2}-[A-Za-z]{3}-\d{4})\s*:\s*INR\s*([\d,.]+)/i;
 const VALUATION_RE = /(?:Valuation|Market\s+Value)\s+on\s+(\d{2}-[A-Za-z]{3}-\d{4})\s*:\s*INR\s*([\d,.]+)/i;
 const COST_RE = /Total\s+Cost\s+Value\s*:?\s*([\d,.]+)/i;
-const PERIOD_RE = /(\d{2}-[A-Za-z]{3}-\d{4})\s+To\s+(\d{2}-[A-Za-z]{3}-\d{4})/i;
+// A fund house's own statement writes its period its own way: 01-Apr-2024, 01 April 2024 or 01/04/2024, joined by "to" or a dash.
+const PERIOD_DATE = String.raw`\d{1,2}[-\s/][A-Za-z]{3,9}[-\s/,]*\d{4}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4}`;
+const PERIOD_RE = new RegExp(`(${PERIOD_DATE})\\s*(?:to|till|-)\\s*(${PERIOD_DATE})`, "i");
 const AMC_RE = /^(.+?\s+(?:MF|Mutual\s*Fund|Fund\s*House))$/i;
 const DATE_CELL_RE = /^\s*(\d{1,2}[-\s]*[A-Za-z]{3}[-\s]*\d{4})/;
 const HEADER_MARKER_RE = /Registrar\s*:|Advisor\s*:|ISIN\s*:|Nominee\s+\d|\bARN-?\d+\b|\bINA\d+\b/i;
@@ -211,9 +213,11 @@ const MONTHS: Record<string, string> = {
 };
 
 function isoDate(s: string): string | null {
-  const m = /^(\d{1,2})[-\s]*([A-Za-z]{3})[-\s]*(\d{4})$/.exec(s.trim());
+  const n = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s.trim());
+  if (n) return +n[2] >= 1 && +n[2] <= 12 ? `${n[3]}-${n[2].padStart(2, "0")}-${n[1].padStart(2, "0")}` : null;
+  const m = /^(\d{1,2})[-\s/]*([A-Za-z]{3,9})[-\s/,]*(\d{4})$/.exec(s.trim());
   if (!m) return null;
-  const mon = MONTHS[m[2].toLowerCase()];
+  const mon = MONTHS[m[2].slice(0, 3).toLowerCase()];
   return mon ? `${m[3]}-${mon}-${m[1].padStart(2, "0")}` : null;
 }
 
@@ -320,7 +324,7 @@ function regionWarning(buf: string[], where: string): string | null {
 const TOL = 0.005;
 
 // The running unit balance is a checksum: a sign flipped by a cosmetic bracket is corrected, any other gap warned.
-function reconcile(s: Scheme): string[] {
+export function reconcile(s: Scheme): string[] {
   let prev = s.open;
   for (const t of s.transactions) {
     if (t.units === null || t.balance === null) continue;
@@ -373,7 +377,7 @@ export function parseStatement(pages: Page[]): Statement {
 
     lines.forEach((line, i) => {
       const text = line.text;
-      if (from === null) {
+      if (from === null && pageIndex === 0) {
         const m = PERIOD_RE.exec(text);
         if (m) [from, to] = [isoDate(m[1]), isoDate(m[2])];
       }
@@ -489,6 +493,13 @@ export function parseStatement(pages: Page[]): Statement {
     if (w) warnings.push(w);
   }
   for (const f of folios.values()) for (const s of f.schemes) warnings.push(...reconcile(s));
+  // With no period line, the statement runs from its first transaction to its last valuation or transaction.
+  if (to === null) {
+    const schemes = [...folios.values()].flatMap((f) => f.schemes);
+    const days = schemes.flatMap((s) => s.transactions.map((t) => t.date)).sort();
+    from = days[0] ?? null;
+    to = [...days, ...schemes.flatMap((s) => (s.valuedOn ? [s.valuedOn] : []))].sort().at(-1) ?? null;
+  }
   return { from, to, folios: [...folios.values()], warnings };
 }
 

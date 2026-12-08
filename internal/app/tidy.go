@@ -118,3 +118,96 @@ func (a *App) TidyScript(ctx context.Context, p *store.Portfolio, ask TidyAsk) (
 	}
 	return t, nil
 }
+
+// tidyReply asks for the script; a model now and then breaks its own JSON, closing a string with a curly quote,
+// so a bad reply gets one more go with the error shown to it.
+// A script is mechanical work, so thinking is kept short and most of the room goes to the reply itself.
+func tidyReply(ctx context.Context, c openrouter.Client, model string, maxTokens int, msgs []openrouter.Message) (Tidy, error) {
+	var t Tidy
+	for try := 0; ; try++ {
+		text, err := c.Chat(ctx, openrouter.Request{Model: model, Temperature: 0.1, MaxTokens: maxTokens, Think: 1500, JSON: true, Messages: msgs})
+		if err != nil {
+			return Tidy{}, err
+		}
+		err = json.Unmarshal([]byte(text), &t)
+		if err == nil {
+			return t, nil
+		}
+		if try == 1 {
+			return Tidy{}, fmt.Errorf("the model's answer was not a script: %w", err)
+		}
+		msgs = append(msgs, openrouter.Message{Role: "assistant", Content: text},
+			openrouter.Message{Role: "user", Content: fmt.Sprintf("That is not valid JSON (%v). Reply again with the whole JSON object only, using straight double quotes.", err)})
+	}
+}
+
+// StatementAsk is a statement Ebenezer has no reader for: what the person says it is, and the masked opening lines they saw before sending.
+type StatementAsk struct {
+	About    string   `json:"about"`
+	Lines    []string `json:"lines"`
+	Previous string   `json:"previous"`
+	Change   string   `json:"change"`
+}
+
+const statementPrompt = `You write a reader for a financial statement in Ebenezer, a personal finance app.
+Reply with JSON only: {"summary": "...", "steps": ["..."], "code": "..."}
+
+code: the body of a JavaScript function. In scope: rows, every text line of the statement in order, as
+objects {page, text}, where page counts from "1" and text is the line's words left to right, one space
+apart; helpers.number(v) reads any number, helpers.date(v) gives YYYY-MM-DD reading day first,
+helpers.date(v, true) reads month first, helpers.round(n) rounds. The body must return an array of
+objects of strings. No network, no imports, no comments. Keep it short.
+
+Return one object per thing the statement lists, in one of two shapes:
+- A mutual fund transaction: {"type": "transaction", "date", "scheme", "isin", "folio", "action", "units",
+  "amount", "nav"}. action is exactly one of Purchase, SIP, Redemption, Switch in, Switch out,
+  Dividend reinvest, Dividend payout, Other. units is positive for units in and negative for units out.
+  Leave out stamp duty, STT, TDS and note lines; they carry no units.
+- A holding on the statement's date: {"type": "holding", "on", "isin", "name", "kind", "quantity",
+  "price", "value", "cost"}. kind is exactly one of stocks, funds, bonds. on is the date the holdings
+  are as of. cost is what was paid in total, empty when the statement does not say.
+When a statement has transactions, return transactions, not holdings. For each fund, also return its
+unit balances when the statement gives them: {"type": "opening", "isin", "scheme", "folio", "units"} for
+the units held when the statement's period began, and {"type": "balance", "isin", "scheme", "folio",
+"units", "on"} for the closing units. These are units, never rupee values such as cost or market value.
+Numbers are plain digits with no commas; dates are YYYY-MM-DD; isin is the 12-character code when the
+statement gives one, else empty. Read every page, not only the ones you were shown: the sample is the
+start of the file, and later pages repeat its layout. Skip headers, footers, totals and page furniture.
+
+The lines you are shown are masked for privacy: any word that is not common statement vocabulary has
+its letters replaced by X and x, keeping case and length, and every digit except 0 is random. The
+reader runs on the real, unmasked text, so match by layout, position, keywords and the shape of
+values (a date, an amount, a 12-character ISIN), never by a masked word or a particular number.
+
+summary: one plain sentence, under 30 words, saying what the reader finds in this statement.
+steps: one short sentence per decision the reader makes, such as "Takes the scheme from the line
+above each folio." Under 8 steps.`
+
+// StatementScript writes a reader for a statement's text; like TidyScript, the reader runs only in the browser's sandbox.
+func (a *App) StatementScript(ctx context.Context, p *store.Portfolio, ask StatementAsk) (Tidy, error) {
+	key := a.Secret(ctx, OpenRouterKey)
+	if key == "" {
+		return Tidy{}, ErrNoAI
+	}
+	is, err := a.Store.InstanceSettings(ctx)
+	if err != nil {
+		return Tidy{}, err
+	}
+	user := fmt.Sprintf("The person says this statement is: %s\n\nThe first lines of the statement, one per line, as \"page: text\":\n%s", ask.About, strings.Join(ask.Lines, "\n"))
+	if ask.Previous != "" {
+		user += fmt.Sprintf("\n\nThe reader so far:\n%s\n\nChange it: %s", ask.Previous, ask.Change)
+	}
+	// A reader for a whole statement runs longer than a tidy script, and a cut-off reply is no use at all.
+	t, err := tidyReply(ctx, a.ai(key), ModelFor(is, p), 8000, []openrouter.Message{{Role: "system", Content: statementPrompt}, {Role: "user", Content: user}})
+	if err != nil {
+		return Tidy{}, err
+	}
+	t.Summary, t.Code = strings.TrimSpace(t.Summary), strings.TrimSpace(t.Code)
+	if len(t.Steps) > 8 {
+		t.Steps = t.Steps[:8]
+	}
+	if t.Summary == "" || t.Code == "" || len(t.Code) > 16000 {
+		return Tidy{}, fmt.Errorf("the model didn't write a reader I can use; try again")
+	}
+	return t, nil
+}

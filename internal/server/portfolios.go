@@ -937,6 +937,37 @@ func (s *Server) tidy(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func (s *Server) statementReader(w http.ResponseWriter, r *http.Request) error {
+	u, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	if !s.askByUser.allow(u.ID) {
+		return fail(http.StatusTooManyRequests, "that's a lot of requests for one hour; give me a little while")
+	}
+	var ask app.StatementAsk
+	if err := readJSONUpTo(r, &ask, 128<<10); err != nil {
+		return err
+	}
+	ask.About, ask.Change = strings.TrimSpace(ask.About), strings.TrimSpace(ask.Change)
+	if ask.About == "" || len(ask.About) > 300 {
+		return fail(http.StatusBadRequest, "say what the statement is in up to 300 characters")
+	}
+	if len(ask.Change) > 500 || len(ask.Lines) == 0 || len(ask.Lines) > 400 {
+		return fail(http.StatusBadRequest, "that statement can't be read")
+	}
+	t, err := s.app.StatementScript(r.Context(), p, ask)
+	if errors.Is(err, app.ErrNoAI) {
+		writeJSON(w, http.StatusOK, map[string]bool{"ai": false})
+		return nil
+	}
+	if err != nil {
+		return fail(http.StatusBadGateway, "%v", err)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ai": true, "summary": t.Summary, "steps": t.Steps, "code": t.Code})
+	return nil
+}
+
 var isinPattern = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{9}[0-9]$`)
 
 var holdingKey = regexp.MustCompile(`^([A-Z]{2}[A-Z0-9]{9}[0-9]|CRYPTO-[A-Z0-9]{1,15})$`)

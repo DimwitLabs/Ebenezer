@@ -1,115 +1,104 @@
 import { describe, expect, it } from "vitest";
 
-import type { HeldOn } from "./api";
-import type { Statement } from "./cas";
-import type { DematStatement } from "./depository";
-import { reviewCams, reviewDemat } from "./statement";
+import { fromReader, reviewCams, selfCheck } from "./statement";
 
-const held = (kind: string, isin: string, quantity: number, cost = 0): HeldOn => ({ sectionId: kind, kind, key: isin, isin, name: `Held ${isin}`, quantity, cost });
-
-const cams: Statement = {
-  from: "2026-04-01",
-  to: "2026-09-30",
-  warnings: [],
-  folios: [
-    {
-      folio: "111",
-      amc: "Pretend MF",
-      pan: "",
-      schemes: [
-        {
-          name: "Pretend Flexi Cap Fund",
-          code: "P1",
-          isin: "INF000A01011",
-          rta: "CAMS",
-          advisor: null,
-          open: 0,
-          close: 30,
-          nav: 10,
-          value: 300,
-          valuedOn: "2026-09-30",
-          cost: 300,
-          transactions: [
-            { date: "2026-05-01", description: "Purchase", amount: 100, units: 10, nav: 10, balance: 10, type: "purchase" },
-            { date: "2026-06-01", description: "Purchase", amount: 200, units: 20, nav: 10, balance: 30, type: "purchase" },
-          ],
-        },
-        {
-          name: "Pretend Liquid Fund",
-          code: "P2",
-          isin: "INF000B01012",
-          rta: "CAMS",
-          advisor: null,
-          open: 5,
-          close: 5,
-          nav: 1000,
-          value: 5000,
-          valuedOn: "2026-09-30",
-          cost: 5000,
-          transactions: [],
-        },
+describe("fromReader", () => {
+  it("groups fund transactions by folio and scheme, signs units out, and counts lines it can't use", () => {
+    const p = fromReader(
+      [
+        { type: "transaction", date: "2023-01-12", scheme: "Pickwick Flexi Cap Fund", isin: "INF000K01AB1", folio: "123", action: "SIP", units: "10.5", amount: "500", nav: "47.6" },
+        { type: "transaction", date: "2023-06-01", scheme: "Pickwick Flexi Cap Fund", isin: "inf000k01ab1", folio: "123", action: "Redemption", units: "4", amount: "220", nav: "55" },
+        { type: "transaction", date: "12 Jan", scheme: "Pickwick Flexi Cap Fund", folio: "123", action: "SIP", units: "1" },
+        { type: "balance", scheme: "Pickwick Flexi Cap Fund", isin: "INF000K01AB1", folio: "123", units: "6.5", on: "2023-06-30" },
       ],
-    },
-  ],
-};
-
-describe("reviewCams", () => {
-  it("adds only the transactions Ebenezer lacks", () => {
-    const items = reviewCams(cams, [held("funds", "INF000A01011", 10), held("funds", "INF000B01012", 5)], [{ date: "2026-05-01", scheme: "Pretend Flexi Cap Fund", units: "10.000", action: "Purchase" }]);
-    expect(items[0]).toMatchObject({ status: "adds", label: "Adds 1 transaction", on: true });
-    expect(items[0].rows).toHaveLength(1);
-    expect(items[0].rows[0].date).toBe("2026-06-01");
-    expect(items[1]).toMatchObject({ status: "match", label: "Matches", rows: [] });
+      "Pickwick fund statement",
+    );
+    expect(p.type).toBe("cams");
+    if (p.type !== "cams") return;
+    expect(p.st.to).toBe("2023-06-30");
+    expect(p.st.folios).toHaveLength(1);
+    const s = p.st.folios[0].schemes[0];
+    expect(s.close).toBe(6.5);
+    expect(s.transactions.map((t) => [t.type, t.units])).toEqual([
+      ["sip", 10.5],
+      ["redemption", -4],
+    ]);
+    expect(p.st.warnings).toEqual(["I left out 1 line the reader couldn't make sense of."]);
   });
 
-  it("says when the totals still disagree after adding", () => {
-    const items = reviewCams(cams, [], []);
-    expect(items[0].status).toBe("adds");
-    expect(items[1]).toMatchObject({ status: "differs", label: "Differs by 5 units" });
+  it("reads holdings as of the statement's date", () => {
+    const p = fromReader([{ type: "holding", on: "2024-03-31", isin: "INE000A01011", name: "Pickwick Ltd", kind: "stocks", quantity: "20", price: "", value: "3000", cost: "" }], "Broker holdings");
+    expect(p.type).toBe("demat");
+    if (p.type !== "demat") return;
+    expect(p.st.to).toBe("2024-03-31");
+    expect(p.st.holdings[0]).toMatchObject({ quantity: 20, price: 150, value: 3000, cost: null });
   });
 });
 
-const demat: DematStatement = {
-  depository: "NSDL",
-  from: "2026-09-01",
-  to: "2026-09-30",
-  warnings: [],
-  holdings: [
-    { isin: "INE000A01010", name: "MADE UP", kind: "stocks", quantity: 10, price: 100, value: 1000, cost: null },
-    { isin: "INE000B01018", name: "ALSO MADE UP", kind: "stocks", quantity: 4, price: 50, value: 200, cost: null },
-    { isin: "INF000Z01019", name: "PRETEND ETF", kind: "funds", quantity: 3, price: 20, value: 60, cost: null },
-    { isin: "INE000C01016", name: "THIRD", kind: "stocks", quantity: 7, price: 10, value: 70, cost: null },
-  ],
-};
+describe("reviewCams", () => {
+  const isin = "INF769K01HH0";
+  const statement = (open: number) =>
+    fromReader(
+      [
+        ...(open ? [{ type: "opening", scheme: "FANG+", isin, folio: "9", units: String(open) }] : []),
+        { type: "transaction", date: "2025-01-10", scheme: "FANG+", isin, folio: "9", action: "Purchase", units: "20", amount: "500", nav: "25" },
+        { type: "balance", scheme: "FANG+", isin, folio: "9", units: String(open + 20), on: "2026-10-15" },
+      ],
+      "Mirae statement",
+    );
+  const held = (quantity: number) => [{ kind: "funds", isin, name: "FANG+", quantity, cost: 0 }] as never;
 
-describe("reviewDemat", () => {
-  const { items, unchecked } = reviewDemat(demat, [
-    held("stocks", "INE000A01010", 10),
-    held("stocks", "INE000B01018", 6),
-    held("stocks", "INF000Z01019", 3),
-    held("stocks", "INE000D01014", 2, 300),
-    { ...held("stocks", "", 1), isin: "" },
-  ]);
-  const by = Object.fromEntries(items.map((i) => [i.isin, i]));
-
-  it("matches by ISIN in whichever section holds it", () => {
-    expect(by.INE000A01010).toMatchObject({ status: "match", on: false });
-    expect(by.INF000Z01019).toMatchObject({ status: "match", kind: "stocks" });
+  it("counts a stand-in holding as replaced by the statement's real transactions", () => {
+    const p = statement(0);
+    if (p.type !== "cams") throw new Error();
+    const rows = [{ id: "1", createdAt: "", basis: "snapshot", data: { date: "2026-10-15", scheme: "FANG+", isin, action: "Purchase", units: 20, amount: 500 } }];
+    const [item] = reviewCams(p.st, held(20), rows);
+    expect([item.status, item.label]).toEqual(["adds", "Adds 1 transaction"]);
+    expect(item.note).toMatch(/Replaces the 20/);
   });
 
-  it("offers an unchecked adjustment for a difference", () => {
-    expect(by.INE000B01018).toMatchObject({ status: "differs", label: "Differs: statement 4, Ebenezer 6", on: false });
-    expect(by.INE000B01018.rows).toEqual([{ date: "2026-09-30", isin: "INE000B01018", action: "Sell", quantity: "2", price: "50" }]);
+  it("starts a fund held before the period with its opening balance", () => {
+    const p = statement(100);
+    if (p.type !== "cams") throw new Error();
+    expect(p.st.warnings).toEqual([]);
+    const items = reviewCams(p.st, held(0), []);
+    expect(items.map((i) => [i.status, i.basis ?? ""])).toEqual([
+      ["adds", ""],
+      ["missing", "opening"],
+    ]);
+    expect(items[1].rows[0]).toMatchObject({ date: "2025-01-10", units: "100" });
   });
 
-  it("offers a checked opening position for what is missing", () => {
-    expect(by.INE000C01016).toMatchObject({ status: "missing", on: true });
-    expect(by.INE000C01016.rows).toEqual([{ date: "2026-09-30", isin: "INE000C01016", action: "Buy", quantity: "7", price: "10" }]);
+  it("works the opening balance out from the closing one, whatever the reader guessed", () => {
+    const p = fromReader(
+      [
+        { type: "opening", scheme: "FANG+", isin, folio: "9", units: "6509.086" },
+        { type: "transaction", date: "2025-01-10", scheme: "FANG+", isin, folio: "9", action: "Purchase", units: "6509.086", amount: "500", nav: "25" },
+        { type: "balance", scheme: "FANG+", isin, folio: "9", units: "6509.086", on: "2026-10-15" },
+      ],
+      "Mirae statement",
+    );
+    if (p.type !== "cams") throw new Error();
+    expect(p.st.warnings).toEqual([]);
+    expect(reviewCams(p.st, held(0), []).map((i) => i.status)).toEqual(["adds"]);
+  });
+});
+
+describe("selfCheck", () => {
+  const txn = (units: string) => ({ type: "transaction", date: "2025-01-10", scheme: "Pickwick Fund", isin: "INF000K01AB1", folio: "1", action: "Purchase", units, amount: "500", nav: "25" });
+  const balance = (units: string) => ({ type: "balance", scheme: "Pickwick Fund", isin: "INF000K01AB1", folio: "1", units, on: "2026-10-15" });
+
+  it("passes a reader whose transactions agree with the closing balance", () => {
+    expect(selfCheck(fromReader([txn("20"), txn("30"), balance("50")], "x"))).toBeNull();
   });
 
-  it("flags holdings the statement does not have", () => {
-    expect(by.INE000D01014).toMatchObject({ status: "absent", on: false });
-    expect(by.INE000D01014.rows[0]).toMatchObject({ action: "Sell", quantity: "2", price: "150" });
-    expect(unchecked).toBe(1);
+  it("says what failed, with counts but none of the statement's own numbers", () => {
+    const said = selfCheck(fromReader([txn("20"), txn("20"), txn("30"), balance("50")], "x"));
+    expect(said).toMatch(/^For 1 of 1 funds, the transactions you return add up to more units/);
+    expect(said).not.toMatch(/50|70|Pickwick|INF000/);
+  });
+
+  it("asks for balances when there are none to check against", () => {
+    expect(selfCheck(fromReader([txn("20")], "x"))).toMatch(/no closing unit balance/);
   });
 });

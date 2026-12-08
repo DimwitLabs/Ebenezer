@@ -314,13 +314,15 @@ func (s *Store) Import(ctx context.Context, sectionID string, b ImportBatch) (*I
 		return nil, err
 	}
 	if b.Basis == "" {
-		// Real trades for a scrip replace whatever a statement guessed for it.
+		// Real trades for a scrip replace whatever a statement guessed for it, except an opening balance dated before
+		// all of them: a later statement's trades come on top of the units held before the first one began.
 		tag, err := tx.Exec(ctx, s.q(`WITH keyed AS (
-				SELECT r.id, r.basis, r.import_id, upper(coalesce(nullif(r.data->>'isin', ''),
+				SELECT r.id, r.basis, r.import_id, r.data->>'date' AS day, upper(coalesce(nullif(r.data->>'isin', ''),
 					(SELECT x.isin FROM {s}.securities x WHERE x.symbol = upper(r.data->>'symbol') LIMIT 1))) AS isin
 				FROM {s}.rows r WHERE r.section_id = $1)
 			DELETE FROM {s}.rows WHERE id IN (
-				SELECT o.id FROM keyed o WHERE o.basis <> '' AND o.isin IN (SELECT n.isin FROM keyed n WHERE n.import_id = $2 AND n.isin IS NOT NULL))`),
+				SELECT o.id FROM keyed o WHERE o.basis <> '' AND o.isin IN (SELECT n.isin FROM keyed n WHERE n.import_id = $2 AND n.isin IS NOT NULL)
+				AND NOT (o.basis = 'opening' AND o.day < (SELECT min(n.day) FROM keyed n WHERE n.import_id = $2 AND n.isin = o.isin)))`),
 			sectionID, imp.ID)
 		if err != nil {
 			return nil, err

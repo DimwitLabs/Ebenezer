@@ -187,6 +187,8 @@ export type RowData = Record<string, string | number | boolean>;
 export interface Row {
   id: string;
   data: RowData;
+  // A stand-in for trades a statement lacked; real trades for the same fund replace it on import.
+  basis?: string;
   createdAt: string;
 }
 

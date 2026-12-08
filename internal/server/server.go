@@ -123,6 +123,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/portfolios/{pid}/schedules/{name}", s.wrap(s.stopSchedule))
 	mux.HandleFunc("POST /api/portfolios/{pid}/scrips/{isin}/news", s.wrap(s.scripNews))
 	mux.HandleFunc("POST /api/portfolios/{pid}/tidy", s.wrap(s.tidy))
+	mux.HandleFunc("POST /api/portfolios/{pid}/statement-reader", s.wrap(s.statementReader))
 	mux.HandleFunc("GET /api/portfolios/{pid}/expenses", s.wrap(s.expenses))
 	mux.HandleFunc("POST /api/portfolios/{pid}/expenses/chat", s.wrap(s.spendChat))
 	mux.HandleFunc("POST /api/portfolios/{pid}/spends", s.wrap(s.addSpend))

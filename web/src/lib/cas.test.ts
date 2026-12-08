@@ -18,12 +18,12 @@ const UNITS = 400;
 const PRICE = 460;
 const BALANCE = 540;
 
-function page(): Line[] {
+function page(period: string | null = "01-Apr-2024 To 30-Sep-2026"): Line[] {
   let y = 800;
   const next = () => (y -= 14);
   return [
     line(next(), [40, "Consolidated Account Statement"]),
-    line(next(), [40, "01-Apr-2024 To 30-Sep-2026"]),
+    ...(period ? [line(next(), [40, period])] : []),
     line((y -= 24), [40, "Date"], [110, "Transaction"], [AMOUNT - 30, "Amount"], [UNITS - 25, "Units"], [PRICE - 25, "Price"], [BALANCE - 20, "Unit"]),
     line(y - 8, [AMOUNT - 25, "(INR)"], [PRICE - 25, "(INR)"], [BALANCE - 35, "Balance"]),
     line(next() - 8, [40, "PPFAS Mutual Fund"]),
@@ -96,6 +96,20 @@ describe("parseStatement", () => {
     const w = parseStatement([p]).warnings;
     expect(w.length).toBeGreaterThan(0);
     expect(w[0]).toContain("A row may be missing");
+  });
+});
+
+describe("a fund house's own statement", () => {
+  it("reads the period however it is written", () => {
+    for (const period of ["Statement for the period 01/04/2024 to 30/09/2026", "Period: 01 April 2024 - 30 September 2026", "From 1-Apr-2024 Till 30-Sep-2026"]) {
+      const st = parseStatement([page(period)]);
+      expect([st.from, st.to]).toEqual(["2024-04-01", "2026-09-30"]);
+    }
+  });
+
+  it("falls back to its transactions and valuation when it has no period", () => {
+    const st = parseStatement([page(null)]);
+    expect([st.from, st.to]).toEqual(["2024-04-10", "2026-09-30"]);
   });
 });
 

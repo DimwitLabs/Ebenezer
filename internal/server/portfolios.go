@@ -54,6 +54,33 @@ type newPortfolio struct {
 	Currency string   `json:"currency"`
 	FYStart  int      `json:"fyStart"`
 	Kinds    []string `json:"kinds"`
+	// Parts makes the new portfolio a group of these portfolios.
+	Parts []string `json:"parts"`
+}
+
+// validParts checks a grouped portfolio's parts: two or more, each one the person can open, none a grouped portfolio itself.
+func (s *Server) validParts(r *http.Request, userID string, parts []string) error {
+	if len(parts) < 2 || len(parts) > 12 {
+		return fail(http.StatusBadRequest, "a grouped portfolio brings together 2 to 12 portfolios")
+	}
+	seen := map[string]bool{}
+	for _, id := range parts {
+		if seen[id] || !uuidPattern.MatchString(id) {
+			return fail(http.StatusBadRequest, "pick each portfolio once")
+		}
+		seen[id] = true
+		p, err := s.store.Portfolio(r.Context(), id, userID)
+		if errors.Is(err, store.ErrNotFound) {
+			return fail(http.StatusBadRequest, "you can only bring in portfolios you are on")
+		}
+		if err != nil {
+			return err
+		}
+		if len(p.Settings.Parts) > 0 {
+			return fail(http.StatusBadRequest, "%s is a grouped portfolio already; pick the portfolios it is made of", p.Name)
+		}
+	}
+	return nil
 }
 
 func (s *Server) createPortfolio(w http.ResponseWriter, r *http.Request) error {
@@ -75,12 +102,25 @@ func (s *Server) createPortfolio(w http.ResponseWriter, r *http.Request) error {
 	if body.FYStart < 1 || body.FYStart > 12 {
 		body.FYStart = 4
 	}
+	if body.Parts != nil {
+		if err := s.validParts(r, u.ID, body.Parts); err != nil {
+			return err
+		}
+	}
 	p, err := s.store.CreatePortfolio(r.Context(), u, body.Name, body.Currency, body.FYStart)
 	if errors.Is(err, store.ErrConflict) {
 		return nameTaken(body.Name)
 	}
 	if err != nil {
 		return err
+	}
+	if body.Parts != nil {
+		p.Settings.Parts = body.Parts
+		if err := s.store.UpdatePortfolio(r.Context(), p); err != nil {
+			return err
+		}
+		writeJSON(w, http.StatusCreated, p)
+		return nil
 	}
 	made := map[string]bool{}
 	for _, key := range body.Kinds {
@@ -169,6 +209,7 @@ func (s *Server) updatePortfolio(w http.ResponseWriter, r *http.Request) error {
 		}
 		body.Settings.Moves = p.Settings.Moves
 		body.Settings.Palette = p.Settings.Palette
+		body.Settings.Parts = p.Settings.Parts
 		p.Settings = *body.Settings
 	}
 	if body.Palette != nil {
@@ -417,6 +458,11 @@ func (s *Server) setMember(w http.ResponseWriter, r *http.Request, member bool) 
 	if !member && uid == u.ID {
 		return fail(http.StatusBadRequest, "the owner always sees every portfolio they are on")
 	}
+	if member {
+		if err := s.onEveryPart(r, p, uid); err != nil {
+			return err
+		}
+	}
 	if err := s.store.SetMember(r.Context(), p.ID, uid, member); err != nil {
 		return err
 	}
@@ -439,9 +485,15 @@ func (s *Server) invite(w http.ResponseWriter, r *http.Request) error {
 	who, err := s.store.UserByEmail(r.Context(), in.Email)
 	existing := err == nil
 	if errors.Is(err, store.ErrNotFound) {
+		if err := s.onEveryPart(r, p, ""); err != nil {
+			return err
+		}
 		who, err = s.newPerson(r, &in)
 	}
 	if err != nil {
+		return err
+	}
+	if err := s.onEveryPart(r, p, who.ID); err != nil {
 		return err
 	}
 	if err := s.store.SetMember(r.Context(), p.ID, who.ID, true); err != nil {
@@ -457,6 +509,25 @@ func (s *Server) invite(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"user": who, "existing": existing})
+	return nil
+}
+
+// onEveryPart refuses someone joining a grouped portfolio unless they are on each portfolio it is made of: a grouped
+// portfolio leaves out any part one of its people can't open, so letting them in would quietly drop that part for everyone.
+func (s *Server) onEveryPart(r *http.Request, p *store.Portfolio, userID string) error {
+	refuse := fail(http.StatusBadRequest, "add them to each portfolio this one groups first, or its totals would leave those out")
+	for _, id := range p.Settings.Parts {
+		if userID == "" {
+			return refuse
+		}
+		_, err := s.store.Portfolio(r.Context(), id, userID)
+		if errors.Is(err, store.ErrNotFound) {
+			return refuse
+		}
+		if err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -812,6 +883,9 @@ func (s *Server) setMove(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		if target == "" {
+			if len(p.Settings.Parts) > 0 {
+				return fail(http.StatusForbidden, "a grouped portfolio only reads; add that section to the portfolios it is made of")
+			}
 			k, ok := kinds.Get(body.To)
 			if !ok || k.Key == "custom" || k.Valuation == kinds.Liability {
 				return fail(http.StatusBadRequest, "no such section")

@@ -16,18 +16,21 @@ import Trends from "../components/Trends";
 import { ApiError, isNoAI, post, put, type ChatResult, type Expenses, type Note as NoteData, type PaidResult, type Spend } from "../lib/api";
 import { money, nameCase, sentence } from "../lib/format";
 import { useLoad } from "../lib/hooks";
-import { usePortfolio, useSession, useTo } from "../lib/session";
+import { useGrouped, usePortfolio, useSession, useTo } from "../lib/session";
 import { dayLabel, shortDay } from "../lib/spends";
 
 export type Show = "ov" | "chat" | "led";
 
 export function PhoneTabs({ show, onShow }: { show: Show | "cards"; onShow: (s: Show | "cards") => void }) {
-  const tabs: [Show | "cards", string][] = [
-    ["ov", "Overview"],
-    ["chat", "Chat"],
-    ["led", "Ledger"],
-    ["cards", "Cards"],
-  ];
+  const grouped = useGrouped();
+  const tabs = (
+    [
+      ["ov", "Overview"],
+      ["chat", "Chat"],
+      ["led", "Ledger"],
+      ["cards", "Cards"],
+    ] as [Show | "cards", string][]
+  ).filter(([k]) => !(grouped && k === "chat"));
   return (
     <div className="ptabs" role="tablist">
       {tabs.map(([k, l]) => (
@@ -309,11 +312,14 @@ function SpendChat({ e, onChange, onTidy }: { e: Expenses; onChange: (x: Expense
 
 export default function ExpensesScreen() {
   const p = usePortfolio();
+  const grouped = useGrouped();
   const navigate = useNavigate();
   const to = useTo();
   const { data: e, error, setData } = useLoad<Expenses>(`/portfolios/${p.id}/expenses`);
   const arrived = (useLocation().state ?? {}) as { show?: Show; filter?: LedgerFilter };
-  const [show, setShow] = useState<Show>(arrived.show ?? "chat");
+  const [chosen, setShow] = useState<Show>(arrived.show ?? "chat");
+  // Switching portfolio keeps this screen mounted, so a grouped one, which has no chat, falls back to the overview here.
+  const show = grouped && chosen === "chat" ? "ov" : chosen;
   const [filter, setFilter] = useState<LedgerFilter>(arrived.filter ?? { kind: "all" });
   const [tidy, setTidy] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -342,23 +348,27 @@ export default function ExpensesScreen() {
 
   return (
     <>
-      <PageHead className="exhead" title="Expenses" status="Tell me what you spent and I'll keep the ledger">
-        <md-outlined-button onClick={() => setImporting(true)}>
-          <md-icon slot="icon">move_to_inbox</md-icon>
-          Import
-        </md-outlined-button>
-        <md-filled-tonal-button onClick={() => setTidy(true)} disabled={e.spends.length === 0}>
-          <md-icon slot="icon">auto_fix_high</md-icon>
-          Tidy
-        </md-filled-tonal-button>
+      <PageHead className="exhead" title="Expenses" status={grouped ? "Everyone's spends together. Log and change them in your own portfolio." : "Tell me what you spent and I'll keep the ledger"}>
+        {!grouped && (
+          <>
+            <md-outlined-button onClick={() => setImporting(true)}>
+              <md-icon slot="icon">move_to_inbox</md-icon>
+              Import
+            </md-outlined-button>
+            <md-filled-tonal-button onClick={() => setTidy(true)} disabled={e.spends.length === 0}>
+              <md-icon slot="icon">auto_fix_high</md-icon>
+              Tidy
+            </md-filled-tonal-button>
+          </>
+        )}
       </PageHead>
       <PhoneTabs show={show} onShow={(s) => (s === "cards" ? navigate(to("/expenses/cards")) : setShow(s))} />
-      <div className="exp" data-show={show}>
+      <div className={`exp${grouped ? " ro" : ""}`} data-show={show}>
         <div className="grid top2">
           <SpendHero e={e} />
           <NoteCard note={e.note} meta={e.overview.count ? `${e.overview.count} spends in ${e.overview.month}` : "From your ledger"} onLine={onLine} />
         </div>
-        <SpendChat e={e} onChange={setData} onTidy={() => setTidy(true)} />
+        {!grouped && <SpendChat e={e} onChange={setData} onTidy={() => setTidy(true)} />}
         <div className="side" ref={ledger}>
           <Ledger e={e} onChange={setData} filter={filter} setFilter={setFilter} />
         </div>

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 )
@@ -39,6 +40,13 @@ func scanCard(row interface{ Scan(...any) error }) (Card, error) {
 }
 
 func (s *Store) Cards(ctx context.Context, portfolioID string) ([]Card, error) {
+	if cards, grouped, err := fromParts(ctx, s, portfolioID, s.ownCards); grouped || err != nil {
+		return cards, err
+	}
+	return s.ownCards(ctx, portfolioID)
+}
+
+func (s *Store) ownCards(ctx context.Context, portfolioID string) ([]Card, error) {
 	rows, err := s.pool.Query(ctx, s.q(`SELECT `+cardColumns+` FROM {s}.cards WHERE portfolio_id = $1 ORDER BY position, created_at`), portfolioID)
 	if err != nil {
 		return nil, err
@@ -108,6 +116,14 @@ type Spend struct {
 const spendColumns = `id::text, day, item, amount::float8, category, paid_with, asking, note, import_id::text`
 
 func (s *Store) Spends(ctx context.Context, portfolioID string) ([]Spend, error) {
+	if spends, grouped, err := fromParts(ctx, s, portfolioID, s.ownSpends); grouped || err != nil {
+		sort.SliceStable(spends, func(i, j int) bool { return spends[i].Day.After(spends[j].Day) })
+		return spends, err
+	}
+	return s.ownSpends(ctx, portfolioID)
+}
+
+func (s *Store) ownSpends(ctx context.Context, portfolioID string) ([]Spend, error) {
 	rows, err := s.pool.Query(ctx, s.q(`SELECT `+spendColumns+` FROM {s}.spends WHERE portfolio_id = $1 ORDER BY day DESC, created_at DESC, id`), portfolioID)
 	if err != nil {
 		return nil, err
@@ -182,6 +198,21 @@ type SpendCategory struct {
 }
 
 func (s *Store) SpendCategories(ctx context.Context, portfolioID string) ([]SpendCategory, error) {
+	if cats, grouped, err := fromParts(ctx, s, portfolioID, s.ownSpendCategories); grouped || err != nil {
+		seen := map[string]bool{}
+		out := []SpendCategory{}
+		for _, c := range cats {
+			if !seen[c.Name] {
+				seen[c.Name] = true
+				out = append(out, c)
+			}
+		}
+		return out, err
+	}
+	return s.ownSpendCategories(ctx, portfolioID)
+}
+
+func (s *Store) ownSpendCategories(ctx context.Context, portfolioID string) ([]SpendCategory, error) {
 	rows, err := s.pool.Query(ctx, s.q(`SELECT name, icon FROM {s}.spend_categories WHERE portfolio_id = $1 ORDER BY name`), portfolioID)
 	if err != nil {
 		return nil, err

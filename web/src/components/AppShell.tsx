@@ -7,6 +7,8 @@ import { get, patch, type Portfolio } from "../lib/api";
 import { short } from "../lib/format";
 import { portfolioPath, useSession, useTo } from "../lib/session";
 import BugDialog from "./BugDialog";
+import { Badge } from "../design-system/Badge";
+import GroupDialog from "./GroupDialog";
 import { applySeed, applyTheme, reportPalette, savedTheme, type Theme } from "../lib/theme";
 import { morph } from "../design-system/motion";
 
@@ -35,6 +37,7 @@ export default function AppShell() {
   const { portfolios, portfolio, choose, signOut, user, replace } = useSession();
   const [theme, setTheme] = useState<Theme>(savedTheme);
   const [reporting, setReporting] = useState(false);
+  const [grouping, setGrouping] = useState(false);
   const [worth, setWorth] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -137,7 +140,7 @@ export default function AppShell() {
                   </span>
                   <div slot="headline">{p.name}</div>
                   <div slot="supporting-text">
-                    {people(p.people ?? [], user?.name)}
+                    {p.settings.parts?.length ? `${p.settings.parts.length} portfolios` : people(p.people ?? [], user?.name)}
                     {worth[p.id] !== undefined && (worth[p.id] === 0 ? " · nothing in it yet" : ` · ${short(worth[p.id])}`)}
                   </div>
                   {p.id === portfolio?.id && <md-icon slot="end">check</md-icon>}
@@ -148,8 +151,19 @@ export default function AppShell() {
                 <md-icon slot="start">add</md-icon>
                 <div slot="headline">New portfolio</div>
               </md-menu-item>
+              {portfolios.filter((p) => !p.settings.parts?.length).length >= 2 && (
+                <md-menu-item onClick={() => setGrouping(true)}>
+                  <md-icon slot="start">join</md-icon>
+                  <div slot="headline">New grouped portfolio</div>
+                </md-menu-item>
+              )}
             </md-menu>
           </span>
+          {!!portfolio?.settings.parts?.length && (
+            <Badge className="grp" tone="new" icon="join" title={`A read-only view of ${portfolio.settings.parts.length} portfolios`}>
+              <span className="lbl">Grouped</span>
+            </Badge>
+          )}
           <div className="r">
             <md-icon-button className="admin-btn" onClick={() => navigate("/admin")} aria-label="Your account and this Ebenezer" title="Your account and this Ebenezer">
               <md-icon>{user?.isOwner ? "admin_panel_settings" : "person"}</md-icon>
@@ -169,6 +183,7 @@ export default function AppShell() {
           <Outlet />
         </main>
         {reporting && <BugDialog onClose={() => setReporting(false)} />}
+        {grouping && <GroupDialog onClose={() => setGrouping(false)} />}
       </div>
     </div>
   );

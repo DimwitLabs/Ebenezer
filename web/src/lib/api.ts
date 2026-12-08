@@ -144,6 +144,8 @@ export interface PortfolioSettings {
   report: ReportSettings;
   moves: Record<string, string>;
   palette?: Record<string, string>;
+  // Set on a grouped portfolio: the portfolios it shows, merged and read-only.
+  parts?: string[];
 }
 
 export interface Portfolio {
@@ -178,6 +180,8 @@ export interface Section {
   rows: number;
   holdings: number;
   lastImport: string | null;
+  // A grouped portfolio's merged section, which only reads.
+  grouped?: boolean;
 }
 
 // A section's tab on the Portfolio screen: its kind, or its id for a custom one, since a portfolio may hold several customs.

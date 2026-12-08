@@ -50,6 +50,9 @@ func (s *Server) createSection(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if len(p.Settings.Parts) > 0 {
+		return fail(http.StatusForbidden, "a grouped portfolio only reads; add sections to the portfolios it is made of")
+	}
 	var body sectionBody
 	if err := readJSON(r, &body); err != nil {
 		return err
@@ -114,6 +117,10 @@ func applySection(sec *store.Section, body sectionBody, k kinds.Kind) error {
 		}
 		if !fieldKeyPattern.MatchString(f.Key) || seen[f.Key] || f.Label == "" {
 			return fail(http.StatusBadRequest, "every field needs its own label")
+		}
+		// A grouped portfolio adds this field to every row, naming whose it is.
+		if f.Key == store.WhoseKey {
+			return fail(http.StatusBadRequest, "%q is taken; call the field something else", f.Label)
 		}
 		seen[f.Key] = true
 		if !slices.Contains(kinds.FieldTypes, f.Type) {

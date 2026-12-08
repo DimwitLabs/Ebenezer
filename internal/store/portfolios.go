@@ -60,6 +60,8 @@ type PortfolioSettings struct {
 	Voice        Voice             `json:"voice"`
 	Report       ReportSettings    `json:"report"`
 	Moves        map[string]string `json:"moves"`
+	// Parts makes this a grouped portfolio: the portfolios it merges, read-only, in place of sections of its own.
+	Parts []string `json:"parts,omitempty"`
 	// derived by the app, where the colour rules live, and saved whenever the colour changes
 	Palette map[string]string `json:"palette,omitempty"`
 }

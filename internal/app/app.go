@@ -86,7 +86,7 @@ func (a *App) NtfyURL(ctx context.Context) string {
 // RebuildHoldings fills ISINs and official names so prices and news can find each scrip by more than its ticker.
 func (a *App) RebuildHoldings(ctx context.Context, sec *store.Section) error {
 	k, ok := kinds.Get(sec.Kind)
-	if !ok || !k.Holdings {
+	if !ok || !k.Holdings || sec.Grouped {
 		return nil
 	}
 	// An import during the evening rebuild must not have its rows overwritten by an older read.

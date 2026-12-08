@@ -15,7 +15,7 @@ import Spinner from "../design-system/Spinner";
 import { post, type CardState, type Expenses } from "../lib/api";
 import { daysTo, money, plainPct } from "../lib/format";
 import { useLoad } from "../lib/hooks";
-import { usePortfolio, useTo } from "../lib/session";
+import { useGrouped, usePortfolio, useTo } from "../lib/session";
 import { shortDay, toTime } from "../lib/spends";
 import { NoteCard, PhoneTabs } from "./ExpensesScreen";
 
@@ -36,7 +36,7 @@ function DueBadge({ c }: { c: CardState }) {
   );
 }
 
-function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () => void; onPaid: () => void; onEdit: () => void }) {
+function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () => void; onPaid?: () => void; onEdit?: () => void }) {
   const owe = c.unpaid;
   const scale = c.limit ?? Math.max(c.peak, c.owed, 1);
   const width = (v: number) => `${Math.min(100, (Math.max(0, v) / scale) * 100)}%`;
@@ -82,14 +82,16 @@ function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () 
         <md-text-button onClick={onSpends}>
           <md-icon slot="icon">receipt_long</md-icon>Spends
         </md-text-button>
-        {owe > 0 && (
+        {owe > 0 && onPaid && (
           <md-text-button onClick={onPaid}>
             <md-icon slot="icon">task_alt</md-icon>Mark paid
           </md-text-button>
         )}
-        <md-text-button onClick={onEdit}>
-          <md-icon slot="icon">edit</md-icon>Edit
-        </md-text-button>
+        {onEdit && (
+          <md-text-button onClick={onEdit}>
+            <md-icon slot="icon">edit</md-icon>Edit
+          </md-text-button>
+        )}
       </div>
     </div>
   );
@@ -97,6 +99,7 @@ function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () 
 
 export default function CardsScreen() {
   const p = usePortfolio();
+  const grouped = useGrouped();
   const navigate = useNavigate();
   const to = useTo();
   const say = useSnack();
@@ -135,15 +138,19 @@ export default function CardsScreen() {
 
   return (
     <>
-      <PageHead className="exhead" title="Credit Cards" status="Statements, dues and what each card has spent">
-        <md-outlined-button onClick={() => setImporting(true)}>
-          <md-icon slot="icon">move_to_inbox</md-icon>
-          Import
-        </md-outlined-button>
-        <md-filled-tonal-button onClick={() => setEditing("new")}>
-          <md-icon slot="icon">add_card</md-icon>
-          Add a card
-        </md-filled-tonal-button>
+      <PageHead className="exhead" title="Credit Cards" status={grouped ? "Everyone's cards together. Change them in your own portfolio." : "Statements, dues and what each card has spent"}>
+        {!grouped && (
+          <>
+            <md-outlined-button onClick={() => setImporting(true)}>
+              <md-icon slot="icon">move_to_inbox</md-icon>
+              Import
+            </md-outlined-button>
+            <md-filled-tonal-button onClick={() => setEditing("new")}>
+              <md-icon slot="icon">add_card</md-icon>
+              Add a card
+            </md-filled-tonal-button>
+          </>
+        )}
       </PageHead>
       <PhoneTabs show="cards" onShow={(s) => s !== "cards" && navigate(to("/expenses"), { state: { show: s } })} />
       <div className="grid top2">
@@ -176,11 +183,11 @@ export default function CardsScreen() {
             key={c.id}
             c={c}
             onSpends={() => navigate(to("/expenses"), { state: { show: "led", filter: { kind: "method", key: `card:${c.id}` } } })}
-            onPaid={() => void paid(c)}
-            onEdit={() => setEditing(c)}
+            onPaid={grouped ? undefined : () => void paid(c)}
+            onEdit={grouped ? undefined : () => setEditing(c)}
           />
         ))}
-        <Tile add icon="add_card" title="Add a card" hint="Its statements and dues, counted from here on" onClick={() => setEditing("new")} />
+        {!grouped && <Tile add icon="add_card" title="Add a card" hint="Its statements and dues, counted from here on" onClick={() => setEditing("new")} />}
       </div>
       {importing && <ImportDialog target={{ kind: "cards", onSaved: setData }} onClose={() => setImporting(false)} onDone={() => setImporting(false)} />}
       {editing && <CardDialog card={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={setData} />}

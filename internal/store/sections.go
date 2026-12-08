@@ -33,6 +33,9 @@ type Section struct {
 	Rows        int           `json:"rows"`
 	Holdings    int           `json:"holdings"`
 	LastImport  *time.Time    `json:"lastImport"`
+	// Grouped marks a read-only section merged from a grouped portfolio's parts; parts are where its rows really live.
+	Grouped bool `json:"grouped,omitempty"`
+	parts   []groupPart
 }
 
 const sectionColumns = `s.id::text, s.portfolio_id::text, s.kind, s.name, s.icon, s.description, s.valuation, s.rate::float8,
@@ -60,6 +63,17 @@ func scanSection(row interface{ Scan(...any) error }) (*Section, error) {
 }
 
 func (s *Store) Sections(ctx context.Context, portfolioID string) ([]Section, error) {
+	parts, grouped, err := s.groupParts(ctx, portfolioID)
+	if err != nil {
+		return nil, err
+	}
+	if grouped {
+		return s.groupSections(ctx, portfolioID, parts)
+	}
+	return s.ownSections(ctx, portfolioID)
+}
+
+func (s *Store) ownSections(ctx context.Context, portfolioID string) ([]Section, error) {
 	rows, err := s.pool.Query(ctx, s.q(`SELECT `+sectionColumns+` FROM {s}.sections s WHERE s.portfolio_id = $1 ORDER BY s.position, s.created_at`), portfolioID)
 	if err != nil {
 		return nil, err
@@ -77,6 +91,16 @@ func (s *Store) Sections(ctx context.Context, portfolioID string) ([]Section, er
 }
 
 func (s *Store) SectionForUser(ctx context.Context, sectionID, userID string) (*Section, error) {
+	if groupID, _, ok := SplitGroupSection(sectionID); ok {
+		var member bool
+		if err := s.pool.QueryRow(ctx, s.q(`SELECT EXISTS (SELECT 1 FROM {s}.portfolio_members WHERE portfolio_id = $1 AND user_id = $2)`), groupID, userID).Scan(&member); err != nil {
+			return nil, err
+		}
+		if !member {
+			return nil, ErrNotFound
+		}
+		return s.groupSection(ctx, sectionID)
+	}
 	return scanSection(s.pool.QueryRow(ctx, s.q(`SELECT `+sectionColumns+` FROM {s}.sections s
 		JOIN {s}.portfolio_members m ON m.portfolio_id = s.portfolio_id
 		WHERE s.id = $1 AND m.user_id = $2`), sectionID, userID))
@@ -131,6 +155,9 @@ type Row struct {
 }
 
 func (s *Store) Rows(ctx context.Context, sectionID string) ([]Row, error) {
+	if _, _, ok := SplitGroupSection(sectionID); ok {
+		return s.groupRows(ctx, sectionID)
+	}
 	rows, err := s.pool.Query(ctx, s.q(`SELECT id::text, data, basis, created_at FROM {s}.rows WHERE section_id = $1 ORDER BY created_at, id`), sectionID)
 	if err != nil {
 		return nil, err
@@ -235,6 +262,9 @@ type Holding struct {
 }
 
 func (s *Store) Holdings(ctx context.Context, sectionID string) ([]Holding, error) {
+	if _, _, ok := SplitGroupSection(sectionID); ok {
+		return s.groupHoldings(ctx, sectionID)
+	}
 	rows, err := s.pool.Query(ctx, s.q(`SELECT key, isin, symbol, name, quantity::float8, cost::float8, realised::float8, to_char(first_date, 'YYYY-MM-DD'), cost_unknown
 		FROM {s}.holdings WHERE section_id = $1 ORDER BY cost DESC`), sectionID)
 	if err != nil {

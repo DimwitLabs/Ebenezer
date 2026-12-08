@@ -31,6 +31,9 @@
 .pf .pfi { width: 24px; height: 24px; font-size: 0.875rem; margin-right: 0; }
 .pfmenu { --md-menu-container-shape: 16px; min-width: 300px; }
 .pfn { display: inline-block; max-width: min(42vw, 260px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+/* Sits beside the switcher at its height and roundness, so the two read as one set. */
+.bar .badge.grp { min-height: 36px; padding: 0 14px 0 10px; border-radius: 18px; gap: 6px; font-size: 0.875rem; font-weight: 500; }
+.bar .badge.grp .ms { font-size: 1rem; }
 .view { padding: 8px 28px 64px; max-width: 1280px; width: 100%; min-width: 0; margin: 0 auto; }
 
 @media (min-width: 75em) {
@@ -172,6 +175,8 @@
   .nav a { flex: 1; min-width: 0; min-height: 0; }
   .nav .ind { width: 64px; }
   .bar { padding: 0 8px 0 16px; gap: 8px; }
+  .bar .badge.grp { width: 36px; padding: 0; justify-content: center; }
+  .bar .badge.grp .lbl { display: none; }
   .view { padding: 4px 16px 112px; }
   .two { grid-template-columns: minmax(0, 1fr); }
 }
@@ -370,6 +375,8 @@ td.num .fixin { text-align: right; }
 
 .exp { display: grid; grid-template-columns: minmax(0, 1fr) 460px; grid-template-rows: auto max(640px, calc(100dvh - 48px)) auto; gap: 16px; }
 .exp > .top2, .exp > .trends { grid-column: 1 / -1; }
+/* A grouped portfolio has no chat to log in, so its ledger takes the whole row. */
+.exp.ro > .side { grid-column: 1 / -1; }
 .side { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
 .led { flex: 1; min-height: 300px; display: flex; flex-direction: column; padding: 20px 0 8px; }
 .led .card-h { padding: 0 12px 0 20px; margin-bottom: 0; }

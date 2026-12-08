@@ -132,3 +132,6 @@ export function usePortfolio(): Portfolio {
   if (!p) throw new Error("no portfolio");
   return p;
 }
+
+/** A grouped portfolio only reads its parts, so screens drop their add, import and edit actions for it. */
+export const useGrouped = () => !!usePortfolio().settings.parts?.length;

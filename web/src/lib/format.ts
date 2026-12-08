@@ -118,3 +118,8 @@ export function zoneLabel(tz: string): string {
   if (tz === "UTC" || tz === "Etc/UTC") return "UTC";
   return `${tz.split("/").pop()!.replace(/_/g, " ")} time`;
 }
+
+const listing = new Intl.ListFormat("en-IN");
+
+/** Names as a sentence lists them: "A", "A and B", "A, B and C". */
+export const andList = (names: string[]) => listing.format(names);

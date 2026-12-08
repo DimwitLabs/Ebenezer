@@ -5,7 +5,7 @@ import type { MdMenu } from "@material/web/menu/menu.js";
 import { del, post, put, type Expenses, type Method, type PaidResult, type Spend } from "../lib/api";
 import { money } from "../lib/format";
 import { colorOf, dayLabel, dayOf, iconOf, METHOD_ICON, todayISO } from "../lib/spends";
-import { usePortfolio } from "../lib/session";
+import { useGrouped, usePortfolio } from "../lib/session";
 import CategoryDialog from "./CategoryDialog";
 import { Badge, IconBadge } from "../design-system/Badge";
 import { CardHead } from "../design-system/CardHead";
@@ -128,6 +128,7 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
   const [query, setQuery] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [editing, setEditing] = useState<Spend | "new" | null>(null);
+  const grouped = useGrouped();
   const [managing, setManaging] = useState(false);
   const menu = useRef<MdMenu>(null);
 
@@ -206,9 +207,11 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
     <div className="card led">
       <CardHead title="Ledger">
         <div className="acts">
-          <md-icon-button onClick={() => setEditing("new")} aria-label="Add a spend by hand" title="Add by hand">
-            <md-icon>add</md-icon>
-          </md-icon-button>
+          {!grouped && (
+            <md-icon-button onClick={() => setEditing("new")} aria-label="Add a spend by hand" title="Add by hand">
+              <md-icon>add</md-icon>
+            </md-icon-button>
+          )}
           <md-icon-button onClick={() => setQuery(query === null ? "" : null)} aria-label="Search the ledger" title="Search">
             <md-icon>{query === null ? "search" : "search_off"}</md-icon>
           </md-icon-button>
@@ -240,7 +243,7 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
                   <div slot="headline">{m.name}</div>
                 </md-menu-item>
               ))}
-              {e.categories.length > 0 && (
+              {e.categories.length > 0 && !grouped && (
                 <md-menu-item onClick={() => setManaging(true)}>
                   <md-icon slot="start">edit</md-icon>
                   <div slot="headline">Edit categories</div>
@@ -296,9 +299,11 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
           <span className="help">
             {imp.added} spends came in with this import on {new Date(imp.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.
           </span>
-          <md-text-button className="danger" onClick={() => void removeImport()}>
-            Remove all
-          </md-text-button>
+          {!grouped && (
+            <md-text-button className="danger" onClick={() => void removeImport()}>
+              Remove all
+            </md-text-button>
+          )}
         </div>
       )}
       <div className="ledlist">
@@ -312,13 +317,19 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
             </div>
             {rows.map((s) => (
               <div key={s.id} className="lr-w">
-                <div className="lr" role="button" tabIndex={0} onClick={() => setEditing(s)} onKeyDown={(ev) => ev.key === "Enter" && setEditing(s)}>
+                <div
+                  className="lr"
+                  role={grouped ? undefined : "button"}
+                  tabIndex={grouped ? undefined : 0}
+                  onClick={grouped ? undefined : () => setEditing(s)}
+                  onKeyDown={grouped ? undefined : (ev) => ev.key === "Enter" && setEditing(s)}
+                >
                   <CategoryIcon e={e} name={s.category} small />
                   <div>
                     <b>{s.item}</b>
                     <span className="s">
                       {[s.category || "No category", methodName(s.paidWith)].filter(Boolean).join(" · ")}
-                      {s.asking && (
+                      {s.asking && !grouped && (
                         <Badge
                           tone="on"
                           icon="help"

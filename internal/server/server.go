@@ -324,7 +324,25 @@ func (s *Server) portfolio(r *http.Request) (*store.User, *store.Portfolio, erro
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, nil, fail(http.StatusNotFound, "no such portfolio")
 	}
+	if err == nil && len(p.Settings.Parts) > 0 && r.Method != http.MethodGet && groupedWrite(strings.TrimPrefix(r.URL.Path, "/api/portfolios/"+pid)) {
+		return nil, nil, fail(http.StatusForbidden, "a grouped portfolio only reads; change this in the portfolio it comes from")
+	}
 	return u, p, err
+}
+
+// groupedWrite says whether a portfolio path changes spends, their categories or cards, which a grouped portfolio reads from its parts.
+func groupedWrite(path string) bool {
+	for _, prefix := range []string{"/spends", "/spend-imports", "/categories", "/cards", "/expenses/chat"} {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func groupSectionID(sid string) bool {
+	group, first, ok := store.SplitGroupSection(sid)
+	return ok && uuidPattern.MatchString(group) && uuidPattern.MatchString(first)
 }
 
 func (s *Server) section(r *http.Request) (*store.User, *store.Section, error) {
@@ -333,12 +351,15 @@ func (s *Server) section(r *http.Request) (*store.User, *store.Section, error) {
 		return nil, nil, err
 	}
 	sid := r.PathValue("sid")
-	if !uuidPattern.MatchString(sid) {
+	if !uuidPattern.MatchString(sid) && !groupSectionID(sid) {
 		return nil, nil, fail(http.StatusNotFound, "no such section")
 	}
 	sec, err := s.store.SectionForUser(r.Context(), sid, u.ID)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, nil, fail(http.StatusNotFound, "no such section")
+	}
+	if err == nil && sec.Grouped && r.Method != http.MethodGet {
+		return nil, nil, fail(http.StatusForbidden, "a grouped portfolio only reads; change this in the portfolio it comes from")
 	}
 	return u, sec, err
 }

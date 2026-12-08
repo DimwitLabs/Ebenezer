@@ -58,10 +58,26 @@ func Persona(v store.Voice) string {
 		p = Personalities["accountant"]
 	}
 	t, ok := Tones[v.Tone]
-	if !ok {
+	switch {
+	case !ok && OwnTone(v.Tone):
+		t = "Write in a " + v.Tone + " tone, never at the expense of the facts."
+	case !ok:
 		t = Tones["dry"]
 	}
 	return p + " " + t
+}
+
+// OwnTone reports whether a tone is one word someone typed; a single word keeps it from carrying instructions into the prompt.
+func OwnTone(t string) bool {
+	if len(t) < 2 || len(t) > 20 {
+		return false
+	}
+	for _, r := range t {
+		if (r < 'a' || r > 'z') && r != '-' {
+			return false
+		}
+	}
+	return true
 }
 
 type phrases struct {

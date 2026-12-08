@@ -119,7 +119,8 @@ export type Tone = "dry" | "warm" | "blunt" | "playful";
 export interface Voice {
   personality: Personality;
   custom: string;
-  tone: Tone;
+  // tone is a preset, or one word the person typed.
+  tone: Tone | (string & {});
   instructions: string;
   // model is this portfolio's own OpenRouter model; empty uses the instance's.
   model?: string;

@@ -1,6 +1,8 @@
+import { useState } from "react";
+
 import type { Personality, Tone, Voice } from "../lib/api";
 import { TextField } from "../design-system/Fields";
-import { ToggleChips } from "../design-system/Chips";
+import { Segmented } from "../design-system/Segmented";
 import { Group } from "../design-system/Group";
 import { Tile } from "../design-system/Tile";
 
@@ -11,11 +13,11 @@ const PERSONALITIES: [Personality, string, string, string][] = [
   ["custom", "edit_note", "Your own", "Describe the voice yourself"],
 ];
 
-const TONES: [Tone, string][] = [
-  ["dry", "Dry"],
-  ["warm", "Warm"],
-  ["blunt", "Blunt"],
-  ["playful", "Playful"],
+const TONES: [Tone, string, string][] = [
+  ["dry", "Dry", "sentiment_neutral"],
+  ["warm", "Warm", "sunny"],
+  ["blunt", "Blunt", "bolt"],
+  ["playful", "Playful", "celebration"],
 ];
 
 const PLAIN = "Funds: 11.4% this year. Nifty 50: 13.5%.";
@@ -37,15 +39,22 @@ const SAMPLES: Record<Exclude<Personality, "custom">, Record<Tone, string>> = {
   plain: { dry: PLAIN, warm: PLAIN, blunt: PLAIN, playful: PLAIN },
 };
 
-const custom = (tone: Tone) => `I'll take on the voice you describe, in a ${tone} tone.`;
+const preset = (t: string): t is Tone => TONES.some(([k]) => k === t);
+const a = (t: string) => `${/^[aeiou]/.test(t) ? "an" : "a"} ${t}`;
+const custom = (tone: string) => (tone ? `I'll take on the voice you describe, in ${a(tone)} tone.` : "I'll take on the voice you describe, in whatever tone you name.");
+const own = (tone: string) => (tone ? `I'll say it in ${a(tone)} tone once I have your figures to talk about.` : "Name the tone in one word and I'll use it everywhere I speak.");
 const ALL = [...new Set([...Object.values(SAMPLES).flatMap((t) => Object.values(t)), ...TONES.map(([t]) => custom(t))])];
 
 type Picked = Pick<Voice, "personality" | "custom" | "tone">;
 
 export default function VoicePicker({ value, onChange }: { value: Picked; onChange: (v: Picked) => void }) {
-  const sample = value.personality === "custom" ? custom(value.tone) : SAMPLES[value.personality][value.tone];
+  const [typed, setTyped] = useState(preset(value.tone) ? "" : value.tone);
+  const [picked, setPicked] = useState(false);
+  const mine = !preset(value.tone);
+  const sample = value.personality === "custom" ? custom(value.tone) : preset(value.tone) ? SAMPLES[value.personality][value.tone] : own(value.tone);
+  const lines = ALL.includes(sample) ? ALL : [...ALL, sample];
   return (
-    <>
+    <div className="voice">
       <div className="pick voices" role="radiogroup" aria-label="Personality">
         {PERSONALITIES.map(([key, icon, title, hint]) => (
           <Tile key={key} icon={icon} title={title} hint={hint} pressed={value.personality === key} onClick={() => onChange({ ...value, personality: key })} />
@@ -63,8 +72,35 @@ export default function VoicePicker({ value, onChange }: { value: Picked; onChan
         />
       )}
       <Group label="Tone">
-        <ToggleChips label="Tone" radio options={TONES} on={(k) => value.tone === k} onPick={(tone) => onChange({ ...value, tone })} />
+        <Segmented
+          label="Tone"
+          className="tones"
+          value={mine ? "own" : (value.tone as Tone)}
+          options={[...TONES, ["own", "Your own", "edit"] as const].map(([k, l, icon]) => [
+            k,
+            <>
+              <span className="ms" aria-hidden="true">
+                {icon}
+              </span>
+              <span>{l}</span>
+            </>,
+          ])}
+          onChange={(k) => (setPicked(k === "own"), onChange({ ...value, tone: k === "own" ? typed : k }))}
+        />
       </Group>
+      {mine && (
+        <TextField
+          label="Your tone, in one word"
+          value={typed}
+          autoFocus={picked}
+          placeholder="e.g. sardonic"
+          onChange={(v) => {
+            const w = v.toLowerCase().replace(/[^a-z-]/g, "").slice(0, 20);
+            setTyped(w);
+            onChange({ ...value, tone: w });
+          }}
+        />
+      )}
       <div className="voiceprev">
         <span className="h">
           <img src="/favicon.svg" alt="" />
@@ -72,7 +108,7 @@ export default function VoicePicker({ value, onChange }: { value: Picked; onChan
         </span>
         {/* Every line sits in one grid cell, so the box is as tall as the longest and never jumps or gapes between picks. */}
         <div className="lines">
-          {ALL.map((line) => (
+          {lines.map((line) => (
             <p key={line} aria-hidden={line !== sample} className={line === sample ? "on" : undefined}>
               {line}
             </p>
@@ -80,6 +116,6 @@ export default function VoicePicker({ value, onChange }: { value: Picked; onChan
         </div>
         <span className="s">An example line. My notes will be about your own money.</span>
       </div>
-    </>
+    </div>
   );
 }

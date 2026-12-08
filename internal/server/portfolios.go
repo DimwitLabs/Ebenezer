@@ -234,8 +234,9 @@ func validSettings(ps *store.PortfolioSettings) error {
 	if _, ok := app.Personalities[v.Personality]; !ok && v.Personality != "custom" {
 		return fail(http.StatusBadRequest, "pick one of the personalities")
 	}
-	if _, ok := app.Tones[v.Tone]; !ok {
-		return fail(http.StatusBadRequest, "pick one of the tones")
+	v.Tone = strings.ToLower(strings.TrimSpace(v.Tone))
+	if _, ok := app.Tones[v.Tone]; !ok && !app.OwnTone(v.Tone) {
+		return fail(http.StatusBadRequest, "pick one of the tones, or describe yours in one word")
 	}
 	v.Custom = strings.TrimSpace(v.Custom)
 	v.Instructions = strings.TrimSpace(v.Instructions)

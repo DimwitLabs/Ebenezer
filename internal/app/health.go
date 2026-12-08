@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/DimwitLabs/ebenezer/internal/market"
 	"github.com/DimwitLabs/ebenezer/internal/news"
 )
 
@@ -41,7 +43,11 @@ func (a *App) health(ctx context.Context) (string, error) {
 	if err == nil {
 		bse, err := a.Market.BSE(ctx, day)
 		checks = append(checks, result("BSE bhavcopy", err, len(bse) > 1000, fmt.Sprintf("%d quotes", len(bse))))
+		// NSE posts the indices file a while after the bhavcopy, so this evening's may not be out yet.
 		idx, err := a.Market.Indices(ctx, day)
+		for back := 1; errors.Is(err, market.ErrNoData) && back <= 4; back++ {
+			idx, err = a.Market.Indices(ctx, day.AddDate(0, 0, -back))
+		}
 		nifty := false
 		for _, c := range idx {
 			nifty = nifty || c.Name == "Nifty 50"

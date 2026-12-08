@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 )
@@ -28,7 +29,9 @@ type Request struct {
 	Messages    []Message
 	Temperature float64
 	MaxTokens   int
-	JSON        bool
+	// Think caps the tokens a reasoning model may spend thinking, which count against MaxTokens; 0 leaves it to the model.
+	Think int
+	JSON  bool
 }
 
 // Chat sends a request and returns the reply, stripping the code fences some models wrap a JSON reply in even when asked for a JSON object.
@@ -36,6 +39,9 @@ func (c Client) Chat(ctx context.Context, r Request) (string, error) {
 	body := map[string]any{"model": r.Model, "messages": r.Messages, "temperature": r.Temperature, "max_tokens": r.MaxTokens}
 	if r.JSON {
 		body["response_format"] = map[string]string{"type": "json_object"}
+	}
+	if r.Think > 0 {
+		body["reasoning"] = map[string]int{"max_tokens": r.Think}
 	}
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -57,10 +63,10 @@ func (c Client) Chat(ctx context.Context, r Request) (string, error) {
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	return parse(resp, raw, r.JSON)
+	return parse(resp, raw, r)
 }
 
-func parse(resp *http.Response, raw []byte, asJSON bool) (string, error) {
+func parse(resp *http.Response, raw []byte, r Request) (string, error) {
 	var out struct {
 		Error *struct {
 			Message  string `json:"message"`
@@ -70,10 +76,18 @@ func parse(resp *http.Response, raw []byte, asJSON bool) (string, error) {
 			} `json:"metadata"`
 		} `json:"error"`
 		Choices []struct {
-			Message struct {
+			FinishReason string `json:"finish_reason"`
+			Message      struct {
 				Content string `json:"content"`
 			} `json:"message"`
 		} `json:"choices"`
+		Usage struct {
+			Prompt     int `json:"prompt_tokens"`
+			Completion int `json:"completion_tokens"`
+			Details    struct {
+				Reasoning int `json:"reasoning_tokens"`
+			} `json:"completion_tokens_details"`
+		} `json:"usage"`
 	}
 	_ = json.Unmarshal(raw, &out)
 	if out.Error != nil && out.Error.Message != "" {
@@ -83,18 +97,34 @@ func parse(resp *http.Response, raw []byte, asJSON bool) (string, error) {
 			if len(raw) > 300 {
 				raw = raw[:300] + "…"
 			}
+			slog.Error("[openrouter/chat]: provider refused", "model", r.Model, "provider", m.ProviderName, "err", out.Error.Message, "raw", raw)
 			return "", fmt.Errorf("openrouter: %s (%s): %s", out.Error.Message, m.ProviderName, raw)
 		}
+		slog.Error("[openrouter/chat]: refused", "model", r.Model, "status", resp.StatusCode, "err", out.Error.Message)
 		return "", fmt.Errorf("openrouter: %s", out.Error.Message)
 	}
 	if resp.StatusCode != http.StatusOK {
+		slog.Error("[openrouter/chat]: bad status", "model", r.Model, "status", resp.StatusCode)
 		return "", fmt.Errorf("openrouter returned %s", resp.Status)
 	}
 	if len(out.Choices) == 0 {
+		slog.Error("[openrouter/chat]: no choices in reply", "model", r.Model)
 		return "", fmt.Errorf("openrouter: no reply")
 	}
-	text := strings.TrimSpace(out.Choices[0].Message.Content)
-	if asJSON {
+	c := out.Choices[0]
+	text := strings.TrimSpace(c.Message.Content)
+	slog.Info("[openrouter/chat]: replied", "model", r.Model, "finish", c.FinishReason, "chars", len(text), "prompt_tokens", out.Usage.Prompt, "reply_tokens", out.Usage.Completion, "thinking_tokens", out.Usage.Details.Reasoning, "max_tokens", r.MaxTokens)
+	// Cut-off JSON can't be read at all; cut-off prose is still an answer, so only a JSON reply fails here.
+	if c.FinishReason == "length" && r.JSON {
+		if out.Usage.Details.Reasoning > out.Usage.Completion/2 {
+			return "", fmt.Errorf("the model spent %d of its %d tokens thinking and ran out before it finished; try again", out.Usage.Details.Reasoning, out.Usage.Completion)
+		}
+		return "", fmt.Errorf("the model ran out of room after %d tokens before it finished", out.Usage.Completion)
+	}
+	if text == "" {
+		return "", fmt.Errorf("the model sent back an empty reply (it stopped with %q)", c.FinishReason)
+	}
+	if r.JSON {
 		text = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(text, "```json"), "```"), "```"))
 	}
 	return text, nil

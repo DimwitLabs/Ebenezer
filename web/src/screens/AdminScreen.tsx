@@ -32,7 +32,7 @@ function stateOf(j: Job | undefined, waiting: boolean): State {
 
 function Dot({ state, big }: { state: State; big?: boolean }) {
   return (
-    <span className={`dot ${state}${big ? " big" : ""}`} aria-hidden="true">
+    <span className={`dot st-${state}${big ? " big" : ""}`} aria-hidden="true">
       {state === "run" ? (
         <span className="step-spin" />
       ) : (
@@ -44,8 +44,9 @@ function Dot({ state, big }: { state: State; big?: boolean }) {
   );
 }
 
+// A run still going has no verdict yet, so only a run marked not ok reads as failed.
 const said = (j: Job) => {
-  const m = j.lastRun?.message || (j.lastRun?.ok ? "Done" : "Failed");
+  const m = j.lastRun?.message || (j.lastRun?.ok === false ? "Failed" : j.lastRun?.ok ? "Done" : "Running");
   return m.charAt(0).toUpperCase() + m.slice(1);
 };
 
@@ -61,7 +62,7 @@ function nextText(s: Schedule): string {
 function StepRow({ step, job, state, onDone }: { step: Schedule["steps"][number]; job: Job; state: State; onDone: () => void }) {
   const p = job.progress;
   return (
-    <li className={state}>
+    <li className={`st-${state}`}>
       <Dot state={state} />
       <div className="l1">
         <span>{step.label}</span>
@@ -98,10 +99,12 @@ function ScheduleRow({ s, byName, onAct, onDone }: { s: Schedule; byName: Map<st
   const navigate = useNavigate();
   const to = useTo();
   const jobs = s.steps.map((st) => byName.get(st.job));
-  const at = s.running ? jobs.findIndex((j) => j?.running) : -1;
+  // A step run on its own leaves the schedule idle, so the header follows its jobs as well as the schedule.
+  const running = s.running || jobs.some((j) => j?.running);
+  const at = running ? jobs.findIndex((j) => j?.running) : -1;
   const states = jobs.map((j, i) => stateOf(j, s.running && (at < 0 || i > at)));
   const failed = states.findIndex((x) => x === "fail");
-  const state: State = s.running ? "run" : failed >= 0 ? "fail" : states.every((x) => x === "wait") ? "wait" : "done";
+  const state: State = running ? "run" : failed >= 0 ? "fail" : states.every((x) => x === "wait") ? "wait" : "done";
   const [opened, setOpened] = useState<boolean | null>(null);
   const open = opened ?? (state === "fail" || state === "run");
   const last = jobs.filter((j) => j?.lastRun).sort((a, b) => b!.lastRun!.startedAt.localeCompare(a!.lastRun!.startedAt))[0];
@@ -283,7 +286,7 @@ function AccountCard() {
   };
   return (
     <Fold id="account" icon="key" title="Your account" summary="Your password">
-      <Item icon="password" title="Password" detail="At least 10 characters." />
+      <Item icon="password" title="Password" detail="At least 10 characters, mixing two of letters, numbers and symbols." />
       <Adder label="Change password" onSubmit={(close) => void submit(close)}>
         {(close) => (
           <>

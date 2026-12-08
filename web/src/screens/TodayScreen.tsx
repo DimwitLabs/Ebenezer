@@ -1,21 +1,22 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import SetupList from "../components/SetupList";
 import { useNavigate } from "react-router-dom";
 
 import Chart, { SEG, token } from "../design-system/Chart";
 import Ghosts, { type Ghost } from "../components/Ghosts";
-import ReturnsLine from "../components/Returns";
+import XirrTrend from "../components/XirrTrend";
 import Amount from "../design-system/Amount";
 import { EbenezerNote } from "../components/Note";
 import { CardHead } from "../design-system/CardHead";
 import { Empty } from "../design-system/Empty";
 import { PageHead } from "../design-system/PageHead";
+import ClosingPrices from "../components/ClosingPrices";
 import { Stat } from "../design-system/Stat";
 import OpeningNote from "../components/OpeningNote";
 import { Item } from "../design-system/Item";
 import Protected from "../components/Protected";
 import { tabOf, type NewsItem, type Snapshot, type Summary } from "../lib/api";
-import { date, money, pct, plainPct, realReturn, short, tone, years } from "../lib/format";
+import { date, money, pct, plainPct, realReturn, short, tone } from "../lib/format";
 import { useInterval, useLoad } from "../lib/hooks";
 import { usePortfolio, useSession, useTo } from "../lib/session";
 import Spinner from "../design-system/Spinner";
@@ -87,43 +88,129 @@ function Present({ summary }: { summary: Summary }) {
   );
 }
 
+const HORIZON = [5, 10, 20];
+
+const GAP = 12;
+
+/**
+ * Draws a lane's track with each point's label under it. A label that would run into the one before it goes above the
+ * track instead, and only when both sides are taken is it nudged sideways.
+ */
+function Pips({ at, color, children }: { at: { x: number; label: ReactNode }[]; color: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [placed, setPlaced] = useState<{ left: number; up: boolean }[] | null>(null);
+  const xs = at.map((p) => p.x);
+  const key = xs.join();
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const place = () => {
+      const w = row.clientWidth;
+      const widths = [...row.querySelectorAll<HTMLElement>(":scope > .lane-pl")].map((el) => el.offsetWidth);
+      const order = xs.map((_, i) => i).sort((a, b) => xs[a] - xs[b]);
+      const out: { left: number; up: boolean }[] = [];
+      let down = -Infinity;
+      let up = -Infinity;
+      for (const i of order) {
+        const natural = Math.min(Math.max((xs[i] / 100) * w - widths[i] / 2, 0), w - widths[i]);
+        if (natural >= down + GAP) {
+          out[i] = { left: natural, up: false };
+          down = natural + widths[i];
+        } else if (natural >= up + GAP) {
+          out[i] = { left: natural, up: true };
+          up = natural + widths[i];
+        } else {
+          const left = Math.min(down + GAP, w - widths[i]);
+          out[i] = { left, up: false };
+          down = left + widths[i];
+        }
+      }
+      setPlaced(out);
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(row);
+    return () => watch.disconnect();
+    // Keyed on positions: the points are new objects every render.
+  }, [key]);
+  return (
+    <div className={`lane-p${placed?.some((p) => p.up) ? " up" : ""}`} ref={ref} style={{ "--lane": color } as CSSProperties}>
+      {children}
+      {at.map((p, i) => (
+        <i key={`s${i}`} className={`lane-stem${placed?.[i].up ? " up" : ""}`} style={{ left: `${p.x}%` }} />
+      ))}
+      {at.map((p, i) => (
+        <span key={i} className={`lane-pl${placed?.[i].up ? " up" : ""}`} style={placed ? { left: placed[i].left } : { left: `${p.x}%`, transform: "translateX(-50%)" }}>
+          {p.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function Future({ summary }: { summary: Summary }) {
   const r = summary.wealth;
+  const now = summary.netWorth;
   const rate = r.eligible && r.xirr !== null ? r.xirr : null;
   const infl = r.inflation / 100;
-  const horizon = [5, 10, 20];
+  const lanes = [
+    ...(rate !== null ? [{ key: "xirr", label: `At your ${pct(rate)}`, color: "var(--hero-gain)", at: (y: number) => now * (1 + rate) ** y }] : []),
+    { key: "infl", label: `At ${r.inflation}%, just keeping up`, color: "var(--md-sys-color-tertiary)", at: (y: number) => now * (1 + infl) ** y },
+    // What the estimate will buy then, in today's rupees; with no XIRR to grow by, what today's money will.
+    rate !== null
+      ? { key: "real", label: "What that buys, in today's money", color: rate < infl ? "var(--hero-loss)" : "var(--seg3)", at: (y: number) => now * ((1 + rate) / (1 + infl)) ** y }
+      : { key: "real", label: "What today's money buys", color: "var(--hero-loss)", at: (y: number) => now / (1 + infl) ** y },
+  ];
+  // Log scale: compounding is a straight run, so 5, 10 and 20 years sit evenly along each bar and shrinking mirrors growing.
+  const ends = lanes.flatMap((l) => [l.at(0), l.at(20)]).filter((v) => v > 0);
+  const lo = Math.log(Math.min(...ends));
+  const hi = Math.log(Math.max(...ends));
+  const x = (v: number) => (hi === lo ? 50 : 3 + (94 * (Math.log(Math.max(v, Math.exp(lo))) - lo)) / (hi - lo));
+  if (now <= 0) return <p className="help">The future needs a net worth above nothing to grow from.</p>;
   return (
-    <>
-      <p className="sentence">If nothing new goes in. Not a prediction; the future ghost only points.</p>
-      <div className="tw">
-        <table>
-          <thead>
-            <tr>
-              <th className="l">In</th>
-              <th>{rate !== null ? `At your ${pct(rate)}` : "At your XIRR"}</th>
-              <th>At {r.inflation}%, just keeping up</th>
-              <th>
-                What today's <Amount n={summary.netWorth} /> buys then
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {horizon.map((y) => (
-              <tr key={y}>
-                <td className="l">{y} years</td>
-                <td className="num">{rate !== null ? <Amount n={summary.netWorth * (1 + rate) ** y} /> : "—"}</td>
-                <td className="num">
-                  <Amount n={summary.netWorth * (1 + infl) ** y} />
-                </td>
-                <td className="num">
-                  <Amount n={summary.netWorth / (1 + infl) ** y} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="lanes">
+      {lanes.map((l, i) => {
+        const [a, b] = [x(now), x(l.at(20))].sort((m, n) => m - n);
+        return (
+          <div key={l.key} className="lane">
+            <div className="lane-r" style={{ gridRow: i + 1 }}>
+              <Pips
+                color={l.color}
+                at={HORIZON.map((y) => ({
+                  x: x(l.at(y)),
+                  label: (
+                    <>
+                      <b className="num">{short(l.at(y))}</b> in {y}y
+                    </>
+                  ),
+                }))}
+              >
+                <div className="lane-t">
+                  <i className="lane-b" style={{ left: `calc(${a}% - 10px)`, width: `calc(${b - a}% + 20px)`, background: l.color }} />
+                  {HORIZON.map((y) => (
+                    <i key={y} className="lane-d" style={{ left: `${x(l.at(y))}%` }} title={`${y} years: ${money(l.at(y))}`} />
+                  ))}
+                </div>
+              </Pips>
+            </div>
+          </div>
+        );
+      })}
+      <i className="lanes-now" style={{ left: `${x(now)}%`, gridRow: `1 / ${lanes.length + 1}` }} />
+      <div className="lanes-foot" style={{ gridRow: lanes.length + 1 }}>
+        <span style={{ left: `${x(now)}%` }}>
+          Today <b className="num">{short(now)}</b>
+        </span>
       </div>
-    </>
+      <div className="allocl lanes-key" style={{ gridRow: lanes.length + 2 }}>
+        {lanes.map((l) => (
+          <div key={l.key}>
+            <i style={{ background: l.color }} />
+            {l.label}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -161,22 +248,6 @@ function WealthTiles({ summary, minDays }: { summary: Summary; minDays: number }
   );
 }
 
-function StockGap({ summary }: { summary: Summary }) {
-  const s = summary.stocks;
-  if (!s.eligible || s.xirr === null || s.benchmark === null) return null;
-  const pts = Math.abs(s.xirr - s.benchmark) * 100;
-  const behind = s.xirr < s.benchmark;
-  return (
-    <div className="gapline">
-      <span className="ms" aria-hidden="true">
-        {behind ? "trending_down" : "trending_up"}
-      </span>
-      {behind ? "Behind" : "Ahead of"} the index by {pts.toFixed(1)} points a year
-      {s.days > 0 && <span className="dim"> · held {years(s.days)}</span>}
-    </div>
-  );
-}
-
 function NetWorth({ n, portfolio }: { n: number; portfolio: string }) {
   const counted = useCount(n, portfolio);
   return <span className="big num">{counted === null ? <Amount n={n} /> : short(counted)}</span>;
@@ -205,7 +276,7 @@ export default function TodayScreen() {
 
   return (
     <>
-      <PageHead title="Today" status={summary.pricedOn ? `Priced ${date(summary.pricedOn)}` : "Not priced yet"}>
+      <PageHead title="Today" status={summary.pricedOn ? <ClosingPrices day={summary.pricedOn} /> : "Not priced yet"}>
         <Ghosts value={ghost} onChange={setGhost} />
       </PageHead>
       <SetupList />
@@ -235,23 +306,27 @@ export default function TodayScreen() {
               )}
             </span>
           )}
-          <div className="lens enter" key={ghost}>
-            {ghost === "past" && <Past snapshots={snapshots ?? []} />}
-            {ghost === "present" && <Present summary={summary} />}
-            {ghost === "future" && <Future summary={summary} />}
+          {/* All three stay laid out so the card keeps the tallest one's height and the note beside it holds still. */}
+          <div className="lens">
+            {(["past", "present", "future"] as Ghost[]).map((g) => (
+              <div key={g === ghost ? `${g}-on` : g} className={g === ghost ? "enter" : undefined} inert={g !== ghost}>
+                {g === "past" && <Past snapshots={snapshots ?? []} />}
+                {g === "present" && <Present summary={summary} />}
+                {g === "future" && <Future summary={summary} />}
+              </div>
+            ))}
           </div>
         </section>
         <Note summary={summary} onOpen={(tab) => navigate(to(`/portfolio?tab=${tab}`))} />
         <WealthTiles summary={summary} minDays={p.settings.xirrMinDays} />
         {summary.protection && <Protected p={summary.protection} owed={summary.liabilities} onOpen={() => navigate(to("/portfolio?tab=insurance"))} />}
         <section className="card s6">
-          <CardHead title={`Stocks against ${summary.benchmark}`}>
+          <CardHead title="XIRR over the years">
             <md-text-button trailingIcon onClick={() => navigate(to("/portfolio"))}>
               Holdings<md-icon slot="icon">chevron_right</md-icon>
             </md-text-button>
           </CardHead>
-          <ReturnsLine r={summary.stocks} benchmark={summary.benchmark} minDays={p.settings.xirrMinDays} label="Your XIRR" />
-          <StockGap summary={summary} />
+          <XirrTrend portfolio={p.id} benchmark={summary.benchmark} />
         </section>
         <section className="card s6 todnews">
           <CardHead title="News">

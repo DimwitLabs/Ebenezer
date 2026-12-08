@@ -5,6 +5,8 @@ import Dialog from "../design-system/Dialog";
 import { DialogActions } from "../design-system/DialogActions";
 import { Select, TextField } from "../design-system/Fields";
 import { useSnack } from "../design-system/Snack";
+import SecurityField, { SEARCHED } from "./SecurityField";
+import { bondFacts } from "../lib/bonds";
 
 interface Props {
   section: Section;
@@ -45,6 +47,9 @@ export default function RowDialog({ section, row, onClose, onDone }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const searched = SEARCHED[section.kind];
+  // The searched field spans the form, so it leads; the rest still pair up beneath it.
+  const fields = searched ? [...section.fields].sort((a, b) => Number(b.key === searched[0]) - Number(a.key === searched[0])) : section.fields;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -77,9 +82,28 @@ export default function RowDialog({ section, row, onClose, onDone }: Props) {
           </p>
         )}
         <div className="fields2">
-          {section.fields.map((f) => (
-            <Input key={f.key} field={f} value={values[f.key] ?? ""} onChange={(v) => setValues((s) => ({ ...s, [f.key]: v }))} />
-          ))}
+          {fields.map((f) =>
+            searched && f.key === searched[0] ? (
+              <SecurityField
+                key={f.key}
+                kind={searched[1]}
+                field={f}
+                value={values[f.key] ?? ""}
+                onChange={(v) => setValues((s) => ({ ...s, [f.key]: v }))}
+                matched={!!row?.data.isin}
+                onPick={(found) =>
+                  setValues((s) => ({
+                    ...s,
+                    [f.key]: searched[1] === "fund" ? found.name : found.symbol || found.bseCode || found.name,
+                    isin: found.isin,
+                    ...(searched[1] === "bond" ? Object.fromEntries(Object.entries(bondFacts(found)).filter(([, v]) => v)) : {}),
+                  }))
+                }
+              />
+            ) : (
+              <Input key={f.key} field={f} value={values[f.key] ?? ""} onChange={(v) => setValues((s) => ({ ...s, [f.key]: v }))} />
+            ),
+          )}
         </div>
       </form>
     </Dialog>

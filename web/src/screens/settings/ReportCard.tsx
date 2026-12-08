@@ -98,7 +98,7 @@ export default function ReportCard({ jobs, smtpReady }: { jobs: ReturnType<typeo
       )}
       <Group label="Send to">
         {r.to.length > 0 ? (
-          <RemovableChips stack items={r.to.map((a) => [a, a])} disabled={!owner} onRemove={(a) => setR({ ...r, to: r.to.filter((x) => x !== a) })} />
+          <RemovableChips items={r.to.map((a) => [a, a])} disabled={!owner} onRemove={(a) => setR({ ...r, to: r.to.filter((x) => x !== a) })} />
         ) : (
           <p className="help">Nobody yet.</p>
         )}
@@ -118,7 +118,6 @@ export default function ReportCard({ jobs, smtpReady }: { jobs: ReturnType<typeo
       <Group label="Include">
         <ToggleChips
           label="Include"
-          grid
           options={PARTS}
           on={(v) => r.sections.includes(v)}
           onPick={(v) =>

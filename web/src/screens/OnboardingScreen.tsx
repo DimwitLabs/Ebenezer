@@ -79,6 +79,7 @@ function AIStep({ inst, onBack, onNext }: { inst: Inst; onBack: () => void; onNe
         <div className="card onb-panel">
           {ai.form}
           <div className="acts">{ai.testButton}</div>
+          {ai.result}
         </div>
       </div>
       <StepFoot ready={ai.ready} save={ai.save} onBack={onBack} onNext={onNext} />
@@ -96,6 +97,7 @@ function MailStep({ inst, onBack, onNext }: { inst: Inst; onBack: () => void; on
         <div className="card onb-panel">
           {mail.form}
           <div className="acts">{mail.testButton}</div>
+          {mail.result}
         </div>
         {mail.providers}
       </div>

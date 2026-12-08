@@ -55,10 +55,13 @@ export default function ScripDetail({ pid, position, news, actions }: { pid: str
   const period = span >= 300 ? "the year" : `${span} days`;
   const fund = sec?.kind === "fund";
   const coin = h.isin.startsWith("CRYPTO-");
-  const facts: [string, string, string?][] = [
-    ...(sec?.symbol ? [[fund ? "AMFI code" : "NSE", sec.symbol] as [string, string]] : []),
+  // Codes identify the scrip rather than describe the holding, so they share one quiet line instead of a row of facts.
+  const codes: [string, string][] = [
+    ...(sec?.symbol ? [[fund ? "AMFI" : "NSE", sec.symbol] as [string, string]] : []),
     ...(sec?.bseCode ? [["BSE", sec.bseCode] as [string, string]] : []),
     coin ? ["Coin", h.isin.slice("CRYPTO-".length)] : ["ISIN", h.isin],
+  ];
+  const facts: [string, string, string?][] = [
     ...(fund && sec?.category ? [["Category", sec.category] as [string, string]] : []),
     ...(h.firstDate ? [["Held since", `${date(h.firstDate)}, ${years(held)}`] as [string, string]] : []),
     ...(cost !== null ? [[fund ? "Average NAV" : "Average cost", price(cost)] as [string, string]] : []),
@@ -109,6 +112,13 @@ export default function ScripDetail({ pid, position, news, actions }: { pid: str
 
   const details = (
     <>
+      <p className="scrip-codes">
+        {codes.map(([k, v]) => (
+          <span key={k}>
+            {k} <b>{v}</b>
+          </span>
+        ))}
+      </p>
       <Stats look="plain" className="facts" items={facts.map(([label, value, tone]) => ({ label, value, tone }))} />
       <div className="scrip-act">
         {news && (

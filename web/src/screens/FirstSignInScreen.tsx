@@ -60,7 +60,7 @@ export default function FirstSignInScreen() {
             minLength={10}
             autoFocus
             required
-            info="At least 10 characters."
+            info="At least 10 characters, mixing two of letters, numbers and symbols."
           />
           <md-filled-button className="wide" type="submit" disabled={busy}>
             Save password

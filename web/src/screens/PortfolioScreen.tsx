@@ -4,6 +4,7 @@ import Amount from "../design-system/Amount";
 import { Empty } from "../design-system/Empty";
 import { PageHead } from "../design-system/PageHead";
 import { Tabs } from "../design-system/Tabs";
+import ClosingPrices from "../components/ClosingPrices";
 import OpeningNote from "../components/OpeningNote";
 import Overview from "../components/Overview";
 import Policies from "../components/Policies";
@@ -72,6 +73,12 @@ export default function PortfolioScreen() {
         status={
           <>
             <Amount n={summary.netWorth} /> across every section
+            {summary.pricedOn && (
+              <>
+                {" · "}
+                <ClosingPrices day={summary.pricedOn} lead="closing prices of" />
+              </>
+            )}
           </>
         }
       />

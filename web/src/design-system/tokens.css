@@ -4,13 +4,18 @@
 /* lib/theme.ts writes every --md-sys-color-* role; the tokens below point at those roles. */
 :root {
   color-scheme: light dark;
-  --md-ref-typeface-brand: "Roboto Flex Variable", system-ui, -apple-system, sans-serif;
+  --md-ref-typeface-brand: "Bricolage Grotesque Variable";
   --md-ref-typeface-plain: "Roboto Flex Variable", system-ui, -apple-system, sans-serif;
+  /* Headlines and big figures; a display face falls back to the plain one for glyphs it lacks, such as ₹. */
+  --brand: var(--md-ref-typeface-brand), var(--md-ref-typeface-plain);
+  --brand-weight: 650;
   --md-icon-font: "Material Symbols Rounded";
   --bg: light-dark(var(--md-sys-color-surface-container), var(--md-sys-color-surface));
   --edge: color-mix(in srgb, var(--line) 65%, transparent);
   --card: light-dark(var(--md-sys-color-surface-container-lowest), var(--md-sys-color-surface-container));
   --surface: var(--md-sys-color-surface-container-high);
+  --well: var(--bg);
+  --behind: var(--card);
   --hero: var(--md-sys-color-primary-container);
   --on-hero: var(--md-sys-color-on-primary-container);
   /* A solid mix, never see-through. */
@@ -20,6 +25,7 @@
   --hero-gain: var(--md-sys-color-primary);
   --surface2: var(--md-sys-color-surface-container-highest);
   --e1: 0 1px 2px light-dark(rgb(23 29 25 / 6%), rgb(0 0 0 / 30%)), 0 2px 8px light-dark(rgb(23 29 25 / 6%), rgb(0 0 0 / 20%));
+  --e2: 0 1px 3px light-dark(rgb(23 29 25 / 8%), rgb(0 0 0 / 34%)), 0 6px 20px light-dark(rgb(23 29 25 / 11%), rgb(0 0 0 / 30%));
   --line: var(--md-sys-color-outline-variant);
   --text: var(--md-sys-color-on-surface);
   --text2: var(--md-sys-color-on-surface-variant);

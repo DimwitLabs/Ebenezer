@@ -192,7 +192,12 @@ const kinds: Kind[] = [
     hint: "Government and corporate bonds, SGBs included",
     valuation: "market",
     holdings: true,
-    fields: tradeFields("SGBAUG28V", "IN0020200153", "5", "5334"),
+    fields: [
+      ...tradeFields("SGBAUG28V", "IN0020200153", "5", "5334").slice(0, 3),
+      { key: "type", label: "Type", type: "choice", choices: ["Government security", "Treasury bill", "State development loan", "Sovereign gold bond", "Corporate", "Tax-free", "Perpetual"] },
+      { key: "maturity", label: "Maturity", type: "date", example: "2028-08-04" },
+      ...tradeFields("SGBAUG28V", "IN0020200153", "5", "5334").slice(3),
+    ],
     template: "e.g. RBI Retail Direct holdings",
   },
   {
@@ -242,7 +247,7 @@ const kinds: Kind[] = [
       { key: "bank", label: "Bank", type: "text", required: true, example: "SBI" },
       { key: "account", label: "Account", type: "text", example: "FD 0042" },
       { key: "type", label: "Type", type: "choice", choices: ["Fixed", "Recurring"] },
-      { key: "amount", label: "Amount or monthly instalment", type: "money", required: true, example: "200000" },
+      { key: "amount", label: "Amount", type: "money", required: true, example: "200000" },
       { key: "rate", label: "Rate", type: "percent", required: true, example: "7.1" },
       { key: "start", label: "Start", type: "date", required: true, example: "2025-01-10" },
       { key: "maturity", label: "Maturity", type: "date", required: true, example: "2027-01-10" },
@@ -273,9 +278,11 @@ const kinds: Kind[] = [
     template: "e.g. Loan statements",
     fields: [
       { key: "lender", label: "Lender", type: "text", required: true, example: "HDFC home loan" },
+      { key: "principal", label: "Principal", type: "money", example: "4000000" },
       { key: "outstanding", label: "Outstanding", type: "money", required: true, example: "3000000" },
       { key: "rate", label: "Rate", type: "percent", example: "8.5" },
       { key: "emi", label: "EMI", type: "money", example: "32000" },
+      { key: "monthly_payment", label: "You pay monthly", type: "money", example: "40000" },
     ],
   },
   {
@@ -319,7 +326,7 @@ const kinds: Kind[] = [
       { key: "nominee", label: "Nominee", type: "text", example: "Ravi" },
     ],
   },
-  { key: "custom", name: "Something else", icon: "add_circle", hint: "Define a section of your own", valuation: "manual", holdings: false, fields: [] },
+  { key: "custom", name: "Something else", icon: "category", hint: "Define a section of your own", valuation: "manual", holdings: false, fields: [] },
 ];
 
 export const catalogue: Catalogue = {
@@ -680,7 +687,7 @@ export const depositRow = rowOf(
   { bank: "SBI", account: "FD 0042", type: "Fixed", amount: 92000, rate: 7.1, start: dayBack(340), maturity: dayBack(-390), compounding: "Quarterly", on_maturity: "Credit to account" },
   dayBack(340),
 );
-export const loanRow = rowOf({ lender: "Car loan, Peepal Bank", outstanding: 321450, rate: 9.1, emi: 14800 }, dayBack(30));
+export const loanRow = rowOf({ lender: "Car loan, Peepal Bank", principal: 700000, outstanding: 321450, rate: 9.1, emi: 14800, monthly_payment: 20000 }, dayBack(30));
 
 export const depositValue = round2(92000 * (1 + 0.071 / 4) ** ((4 * 340) / 365));
 
@@ -976,13 +983,20 @@ export const templates: Template[] = [
     id: uid(601),
     kind: "stocks",
     name: "Broker tradebook",
-    payload: { mapping: { trade_date: "date", symbol: "symbol", isin: "isin", trade_type: "action", quantity: "quantity", price: "price" }, processed: true },
+    payload: {
+      mapping: { date: "Trade Date", symbol: "Symbol", isin: "ISIN", action: "Buy/Sell", quantity: "Qty", price: "Rate", charges: "Brokerage" },
+      processed: false,
+      summary: "I made 3 changes to your rows.",
+      steps: ["Read the dates day first, the way Indian brokers write them.", "Turned B and S into Buy and Sell.", "Added Brokerage, Exchange Charges and Stamp Duty together into Charges, since you pay all of them on each trade."],
+      script:
+        "return rows.map((r) => ({\n  ...r,\n  date: helpers.date(r.date),\n  action: helpers.action(r.action),\n  charges: String(helpers.round(Object.entries(raw[Number(r._i)] ?? {}).filter(([k]) => /brokerage|charge|stamp/i.test(k)).reduce((t, [, v]) => t + helpers.number(v), 0), 2)),\n}));",
+    },
   },
   {
     id: uid(602),
     kind: "expenses",
     name: "Everyday card statement",
-    payload: { mapping: { Date: "date", Narration: "item", Amount: "amount" }, processed: false, script: "rows.filter((r) => r.amount > 0)", summary: "Keeps the spends and drops the payments." },
+    payload: { mapping: { date: "Date", item: "Narration", amount: "Amount" }, processed: true },
   },
 ];
 

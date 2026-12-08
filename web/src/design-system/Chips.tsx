@@ -1,20 +1,6 @@
-export function ToggleChips<K extends string>({
-  label,
-  options,
-  on,
-  onPick,
-  radio,
-  grid,
-}: {
-  label: string;
-  options: [K, string][];
-  on: (k: K) => boolean;
-  onPick: (k: K) => void;
-  radio?: boolean;
-  grid?: boolean;
-}) {
+export function ToggleChips<K extends string>({ label, options, on, onPick, radio }: { label: string; options: [K, string][]; on: (k: K) => boolean; onPick: (k: K) => void; radio?: boolean }) {
   return (
-    <md-chip-set className={`chips ${grid ? "grid" : "eq"}`} role={radio ? "radiogroup" : undefined} aria-label={label}>
+    <md-chip-set className="chips" role={radio ? "radiogroup" : undefined} aria-label={label}>
       {options.map(([k, l]) => (
         <md-filter-chip
           key={k}
@@ -32,21 +18,9 @@ export function ToggleChips<K extends string>({
   );
 }
 
-export function RemovableChips({
-  items,
-  onRemove,
-  disabled,
-  stack,
-  className,
-}: {
-  items: [string, string][];
-  onRemove: (key: string) => void;
-  disabled?: boolean;
-  stack?: boolean;
-  className?: string;
-}) {
+export function RemovableChips({ items, onRemove, disabled, className }: { items: [string, string][]; onRemove: (key: string) => void; disabled?: boolean; className?: string }) {
   return (
-    <md-chip-set className={className ?? (stack ? "chips stack" : "chips")}>
+    <md-chip-set className={className ?? "chips"}>
       {items.map(([k, l]) => (
         <md-input-chip
           key={k}

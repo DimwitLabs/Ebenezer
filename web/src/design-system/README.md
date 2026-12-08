@@ -11,7 +11,7 @@ The building blocks every screen is made from. Look here first before writing a 
 - `CardHead.tsx`: a card's heading, with optional help below it and actions on the right.
 - `Chart.tsx`: an ECharts canvas that follows the theme's series colours.
 - `Chat.tsx`: the chat surface, its bubbles, the thinking bubble, `ChatError`, the empty-state starters and `FollowUps`, assist chips of questions to ask next. `Theirs` with `typing` types its `text` out through `Typed` and holds back the rest of the reply until it is done.
-- `Chips.tsx`: `ToggleChips`, filter chips used as a radio or a toggle set, in one equal-width row, or with `grid` an equal-width grid that wraps; and `RemovableChips`, input chips that each remove a value, with `stack` putting each on a full-width row.
+- `Chips.tsx`: `ToggleChips`, filter chips used as a radio or a toggle set; and `RemovableChips`, input chips that each remove a value. Every chip is as wide as its text.
 - `ColourPicker.tsx`: colour swatches, the preset seeds plus a custom colour, or a fixed set passed as `colours`.
 - `Confirm.tsx`: `useConfirm`, a promise-returning confirm dialog.
 - `DayPicker.tsx`: seven equal round toggles, one per weekday, each carrying the full day name for screen readers.
@@ -33,6 +33,7 @@ The building blocks every screen is made from. Look here first before writing a 
 - `More.tsx`: a "show more" toggle around extra content.
 - `PageHead.tsx`: a screen's title, status line and actions.
 - `Progress.tsx`: the wavy progress bar.
+- `Recipe.tsx`: numbered steps joined by a line, for a process read in order, such as what an import does or how an upload works.
 - `SecretField.tsx`: a write-only secret field that shows whether one is saved.
 - `Segmented.tsx`: a segmented control, optionally showing sort direction; an option may carry an accessible name, and `counts` puts a number beside each label.
 - `Snack.tsx`: `SnackProvider` and `useSnack` for transient messages.

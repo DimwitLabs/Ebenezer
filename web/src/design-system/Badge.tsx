@@ -51,7 +51,7 @@ export function Badge({
   );
 }
 
-export function IconBadge({ icon, size = 40, tone, round, color }: { icon: string; size?: 28 | 32 | 36 | 40 | 44; tone?: "pc" | "primary" | "tertiary" | "note"; round?: boolean; color?: string }) {
+export function IconBadge({ icon, size = 40, tone, round, color }: { icon: string; size?: 28 | 32 | 36 | 40 | 44; tone?: "pc" | "primary" | "tertiary" | "note" | "error"; round?: boolean; color?: string }) {
   return (
     <span className={`ib ms s${size}${round ? " round" : ""}${tone ? ` ${tone}` : ""}${color ? " ink" : ""}`} style={color ? ({ background: color } as CSSProperties) : undefined} aria-hidden="true">
       {icon}

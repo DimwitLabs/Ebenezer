@@ -54,7 +54,12 @@ function inks(s: DynamicScheme): [string, number, number][] {
   ];
 }
 
-// No pure white: the lightest cards and text on filled colours take tone 98 of the seed's neutral.
+// Light containers sit above Material's 96/94/92/90, still on the seed's neutral palette: the stock greys read heavy as page and field fills.
+// Cards take 99.6, near white but not white, to stay a step above the 98 page.
+const LIGHT_CONTAINERS = { "surface-container-lowest": 99.6, "surface-container-low": 99, "surface-container": 98, "surface-container-high": 96, "surface-container-highest": 94 };
+const lifted = (s: DynamicScheme, role: keyof typeof LIGHT_CONTAINERS) => s.neutralPalette.tone(LIGHT_CONTAINERS[role]);
+
+// No pure white: text on filled colours takes tone 98 of the seed's neutral.
 const cream = (s: DynamicScheme) => s.neutralPalette.tone(98);
 
 // Roles hold light-dark(), so the color-scheme switch applyTheme drives needs no second pass.
@@ -62,10 +67,12 @@ export function themeRoles(hex: string): Record<string, string> {
   const { light, dark } = schemes(hex);
   const pair = (l: number, d: number) => `light-dark(${hexFromArgb(l)}, ${hexFromArgb(d)})`;
   const out: Record<string, string> = {};
-  for (const c of light.colors.allColors) out[`--md-sys-color-${c.name.replace(/_/g, "-")}`] = pair(c.getArgb(light), c.getArgb(dark));
+  for (const c of light.colors.allColors) {
+    const role = c.name.replace(/_/g, "-");
+    out[`--md-sys-color-${role}`] = pair(role in LIGHT_CONTAINERS ? lifted(light, role as keyof typeof LIGHT_CONTAINERS) : c.getArgb(light), c.getArgb(dark));
+  }
   for (const [role, l, d] of inks(light)) out[`--md-sys-color-${role}`] = pair(l, d);
   const off = cream(light);
-  out["--md-sys-color-surface-container-lowest"] = pair(off, dark.surfaceContainerLowest);
   out["--md-sys-color-on-swatch"] = hexFromArgb(off);
   series(hex).forEach(([l, d], i) => (out[`--series-${i + 1}`] = pair(l, d)));
   for (const [role, d] of [
@@ -104,11 +111,11 @@ export function reportPalette(hex: string): Record<string, string> {
     primary: s.primary,
     onPrimary: cream(s),
     page: cream(s),
-    card: s.surfaceContainer,
+    card: s.neutralPalette.tone(96),
     hero: s.primaryContainer,
     onHero: s.onPrimaryContainer,
-    tag: s.surfaceContainerHigh,
-    rule: s.surfaceContainerHighest,
+    tag: s.neutralPalette.tone(94),
+    rule: s.neutralPalette.tone(92),
     line: s.outlineVariant,
     ink,
     ink2,

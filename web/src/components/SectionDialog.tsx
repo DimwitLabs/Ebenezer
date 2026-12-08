@@ -156,7 +156,7 @@ export default function SectionDialog({ portfolioId, section, existing = [], onC
   };
 
   const remove = async () => {
-    if (!section || !(await confirm({ title: `Delete ${section.name}?`, message: `Its ${section.rows} rows go with it. This can't be undone.`, action: "Delete" }))) return;
+    if (!section || !(await confirm({ title: `Delete ${section.name}?`, message: section.rows ? `Its ${section.rows.toLocaleString("en-IN")} ${section.rows === 1 ? "row goes" : "rows go"} with it. This can't be undone.` : "It has no rows yet. This can't be undone.", action: "Delete" }))) return;
     try {
       await del(`/sections/${section.id}`);
       say(`${section.name} deleted`);

@@ -25,6 +25,7 @@ function AIDialog({ inst, onClose }: { inst: Inst; onClose: () => void }) {
     >
       <p className="help">I reach AI models through OpenRouter, so you choose the model and pay only for what I use.</p>
       {ai.form}
+      {ai.result}
     </Dialog>
   );
 }
@@ -44,6 +45,7 @@ function MailDialog({ inst, onClose }: { inst: Inst; onClose: () => void }) {
     >
       <p className="help">I send your daily report and invites through a mail server you choose. Any SMTP service works, including your own mailbox's.</p>
       {mail.form}
+      {mail.result}
       {mail.providers}
     </Dialog>
   );

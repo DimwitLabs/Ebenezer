@@ -131,7 +131,7 @@ var All = []Kind{
 		{Key: "covers", Label: "Covers", Type: "text", Example: "You, Aditi"},
 		{Key: "nominee", Label: "Nominee", Type: "text", Example: "Aditi"},
 	}},
-	{Key: "custom", Name: "Something else", Icon: "add_circle", Hint: "Define a section of your own", Valuation: Manual},
+	{Key: "custom", Name: "Something else", Icon: "category", Hint: "Define a section of your own", Valuation: Manual},
 }
 
 func Get(key string) (Kind, bool) {

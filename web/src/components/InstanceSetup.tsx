@@ -155,16 +155,16 @@ export function useAIForm(inst: Inst) {
           </span>
         </p>
       )}
-      <TestRow result={pending} ok="The model answered" bad="The model didn't answer" />
     </>
   );
+  const result = <TestRow result={pending} ok="The model answered" bad="The model didn't answer" />;
   const ready = aiReady(view) || !!key.trim();
   const testButton = (
     <TestButton pending={pending} onClick={() => void test()} disabled={!edit || !ready}>
       Test
     </TestButton>
   );
-  return { form, testButton, save, ready };
+  return { form, testButton, result, save, ready };
 }
 
 const PROVIDERS: [string, Pick<InstanceSettings, "smtpHost" | "smtpPort" | "smtpSecurity">][] = [
@@ -234,9 +234,9 @@ export function useMailForm(inst: Inst) {
         <SecretField key={version} label="Password" state={view.secrets.smtp_password} value={password} onChange={setPassword} onRemove={() => remove("smtp_password")} />
         <TextField label="From address" type="email" value={m.smtpFrom} onChange={(v) => set({ smtpFrom: v })} placeholder="ebenezer@example.com" required />
       </div>
-      <TestRow result={pending} ok="Test email sent to you" bad="The test email didn't go through" />
     </>
   );
+  const result = <TestRow result={pending} ok="Test email sent to you" bad="The test email didn't go through" />;
   const providers = (
     <div className="known">
       <span>Gmail, Outlook or Zoho? Pick yours to fill in the server for it.</span>
@@ -252,5 +252,5 @@ export function useMailForm(inst: Inst) {
       Send me a test
     </TestButton>
   );
-  return { form, providers, testButton, save, ready };
+  return { form, providers, testButton, result, save, ready };
 }

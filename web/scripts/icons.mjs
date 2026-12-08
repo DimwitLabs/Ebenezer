@@ -27,7 +27,7 @@ function walk(dir) {
 
 const used = new Set();
 for (const file of [join(web, "src"), join(repo, "internal"), join(repo, "docs/src")].flatMap(walk)) {
-  for (const m of readFileSync(file, "utf8").matchAll(/["'`>]([a-z0-9_]+)["'`<]/g)) if (known.has(m[1])) used.add(m[1]);
+  for (const m of readFileSync(file, "utf8").matchAll(/["'`>]\s*([a-z0-9_]+)\s*["'`<]/g)) if (known.has(m[1])) used.add(m[1]);
 }
 const names = [...used].sort();
 

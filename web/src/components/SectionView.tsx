@@ -85,6 +85,8 @@ function HoldingDialog({
     onMove(p, t.to, `Counted under ${t.name}.`);
     onClose();
   };
+  // Without a return or a scrip to look up, the boxes would read Unknown and —, so say plainly there's nothing more.
+  const bare = p.xirr === null && !p.isin;
   const stats: StatItem[] = [
     { label: "Put in", value: known(p) ? money(p.invested) : "Unknown" },
     { label: "XIRR", value: p.xirr === null ? "—" : p.days < minDays ? `After ${minDays} days` : pct(p.xirr), tone: p.days >= minDays ? tone(p.xirr) : undefined },
@@ -132,8 +134,11 @@ function HoldingDialog({
             </span>
           )}
         </div>
-        <Stats look="box" items={stats} />
+        {!bare && <Stats look="box" items={stats} />}
       </div>
+      {bare && (
+        <Empty icon="info" title="No More To Show" line={`A balance with no dated money in or out, so there's no return to work out.${Math.abs(p.value) < Math.abs(total) - 0.5 ? ` It's ${plainPct(Math.abs(p.value) / total)} of ${section.name.toLowerCase()}.` : ""}`} />
+      )}
       {p.isin ? <ScripDetail pid={pid} position={p} news={section.kind === "stocks"} actions={actions} /> : p.from && <div className="scrip-act">{actions}</div>}
     </Dialog>
   );

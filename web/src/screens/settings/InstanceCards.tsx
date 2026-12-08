@@ -30,6 +30,7 @@ function AIFold({ inst }: { inst: Inst }) {
           {ai.testButton}
         </div>
       )}
+      {ai.result}
     </Fold>
   );
 }

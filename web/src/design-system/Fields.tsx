@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type JSX, type KeyboardEvent } from "react";
 
 import type { MdFilledTextField } from "@material/web/textfield/filled-text-field.js";
 
@@ -51,12 +51,32 @@ function clip(el: MdFilledTextField, max?: number): string {
   return el.value;
 }
 
+// Chrome tints autofilled inputs, which shows as a square inside the rounded field; the tint is delayed past any visit.
+const autofill = new CSSStyleSheet();
+autofill.replaceSync("input:autofill { transition: background-color 0s 600000s, color 0s 600000s; }");
+
 // The input lives in a shadow root, so the browser's Enter-to-submit never reaches the form; this restores it.
 export function TextField({ value, onChange, onKeyDown, autoFocus, label, className, info, errorText, error, maxLength, ...rest }: TextFieldProps) {
   const ref = useRef<MdFilledTextField>(null);
+  const [invalid, setInvalid] = useState("");
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
+  // The field would print the browser's message inside its own ring; cancelling the event lets it show below, like every other error.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = el.shadowRoot;
+    if (root && !root.adoptedStyleSheets.includes(autofill)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, autofill];
+    const onInvalid = (e: Event) => {
+      e.preventDefault();
+      setInvalid(el.validationMessage);
+      const first = el.form && [...el.form.elements].find((x) => "validity" in x && !(x as MdFilledTextField).validity.valid);
+      if (!el.form || first === el) el.focus();
+    };
+    el.addEventListener("invalid", onInvalid);
+    return () => el.removeEventListener("invalid", onInvalid);
+  }, []);
   const enter = (e: KeyboardEvent<MdFilledTextField>) => {
     onKeyDown?.(e);
     if (e.key !== "Enter" || e.defaultPrevented || composing(e) || rest.type === "textarea") return;
@@ -69,8 +89,16 @@ export function TextField({ value, onChange, onKeyDown, autoFocus, label, classN
   return (
     <div className={`fld${className ? ` ${className}` : ""}`}>
       {label && <Label text={label} info={info} />}
-      <md-filled-text-field aria-label={label} {...rest} error={error} ref={ref} value={value} onInput={(e) => onChange(clip(e.currentTarget, maxLength))} onKeyDown={enter} />
-      <Hint text={error ? errorText : undefined} error={error && !!errorText} count={value.length} max={maxLength} />
+      <md-filled-text-field
+        aria-label={label}
+        {...rest}
+        error={error || !!invalid}
+        ref={ref}
+        value={value}
+        onInput={(e) => (setInvalid(""), onChange(clip(e.currentTarget, maxLength)))}
+        onKeyDown={enter}
+      />
+      <Hint text={error ? errorText : invalid || undefined} error={(error && !!errorText) || !!invalid} count={value.length} max={maxLength} />
     </div>
   );
 }

@@ -39,6 +39,32 @@ const refuse = (): never => {
   throw new Refusal(400, DEMO);
 };
 
+// A stand-in for the model: the same moves it makes on a broker's tradebook, so the tidy step can be seen without one.
+const CHARGE = /brokerage|charge|stamp|stt|gst|fee/i;
+const tidy = (b: Body) => {
+  const keys = new Set(((b.fields ?? []) as { key: string }[]).map((f) => f.key));
+  const extra = ((b.unused ?? []) as string[]).filter((c) => CHARGE.test(c));
+  const unused = new Set((b.unused ?? []) as string[]);
+  const named = keys.has("scheme") && unused.has("provider") && unused.has("name");
+  const trades = !b.holdings;
+  const steps = [
+    ...(trades && keys.has("date") ? ["Read the dates day first, the way Indian brokers write them."] : []),
+    ...(trades && keys.has("action") ? ["Turned B and S into Buy and Sell."] : []),
+    ...(named ? ["Put the fund house in front of each name, like Parag Parikh Flexi Cap Fund."] : []),
+    ...(extra.length > 0 && keys.has("charges") ? [`Added ${extra.join(", ")} together into Charges, since you pay all of them on each trade.`] : []),
+  ];
+  const sums =
+    extra.length > 0 && keys.has("charges")
+      ? `charges: String(helpers.round(Object.entries(raw[Number(r._i)] ?? {}).filter(([k]) => ${CHARGE}.test(k)).reduce((t, [, v]) => t + helpers.number(v), 0), 2)),`
+      : "";
+  return {
+    ai: true,
+    summary: steps.length > 0 ? `I made ${steps.length} ${steps.length === 1 ? "change" : "changes"} to your rows.` : "Your rows were already tidy.",
+    steps,
+    code: `return rows.map((r) => ({ ...r, ${trades && keys.has("date") ? "date: helpers.date(r.date)," : ""} ${trades && keys.has("action") ? "action: helpers.action(r.action)," : ""} ${named ? "scheme: r.scheme || raw[Number(r._i)].provider + ' ' + raw[Number(r._i)].name," : ""} ${sums} }));`,
+  };
+};
+
 const state = {
   portfolio: structuredClone(F.portfolio) as Portfolio,
   instance: structuredClone(F.instance),
@@ -728,7 +754,46 @@ const routes: [string, string, Handler][] = [
   ["DELETE", "/users/:id", refuse],
   ["POST", "/users/:id/invite", refuse],
   ["GET", "/kinds", () => F.catalogue],
-  ["GET", "/securities", () => []],
+  [
+    "GET",
+    "/securities",
+    (_, __, q) => {
+      const term = (q.get("q") ?? "").toLowerCase();
+      return [
+        { isin: "INE009A01021", symbol: "INFY", bseCode: "500209", name: "Infosys Limited", kind: "stock" },
+        { isin: "INE467B01029", symbol: "TCS", bseCode: "532540", name: "Tata Consultancy Services Limited", kind: "stock" },
+        { isin: "INE040A01034", symbol: "HDFCBANK", bseCode: "500180", name: "HDFC Bank Limited", kind: "stock" },
+        { isin: "INE155A01022", symbol: "TATAMOTORS", bseCode: "500570", name: "Tata Motors Limited", kind: "stock" },
+        { isin: "IN0020200153", symbol: "SGBAUG28V", bseCode: "", name: "Sovereign Gold Bond 2020-21 Series V", kind: "bond" },
+      ].filter((s) => s.kind === q.get("kind") && (s.symbol.toLowerCase().startsWith(term) || s.name.toLowerCase().includes(term)));
+    },
+  ],
+  [
+    "POST",
+    "/funds/match",
+    (_, b) =>
+      Object.fromEntries(
+        ((b.names ?? []) as string[]).map((n, i) => {
+          const isin = (j: number) => `INF0DM${String(i * 3 + j).padStart(4, "0")}01`;
+          // A renamed fund, as Mirae's Emerging Bluechip became its Large & Midcap fund, finds nothing under its old name.
+          if (/emerging|blue ?chip/i.test(n)) return [n, []];
+          return [n, ["Direct Plan - Growth", "Direct Plan - IDCW", "Regular Plan - Growth"].map((plan, j) => ({ isin: isin(j), name: `${n} - ${plan}`, house: n.split(" ")[0] }))];
+        }),
+      ),
+  ],
+  ["GET", "/funds/houses", () => ["DSP", "Mirae Asset", "Nippon India", "Parag Parikh", "SBI"]],
+  [
+    "GET",
+    "/funds",
+    (_, __, q) =>
+      ["Large & Midcap Fund", "Large Cap Fund", "Midcap Fund", "Small Cap Fund", "Flexi Cap Fund", "ELSS Tax Saver Fund", "Nifty 50 Index Fund", "Focused Fund"].flatMap((f, i) =>
+        ["Direct Plan - Growth", "Regular Plan - Growth", "Direct Plan - IDCW"].map((plan, j) => ({
+          isin: `INF0HS${String(i * 3 + j).padStart(4, "0")}02`,
+          name: `${q.get("house")} ${f} - ${plan}`,
+          house: q.get("house"),
+        })),
+      ),
+  ],
   ["GET", "/settings", () => state.instance],
   ["PUT", "/settings", (_, b) => (state.instance.settings = { ...state.instance.settings, ...(b as Partial<InstanceSettings>) })],
   ["PUT", "/settings/secrets/:name", refuse],
@@ -756,7 +821,30 @@ const routes: [string, string, Handler][] = [
   ["DELETE", "/portfolios/:pid", refuse],
   ["GET", "/portfolios/:pid/summary", summary],
   ["GET", "/portfolios/:pid/snapshots", () => F.snapshots(totals().netWorth, totals().invested)],
-  ["GET", "/portfolios/:pid/positions", refuse],
+  [
+    "GET",
+    "/portfolios/:pid/xirr-trend",
+    (_, __, q) => {
+      const curves: Record<string, [number, number][]> = {
+        all: [[0.212, 0.168], [0.04, 0.021], [0.138, 0.192], [0.121, 0.151], [0.104, 0.142], [0.094, 0.138]],
+        [F.STOCKS.id]: [[0.284, 0.168], [-0.052, 0.021], [0.121, 0.192], [0.09, 0.151], [0.071, 0.142], [0.062, 0.135]],
+        [F.FUNDS.id]: [[0.19, 0.17], [0.07, 0.03], [0.16, 0.19], [0.15, 0.15], [0.13, 0.14], [0.12, 0.137]],
+      };
+      const curve = curves[q.get("section") ?? "all"] ?? curves.all;
+      const days = ["2021-12-31", "2022-12-30", "2023-12-29", "2024-12-31", "2025-12-31", "2026-10-15"];
+      return {
+        options: [
+          { id: "all", name: "Everything" },
+          { id: F.STOCKS.id, name: F.STOCKS.name },
+          { id: F.FUNDS.id, name: F.FUNDS.name },
+        ],
+        points: days.map((day, i) => ({ day, xirr: curve[i][0], benchmark: curve[i][1], value: 0, invested: 0, unpriced: 0 })),
+        fetching: false,
+        left: ["Bullion", "Savings"],
+      };
+    },
+  ],
+  ["GET", "/portfolios/:pid/positions", () => F.funds.holdings.map((h) => ({ sectionId: F.FUNDS.id, kind: "funds", key: h.key, isin: h.isin, name: h.name, quantity: h.quantity, cost: h.cost }))],
   ["PUT", "/portfolios/:pid/moves", refuse],
   ["GET", "/portfolios/:pid/report", refuse],
   ["GET", "/portfolios/:pid/ledger", () => ({ ledger: ledgerText(), defaultInstructions: F.DEFAULT_INSTRUCTIONS })],
@@ -810,7 +898,25 @@ const routes: [string, string, Handler][] = [
       throw new Refusal(409, `${F.schedules.find((s) => s.name === p.name)?.label.toLowerCase() ?? "that schedule"} isn't running`);
     },
   ],
-  ["POST", "/portfolios/:pid/tidy", refuse],
+  ["POST", "/portfolios/:pid/tidy", (_, b) => tidy(b)],
+  [
+    "POST",
+    "/portfolios/:pid/statement-reader",
+    () => ({
+      ai: true,
+      summary: "Finds each fund's transactions under its scheme line, and the folio from the line above it.",
+      steps: ["Takes the scheme and ISIN from lines that start with a fund name and end in an ISIN.", "Reads each dated line as one transaction: amount, units, then NAV."],
+      code: `let scheme = "", isin = "", folio = ""; const out = [];
+for (const { text } of rows) {
+  let m;
+  if ((m = text.match(/^Folio (\\S+)/))) folio = m[1];
+  else if ((m = text.match(/^(.+) (IN[A-Z0-9]{9}\\d)$/))) { scheme = m[1]; isin = m[2]; }
+  else if ((m = text.match(/^(\\d{2}-\\w{3}-\\d{4}) (Purchase|SIP|Redemption) ([\\d,.]+) ([\\d.]+) ([\\d.]+)$/)))
+    out.push({ type: "transaction", date: helpers.date(m[1]), scheme, isin, folio, action: m[2], amount: String(helpers.number(m[3])), units: m[4], nav: m[5] });
+}
+return out;`,
+    }),
+  ],
   ["GET", "/portfolios/:pid/expenses", expenses],
   ["POST", "/portfolios/:pid/expenses/chat", (_, b) => spendChat(String(b.message ?? ""))],
   [

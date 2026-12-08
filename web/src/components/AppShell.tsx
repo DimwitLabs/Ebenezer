@@ -98,7 +98,14 @@ export default function AppShell() {
         </div>
         <nav className="nav" aria-label="Screens">
           {NAV.map((n) => (
-            <NavLink key={n.to} id={n.id} to={to(n.to)} end={n.to === "/" || n.end} viewTransition className={({ isActive }) => (isActive ? "active" : n.end && pathname.endsWith("/expenses/cards") ? "parent" : "")}>
+            <NavLink
+              key={n.to}
+              id={n.id}
+              to={to(n.to)}
+              end={n.to === "/" || n.end}
+              viewTransition
+              className={({ isActive }) => (isActive ? "active" : n.end && pathname.endsWith("/expenses/cards") ? "parent" : "")}
+            >
               <span className="ind">
                 <md-ripple htmlFor={n.id} />
                 <md-focus-ring htmlFor={n.id} />

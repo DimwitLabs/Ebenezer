@@ -33,8 +33,11 @@ export const helpers = {
   },
   action(v: unknown): string {
     const s = String(v ?? "").trim().toLowerCase();
-    if (/^(s|sell|sale|sold|redeem|redemption)$/.test(s)) return "Sell";
-    if (/^(b|buy|bought|purchase)$/.test(s)) return "Buy";
+    // Funds say Purchase and Redemption, shares say Buy and Sell; each keeps its own word.
+    if (/^(redeem|redeemed|redemption)$/.test(s)) return "Redemption";
+    if (/^(purchase|purchased)$/.test(s)) return "Purchase";
+    if (/^(s|sell|sale|sold)$/.test(s)) return "Sell";
+    if (/^(b|buy|bought)$/.test(s)) return "Buy";
     return String(v ?? "");
   },
   round(n: number, digits = 4): number {

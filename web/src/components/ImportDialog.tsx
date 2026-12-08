@@ -1,18 +1,23 @@
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 
 import { get, post, put, type Expenses, type Field, type Import, type Kind, type Section, type SpendImport, type Template } from "../lib/api";
 import { applyMapping, guessMapping, parseCSV, type Table } from "../lib/csv";
+import { HISTORIES, sides } from "../lib/history";
 import { money, qty } from "../lib/format";
 import { useLoad } from "../lib/hooks";
-import { check, onlyFields, preview, TEXT, type Checked, type Preview } from "../lib/rows";
+import { check, onlyFields, preview, type Checked, type Preview } from "../lib/rows";
 import { usePortfolio, useSession } from "../lib/session";
 import { Badge } from "../design-system/Badge";
 import Dialog from "../design-system/Dialog";
 import { DialogActions } from "../design-system/DialogActions";
 import { DropZone } from "../design-system/DropZone";
+import { align, FieldValue, shownFields } from "../design-system/FieldCell";
 import { Stats } from "../design-system/Stat";
 import { Select, SwitchRow, TextField } from "../design-system/Fields";
+import { Segmented } from "../design-system/Segmented";
+import { ToggleChips } from "../design-system/Chips";
 import { useSnack } from "../design-system/Snack";
+import FundMatch from "./FundMatch";
 import TidyStep, { type Tidied } from "./TidyStep";
 
 export type ImportTarget = { kind: "section"; section: Section } | { kind: "expenses"; expenses: Expenses; onSaved: (e: Expenses) => void } | { kind: "cards"; onSaved: (e: Expenses) => void };
@@ -27,14 +32,15 @@ const STEPS = ["Bring it in", "Match columns", "Tidy up", "Check and save"];
 const BLANK = "\u0000blank";
 
 function RowsTable({ fields, rows, problems }: { fields: Field[]; rows: Record<string, string>[]; problems?: string[] }) {
+  const cols = shownFields(fields);
   return (
     <div className="tw">
-      <table className="rows-t">
+      <table className="dt">
         <thead>
           <tr>
             {problems && <th className="l">Problem</th>}
-            {fields.map((f) => (
-              <th key={f.key} className={TEXT.has(f.type) ? "l" : undefined}>
+            {cols.map((f) => (
+              <th key={f.key} className={align(f)}>
                 {f.label}
               </th>
             ))}
@@ -44,9 +50,9 @@ function RowsTable({ fields, rows, problems }: { fields: Field[]; rows: Record<s
           {rows.map((r, i) => (
             <tr key={i}>
               {problems && <td className="l wrap down">{problems[i]}</td>}
-              {fields.map((f) => (
-                <td key={f.key} className={TEXT.has(f.type) ? "l" : "num"}>
-                  {r[f.key] || <span className="faint">—</span>}
+              {cols.map((f) => (
+                <td key={f.key} className={align(f)}>
+                  <FieldValue field={f} row={r} fields={fields} />
                 </td>
               ))}
             </tr>
@@ -83,7 +89,7 @@ function MatchTable({
     <div>
       <p className="label">{title}</p>
       <div className="tw">
-        <table>
+        <table className="dt">
           <thead>
             <tr>
               <th className="l">In the file</th>
@@ -175,47 +181,55 @@ function BringStep({
   };
   return (
     <>
-      <p className="sentence">
-        {kind === "cards"
-          ? "Bring in credit-cards.csv from an Ebenezer export, or any list of your cards. Cards you already have are skipped."
-          : exp
-            ? "Bring in the CSV export from the app you used before. Any columns work; you match them next."
-            : "Bring in a CSV from your broker or a spreadsheet. Any columns work; you match them next."}
-      </p>
       {mine.length > 0 && (
-        <Select label="Use a saved template" value={chosen?.id ?? ""} onChange={onTemplate} options={[{ value: "", label: "None" }, ...mine.map((t) => ({ value: t.id, label: t.name }))]} />
-      )}
-      {file ? (
-        <div className="filerow">
-          <input ref={picker} type="file" accept=".csv,text/csv" hidden onChange={choose} />
-          <span className="ms" aria-hidden="true">
-            description
-          </span>
-          <span>
-            <b>{file.name}</b>
-            <span className="help">{file.rows.toLocaleString("en-IN")} rows</span>
-          </span>
-          <md-text-button onClick={() => picker.current?.click()}>Choose another</md-text-button>
-          <md-icon-button onClick={onDropFile} aria-label="Remove this file" title="Remove">
-            <md-icon>close</md-icon>
-          </md-icon-button>
+        <div className="tplpick">
+          <span className="label">Use a template</span>
+          <ToggleChips label="Use a template" radio options={mine.map((t) => [t.id, t.name])} on={(id) => chosen?.id === id} onPick={(id) => onTemplate(chosen?.id === id ? "" : id)} />
         </div>
-      ) : (
-        !pasting && <DropZone icon="upload_file" title="Choose a CSV file" hint="or drop it here" accept=".csv,text/csv" onFile={onFile} />
       )}
-      {!file &&
-        (pasting ? (
-          <>
-            <TextField type="textarea" className="paste" label="Rows, with the header row first" rows={exp ? 6 : 8} value={text} onChange={setText} placeholder={sample} spellCheck={false} autoFocus />
-            <md-text-button className="alt" onClick={() => (setPasting(false), setText(""))}>
-              <md-icon slot="icon">upload_file</md-icon>Choose a file instead
-            </md-text-button>
-          </>
-        ) : (
-          <md-text-button className="alt" onClick={() => setPasting(true)}>
-            <md-icon slot="icon">content_paste</md-icon>Paste rows instead
-          </md-text-button>
-        ))}
+      <div className="source">
+        <div className="source-b">
+          {!file && (
+            <Segmented
+              label="Bring it in from"
+              className="mini"
+              value={pasting ? "paste" : "file"}
+              options={[
+                ["file", "File"],
+                ["paste", "Paste"],
+              ]}
+              onChange={(v) => (v === "paste" ? (onDropFile(), setPasting(true)) : (setText(""), setPasting(false)))}
+            />
+          )}
+          {pasting ? (
+            <TextField type="textarea" className="paste" aria-label="Rows, with the header row first" rows={8} value={text} onChange={setText} placeholder={sample} spellCheck={false} autoFocus />
+          ) : file ? (
+            <div className="filerow">
+              <input ref={picker} type="file" accept=".csv,text/csv" hidden onChange={choose} />
+              <span className="ms" aria-hidden="true">
+                description
+              </span>
+              <span>
+                <b>{file.name}</b>
+                <span className="help">{file.rows.toLocaleString("en-IN")} rows</span>
+              </span>
+              <md-text-button onClick={() => picker.current?.click()}>Choose another</md-text-button>
+              <md-icon-button onClick={onDropFile} aria-label="Remove this file" title="Remove">
+                <md-icon>close</md-icon>
+              </md-icon-button>
+            </div>
+          ) : (
+            <DropZone icon="upload_file" title="Drop a CSV here" hint="or click to choose one" accept=".csv,text/csv" onFile={onFile} />
+          )}
+        </div>
+        <p className="help">
+          {kind === "cards"
+            ? "credit-cards.csv from an Ebenezer export, or any list of your cards. Cards you already have are skipped."
+            : exp
+              ? "The CSV export from the app you used before. Any columns work; you match them next."
+              : "A CSV from your broker or a spreadsheet. Any columns work; you match them next."}
+        </p>
+      </div>
       {exp && (
         <div className="tips">
           <div>
@@ -251,7 +265,7 @@ function BringStep({
   );
 }
 
-const STATUS = { auto: ["ok", "Matched"], need: ["bad", "Needed"], ign: [undefined, "Empty"] } as const;
+const STATUS = { auto: ["ok", "Matched"], set: ["ok", "Set for you"], tidy: ["new", "At Tidy up"], ign: [undefined, "Empty"] } as const;
 
 function MatchStep({
   fields,
@@ -260,6 +274,7 @@ function MatchStep({
   setMapping,
   matched,
   missing,
+  preset,
   exp,
   paidValues,
   catValues,
@@ -278,6 +293,7 @@ function MatchStep({
   setMapping: (f: (m: Record<string, string>) => Record<string, string>) => void;
   matched: Record<string, string>[];
   missing: Field[];
+  preset: Record<string, string>;
   exp: Expenses | null;
   paidValues: [string, number][];
   catValues: [string, number][];
@@ -293,19 +309,19 @@ function MatchStep({
   return (
     <>
       <div className="two">
-        <div>
+        <div className="well">
           <div className="tw">
-            <table>
+            <table className="dt colmap">
               <thead>
                 <tr>
                   <th className="l">Field</th>
                   <th className="l">Your column</th>
-                  <th className="l">Status</th>
+                  <th className="l st">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {fields.map((f) => {
-                  const [tone, said] = STATUS[mapping[f.key] ? "auto" : f.required ? "need" : "ign"];
+                  const [tone, said] = STATUS[mapping[f.key] ? "auto" : preset[f.key] ? "set" : f.required ? "tidy" : "ign"];
                   return (
                     <tr key={f.key}>
                       <td className="l">
@@ -318,10 +334,10 @@ function MatchStep({
                           value={mapping[f.key] ?? ""}
                           onChange={(v) => setMapping((m) => ({ ...m, [f.key]: v }))}
                           aria-label={`Column for ${f.label}`}
-                          options={[{ value: "", label: "Leave empty" }, ...table.headers.map((h) => ({ value: h, label: h }))]}
+                          options={[{ value: "", label: preset[f.key] ?? (f.required ? "Work it out at Tidy up" : "Leave empty") }, ...table.headers.map((h) => ({ value: h, label: h }))]}
                         />
                       </td>
-                      <td className="l">
+                      <td className="l st">
                         <Badge tone={tone}>{said}</Badge>
                       </td>
                     </tr>
@@ -331,16 +347,24 @@ function MatchStep({
             </table>
           </div>
         </div>
-        <div>
+        <div className="well">
           <p className="label">First rows, as I'll read them</p>
           <RowsTable fields={fields} rows={matched.slice(0, 5)} />
-          {missing.length > 0 && <p className="help">Match {missing.map((f) => f.label).join(", ")} to go on.</p>}
+          {missing.length > 0 && (
+            <p className="help warnline">
+              <span className="ms" aria-hidden="true">
+                auto_awesome
+              </span>
+              Tidy up will work out {missing.map((f) => f.label).join(" and ")} from your other columns. What it infers rather than reads can be wrong, so check {missing.length === 1 ? "it" : "them"}{" "}
+              before you save.
+            </p>
+          )}
         </div>
       </div>
       {exp && (paidValues.length > 0 || catValues.length > 0) && (
         <div className="two gap">
           {paidValues.length > 0 ? (
-            <div>
+            <div className="well">
               <MatchTable
                 title="Paid from, matched to your cards and accounts"
                 values={paidValues}
@@ -358,7 +382,7 @@ function MatchStep({
             <div />
           )}
           {catValues.length > 0 && (
-            <div>
+            <div className="well">
               <MatchTable
                 title="Categories, matched to yours"
                 values={catValues}
@@ -392,6 +416,11 @@ function CheckStep({
   tidied,
   templateName,
   setTemplateName,
+  folded,
+  spends,
+  addSpends,
+  setAddSpends,
+  from,
 }: {
   fields: Field[];
   checked: Checked[];
@@ -408,6 +437,11 @@ function CheckStep({
   tidied: boolean;
   templateName: string;
   setTemplateName: (name: string) => void;
+  folded: boolean;
+  spends: number;
+  addSpends: boolean;
+  setAddSpends: (on: boolean) => void;
+  from: string;
 }) {
   const good = checked.filter((c) => c.problems.length === 0);
   return (
@@ -417,22 +451,22 @@ function CheckStep({
         className="tiles"
         items={[
           { label: "rows ready", value: checked.length - bad.length },
-          { label: "rows with problems, left out", value: bad.length },
+          { label: "rows left out", value: bad.length },
           ...(holdings ? [{ label: `${section?.kind === "funds" ? "schemes" : section?.kind === "crypto" ? "coins" : "scrips"} you will hold`, value: will.length }] : []),
           ...(exp ? [{ label: "in all", value: money(good.reduce((t, c) => t + (Number(String(c.row.amount).replace(/[,₹\s]/g, "")) || 0), 0)) }] : []),
         ]}
       />
       {bad.length > 0 && (
-        <>
+        <div className="well gap">
           <RowsTable fields={fields} rows={bad.slice(0, 8).map((c) => c.row)} problems={bad.slice(0, 8).map((c) => c.problems.join("; "))} />
           {bad.length > 8 && <p className="help">And {bad.length - 8} more like these.</p>}
-        </>
+        </div>
       )}
       {holdings && will.length > 0 && (
-        <>
-          <p className="label gap">How it will look, before today's prices</p>
+        <div className="well gap">
+          <p className="label">How it will look, before today's prices</p>
           <div className="tw">
-            <table>
+            <table className="dt">
               <thead>
                 <tr>
                   <th className="l">Holding</th>
@@ -443,7 +477,9 @@ function CheckStep({
               <tbody>
                 {will.slice(0, 30).map((h) => (
                   <tr key={h.key}>
-                    <td className="l wrap">{h.name}</td>
+                    <td className="l wrap">
+                      <span className="nm">{h.name}</span>
+                    </td>
                     <td className="num">{qty(h.quantity)}</td>
                     <td className="num">{money(h.invested)}</td>
                   </tr>
@@ -451,9 +487,27 @@ function CheckStep({
               </tbody>
             </table>
           </div>
-        </>
+        </div>
+      )}
+      {folded && good.length > 0 && (
+        <div className="well gap">
+          <p className="label">What I'll keep</p>
+          <RowsTable fields={fields} rows={good.map((c) => c.row)} />
+        </div>
       )}
       <div className="opts gap">
+        {spends > 0 && (
+          <SwitchRow
+            checked={addSpends}
+            onChange={setAddSpends}
+            title={`Also add its ${spends} withdrawals to Expenses`}
+            detail={
+              addSpends
+                ? `${spends} spends from ${from || "this account"}, with no category yet, for you to tag one by one.`
+                : `That's ${spends} spends to tag by hand. Leave it off to start your expenses clean from today.`
+            }
+          />
+        )}
         {section && (
           <SwitchRow
             checked={replace}
@@ -508,6 +562,7 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
   const tkind = section?.kind ?? target.kind;
   const name = section?.name ?? (target.kind === "cards" ? "Credit Cards" : "Expenses");
   const holdings = section?.kind === "stocks" || section?.kind === "funds" || section?.kind === "bonds" || section?.kind === "crypto";
+  const hist = section ? HISTORIES[section.kind] : undefined;
   const templates = useLoad<Template[]>(`/portfolios/${p.id}/templates`);
   const mine = (templates.data ?? []).filter((t) => t.kind === tkind);
   const kind = catalogue?.kinds.find((k) => k.key === section?.kind);
@@ -531,10 +586,19 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
   const [replace, setReplace] = useState(false);
   const [saveTemplate, setSaveTemplate] = useState(false);
   const [templateName, setTemplateName] = useState("");
+  const [snapshot, setSnapshot] = useState(false);
+  const [history, setHistory] = useState(false);
+  const [who, setWho] = useState("");
+  const [addSpends, setAddSpends] = useState(false);
+  const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const active = useMemo(() => (history && hist ? hist.fields(fields) : fields), [history, hist, fields]);
   const mapped = useMemo(() => (table ? applyMapping(table, mapping) : []), [table, mapping]);
+  // A list of what is held has no trades in it, so each row stands as a purchase on the day it was true.
+  const buy = fields.find((f) => f.key === "action")?.choices?.[0] ?? "Buy";
+  const today = new Date().toLocaleDateString("en-CA");
   const paidValues = useMemo(() => (exp && mapping.paid_with ? counted(mapped, "paid_with") : []), [exp, mapped, mapping.paid_with]);
   const catValues = useMemo(() => (exp && mapping.category ? counted(mapped, "category").filter(([v]) => v) : []), [exp, mapped, mapping.category]);
   const matched = useMemo(
@@ -544,14 +608,42 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
             const paid = paidAs[(r.paid_with ?? "").trim()];
             return { ...r, paid_with: paid && paid !== BLANK ? paid : "", category: catAs[(r.category ?? "").trim()] ?? (r.category ?? "").trim() };
           })
-        : mapped,
-    [exp, mapped, paidAs, catAs],
+        : snapshot
+          ? mapped.map((r) => ({ ...r, action: r.action || buy, date: r.date || today }))
+          : history && hist?.fill
+            ? mapped.map((r) => ({ ...r, ...Object.fromEntries(Object.entries(hist.fill!).map(([k, [v]]) => [k, r[k] || v])) }))
+            : mapped,
+    [exp, mapped, paidAs, catAs, snapshot, buy, today, history, hist],
   );
   const raw = useMemo(() => (table ? table.rows.map((r) => Object.fromEntries(table.headers.map((h, i) => [h, r[i]]))) : []), [table]);
-  const final = output ?? [];
-  const checked = useMemo(() => check(final, fields), [final, fields]);
+  const tidied = output ?? [];
+  const funds = section?.kind === "funds";
+  const unpriced = useMemo(() => (funds ? [...new Set(tidied.filter((r) => !r.isin && r.scheme).map((r) => r.scheme))] : []), [funds, tidied]);
+  const final = useMemo(() => (unpriced.length ? tidied.map((r) => (!r.isin && picks[r.scheme] ? { ...r, isin: picks[r.scheme] } : r)) : tidied), [unpriced, tidied, picks]);
+  // A history is folded into the rows the section keeps, so it is those rows that are checked and saved.
+  const folded = useMemo(() => (history && hist ? hist.fold(final, who.trim()) : final), [history, hist, final, who]);
+  const spends = useMemo(() => (history && hist?.debits ? hist.debits(final) : []), [history, hist, final]);
+  const checked = useMemo(() => check(folded, fields), [folded, fields]);
   const bad = checked.filter((c) => c.problems.length > 0);
   const will = useMemo(() => (holdings && section ? preview(section.kind, final) : []), [holdings, section, final]);
+
+  const column = (t: Table, h: string) => t.rows.map((row) => row[t.headers.indexOf(h)] ?? "");
+  const guess = (t: Table, of: Field[], kept: Record<string, string> = {}) => {
+    const used = Object.values(kept);
+    return {
+      ...guessMapping(
+        t.headers.filter((h) => !used.includes(h)),
+        of.filter((f) => !kept[f.key]),
+        (h) => column(t, h),
+      ),
+      ...kept,
+    };
+  };
+  const flipHistory = () => {
+    const on = !history;
+    setHistory(on);
+    if (table && hist) setMapping(guess(table, on ? hist.fields(fields) : fields));
+  };
 
   const fromTemplate = (t: Template, headers: string[]) => Object.fromEntries(Object.entries(t.payload.mapping).filter(([, h]) => headers.includes(h)));
 
@@ -587,15 +679,15 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
     setTable(t);
     setSimilar(chosen ? null : lookalike(mine, t.headers));
     const kept = chosen ? fromTemplate(chosen, t.headers) : {};
-    const used = Object.values(kept);
-    const m = {
-      ...guessMapping(
-        t.headers.filter((h) => !used.includes(h)),
-        fields.filter((f) => !kept[f.key]),
-      ),
-      ...kept,
-    };
+    let asHistory = chosen ? history : false;
+    if (hist && !chosen) {
+      const g = guess(t, hist.fields(fields));
+      asHistory = hist.looks(t.headers, g.action ? column(t, g.action) : []);
+      setHistory(asHistory);
+    }
+    const m = guess(t, asHistory && hist ? hist.fields(fields) : fields, kept);
     setMapping(m);
+    if (holdings && !chosen) setSnapshot(!(m.action && sides(column(t, m.action))));
     if (exp) {
       const rows = applyMapping(t, m);
       const paid: Record<string, string> = {};
@@ -618,6 +710,8 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
     const t = mine.find((x) => x.id === id) ?? null;
     setChosen(t);
     if (!t) return;
+    setSnapshot(!!t.payload.snapshot);
+    setHistory(!!t.payload.history);
     setTidy(t.payload.script ? { code: t.payload.script, summary: t.payload.summary ?? `Tidied the way “${t.name}” does.`, steps: t.payload.steps } : null);
     setSaveTemplate(true);
     setTemplateName(t.name);
@@ -638,9 +732,16 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
       const tname = saveTemplate ? templateName.trim() : "";
       const source = file ? file.name : tname ? `Pasted with ${tname}` : "Pasted CSV";
       if (section) {
-        const imp = await post<Import>(`/sections/${section.id}/import`, { source, rows: good, replace });
+        const imp = await post<Import>(`/sections/${section.id}/import`, { source, rows: good, replace, basis: snapshot ? "snapshot" : undefined });
+        let also = "";
+        if (addSpends && spends.length > 0) {
+          const e = await get<Expenses>(`/portfolios/${p.id}/expenses`);
+          const paid = e.methods.find((m) => m.kind === "account" && m.name === who.trim())?.key ?? "";
+          const sp = await post<SpendImport>(`/portfolios/${p.id}/spends/import`, { source, rows: spends.map((r) => ({ ...r, paid_with: paid })) });
+          also = ` and ${sp.added} spend${sp.added === 1 ? "" : "s"} to Expenses`;
+        }
         say(
-          `Added ${imp.added} row${imp.added === 1 ? "" : "s"}${imp.skipped ? `, ${imp.skipped} already there` : ""}${imp.replaced ? `, replaced ${imp.replaced} opening position${imp.replaced === 1 ? "" : "s"}` : ""}`,
+          `Added ${imp.added} row${imp.added === 1 ? "" : "s"}${imp.skipped ? `, ${imp.skipped} already there` : ""}${imp.replaced ? `, replaced ${imp.replaced} opening position${imp.replaced === 1 ? "" : "s"}` : ""}${also}`,
         );
       } else if (target.kind === "cards") {
         const res = await post<{ added: number; skipped: number }>(`/portfolios/${p.id}/cards/import`, { rows: good });
@@ -653,7 +754,11 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
         say(`Added ${imp.added} spend${imp.added === 1 ? "" : "s"}${imp.skipped ? `, ${imp.skipped} already there` : ""}`);
       }
       if (tname) {
-        await put(`/portfolios/${p.id}/templates`, { kind: tkind, name: tname, payload: { mapping, processed: !tidy, script: tidy?.code, summary: tidy?.summary, steps: tidy?.steps } });
+        await put(`/portfolios/${p.id}/templates`, {
+          kind: tkind,
+          name: tname,
+          payload: { mapping, processed: !tidy, script: tidy?.code, summary: tidy?.summary, steps: tidy?.steps, snapshot, history },
+        });
       }
       onDone();
     } catch (e) {
@@ -662,7 +767,12 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
     }
   };
 
-  const missing = fields.filter((f) => f.required && !mapping[f.key]);
+  const preset: Record<string, string> = snapshot
+    ? { action: `${buy}, every row`, date: "Today, every row" }
+    : history && hist?.fill
+      ? Object.fromEntries(Object.entries(hist.fill).map(([k, [, said]]) => [k, said]))
+      : {};
+  const missing = active.filter((f) => f.required && !mapping[f.key] && !preset[f.key]);
   const unmatched = paidValues.filter(([v]) => !paidAs[v]);
   const methodChoices: Choice[] = exp ? [...exp.methods.map((m) => ({ value: m.name, label: m.name })), { value: BLANK, label: "Leave it blank" }] : [];
   const catChoices = (v: string): Choice[] => {
@@ -671,17 +781,36 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
   };
   const isOwn = (v: string) => exp?.categories.some((c) => c.name === v) ?? false;
 
+  useEffect(() => {
+    if (step !== 0 || pasting || file) return;
+    // Pasting anywhere on the first step is taken as rows, so the paste box need not be opened first.
+    const onPaste = (e: ClipboardEvent) => {
+      const rows = e.clipboardData?.getData("text") ?? "";
+      if (!rows.includes("\n")) return;
+      e.preventDefault();
+      setPasting(true);
+      setText(rows);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [step, pasting, file]);
+
   const note = [
     "",
-    table ? `${table.rows.length} rows, ${table.headers.length} columns` : "",
+    table ? `${table.rows.length} ${table.rows.length === 1 ? "row" : "rows"}, ${table.headers.length} ${table.headers.length === 1 ? "column" : "columns"}` : "",
     pending > 0 ? `${pending} to fix or leave out` : "",
-    `${checked.length - bad.length} of ${checked.length} rows ready`,
+    `${checked.length - bad.length} of ${checked.length} ${checked.length === 1 ? "row" : "rows"} ready`,
   ][step];
   const forward = [
     { onClick: next, disabled: !file && !text.trim() },
-    { onClick: () => setStep(2), disabled: missing.length > 0 || unmatched.length > 0 },
+    { onClick: () => setStep(2), disabled: unmatched.length > 0 || (history && !!hist?.name && !who.trim()) },
     { onClick: () => setStep(3), disabled: output === null },
-    { onClick: () => void save(), disabled: checked.length === bad.length || (saveTemplate && !templateName.trim()), label: `Save ${checked.length - bad.length} rows`, icon: "download_done" },
+    {
+      onClick: () => void save(),
+      disabled: checked.length === bad.length || (saveTemplate && !templateName.trim()),
+      label: `Save ${checked.length - bad.length} ${checked.length - bad.length === 1 ? "row" : "rows"}`,
+      icon: "download_done",
+    },
   ][step];
   const footer = (
     <DialogActions
@@ -734,14 +863,52 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
           </div>
         </div>
       )}
+      {step === 1 && table && holdings && (
+        <div className="well found">
+          <span className="ms" aria-hidden="true">
+            {snapshot ? "inventory_2" : "swap_vert"}
+          </span>
+          <p>
+            {snapshot
+              ? mapping.action
+                ? "Each row counts as a holding at what it cost."
+                : "No buys or sells in this file, so each row counts as a holding at what it cost."
+              : mapping.action
+                ? `Each row is a buy or a sell, read from ${mapping.action}.`
+                : "Each row is a trade; pick the column that says buy or sell for Action below."}{" "}
+            <button type="button" className="linkbtn" onClick={() => setSnapshot(!snapshot)}>
+              {snapshot ? "Treat as trades instead" : "Treat as what I hold instead"}
+            </button>
+          </p>
+        </div>
+      )}
+      {step === 1 && table && hist && (
+        <div className="well found">
+          <span className="ms" aria-hidden="true">
+            {history ? "receipt_long" : "inventory_2"}
+          </span>
+          <div>
+            <p>
+              {history ? hist.said : hist.held}{" "}
+              <button type="button" className="linkbtn" onClick={flipHistory}>
+                {history ? "Treat as a list instead" : hist.flip}
+              </button>
+            </p>
+            {history && hist.name && (
+              <TextField className="compact" label={`Which ${hist.name.label.toLowerCase()} is this?`} value={who} onChange={setWho} placeholder={hist.name.example} maxLength={80} />
+            )}
+          </div>
+        </div>
+      )}
       {step === 1 && table && (
         <MatchStep
-          fields={fields}
+          fields={active}
           table={table}
           mapping={mapping}
           setMapping={setMapping}
           matched={matched}
           missing={missing}
+          preset={preset}
           exp={exp}
           paidValues={paidValues}
           catValues={catValues}
@@ -756,8 +923,21 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
         />
       )}
       {step === 2 && table && (
-        <TidyStep pid={section?.portfolioId ?? p.id} fields={fields} columns={table.headers} unused={table.headers.filter((h) => !Object.values(mapping).includes(h))} mapped={matched} raw={raw} tidy={tidy} setTidy={setTidy} onOutput={setOutput} onPending={setPending} />
+        <TidyStep
+          pid={section?.portfolioId ?? p.id}
+          fields={active}
+          columns={table.headers}
+          unused={table.headers.filter((h) => !Object.values(mapping).includes(h))}
+          holdings={snapshot}
+          mapped={matched}
+          raw={raw}
+          tidy={tidy}
+          setTidy={setTidy}
+          onOutput={setOutput}
+          onPending={setPending}
+        />
       )}
+      {step === 3 && unpriced.length > 0 && <FundMatch names={unpriced} picks={picks} setPicks={setPicks} />}
       {step === 3 && (
         <CheckStep
           fields={fields}
@@ -775,6 +955,11 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
           tidied={!!tidy}
           templateName={templateName}
           setTemplateName={setTemplateName}
+          folded={history}
+          spends={spends.length}
+          addSpends={addSpends}
+          setAddSpends={setAddSpends}
+          from={who.trim()}
         />
       )}
     </Dialog>

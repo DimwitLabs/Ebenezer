@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { post, type Field } from "../lib/api";
-import { check, TEXT } from "../lib/rows";
+import { check } from "../lib/rows";
 import { runScript } from "../lib/sandbox";
 import { TextField } from "../design-system/Fields";
 import Tip from "../design-system/Tip";
+import { align, FieldValue, shownFields } from "../design-system/FieldCell";
 import { IconBadge } from "../design-system/Badge";
 import Spinner from "../design-system/Spinner";
 
@@ -19,6 +20,7 @@ interface Props {
   fields: Field[];
   columns: string[];
   unused: string[];
+  holdings?: boolean;
   mapped: Record<string, string>[];
   raw: Record<string, string>[];
   tidy: Tidied | null;
@@ -37,11 +39,23 @@ const NONE: Row[] = [];
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const missing = (f: Field) => (f.choices ? `${f.choices.join(" or ")}?` : `${f.label}?`);
 
-function Cell({ field, value, was, problem, onFix }: { field: Field; value: string; was?: string; problem?: string; onFix: (v: string) => void }) {
+function Cell({ field, row, fields, was, problem, onFix }: { field: Field; row: Row; fields: Field[]; was?: string; problem?: string; onFix: (v: string) => void }) {
+  const value = row[field.key] ?? "";
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
-  const cls = TEXT.has(field.type) ? "l" : "num";
-  if (!problem) return <td className={`${cls}${was !== undefined ? " changed" : ""}`}>{was !== undefined ? <Tip text={was ? `Was “${was}”` : "Was empty"}>{value}</Tip> : value}</td>;
+  const cls = align(field);
+  if (!problem)
+    return (
+      <td className={`${cls}${was !== undefined ? " changed" : ""}`}>
+        {was !== undefined ? (
+          <Tip text={was ? `Was “${was}”` : "Was empty"}>
+            <FieldValue field={field} row={row} fields={fields} />
+          </Tip>
+        ) : (
+          <FieldValue field={field} row={row} fields={fields} />
+        )}
+      </td>
+    );
   if (field.choices)
     return (
       <td className={`${cls} fixcell`}>
@@ -92,7 +106,7 @@ function Cell({ field, value, was, problem, onFix }: { field: Field; value: stri
   );
 }
 
-export default function TidyStep({ pid, fields, columns, unused, mapped, raw, tidy, setTidy, onOutput, onPending }: Props) {
+export default function TidyStep({ pid, fields, columns, unused, holdings, mapped, raw, tidy, setTidy, onOutput, onPending }: Props) {
   const [out, setOut] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -110,7 +124,7 @@ export default function TidyStep({ pid, fields, columns, unused, mapped, raw, ti
   const failed = useMemo(() => new Set(check(base, fields).flatMap((c, i) => (c.problems.length > 0 ? [i] : []))), [base, fields]);
   const open = [...failed].filter((i) => !skipped.has(i) && checked[i].problems.length > 0);
   const waiting = busy || (!!tidy && !out);
-  const shown = fields.filter((f) => f.key !== "isin" && f.key !== "folio" && base.some((r) => r[f.key]));
+  const shown = shownFields(fields.filter((f) => f.required || base.some((r) => r[f.key])));
 
   useEffect(() => {
     setAnswers({});
@@ -152,12 +166,13 @@ export default function TidyStep({ pid, fields, columns, unused, mapped, raw, ti
       const indexed = asIs.map((c, i) => ({ ...c, raw: raw[i] }));
       const sample = [...indexed.filter((c) => c.problems.length > 0), ...indexed.filter((c) => c.problems.length === 0)].slice(0, 3);
       const r = await post<Reply>(`/portfolios/${pid}/tidy`, {
-        fields: fields.map((f) => ({ key: f.key, type: f.type, required: f.required, choices: f.choices })),
+        fields: fields.map((f) => ({ key: f.key, label: f.label, type: f.type, required: f.required, choices: f.choices })),
         columns,
         unused,
         sample: sample.map((c) => ({ row: c.row, raw: c.raw, problems: c.problems })),
         previous,
         change: change.trim() || undefined,
+        holdings: holdings || undefined,
       });
       if (!r.ai) {
         if (badAsIs.length > 0 || previous !== undefined) setError("I need an AI model to tidy rows; set one up under Admin. Until then, fix them below.");
@@ -203,7 +218,7 @@ export default function TidyStep({ pid, fields, columns, unused, mapped, raw, ti
               <span className="faint">
                 {open.length > 0
                   ? `Fix the ${plural(open.length, "underlined row", "underlined rows")} below, or leave ${open.length === 1 ? "it" : "them"} out.`
-                  : `All ${plural(left, "row is", "rows are")} ready.`}
+                  : `All ${plural(left, "row is", "rows are")} ready.${tidy ? " Hover an underlined value to see what it was." : ""}`}
               </span>
             </>
           )}
@@ -226,45 +241,6 @@ export default function TidyStep({ pid, fields, columns, unused, mapped, raw, ti
           )}
         </p>
       )}
-      {!waiting && (
-        <div className="tw tidy-table">
-          <table>
-            <thead>
-              <tr>
-                {shown.map((f) => (
-                  <th className={TEXT.has(f.type) ? "l" : ""} key={f.key}>
-                    {f.label}
-                  </th>
-                ))}
-                <th aria-label="Leave out" />
-              </tr>
-            </thead>
-            <tbody>
-              {fixed.map((r, i) => {
-                const from = source(r);
-                const out = skipped.has(i);
-                return (
-                  <tr key={i} className={out ? "left-out" : undefined}>
-                    {shown.map((f) => {
-                      const was = from && (from[f.key] ?? "") !== (base[i][f.key] ?? "") ? (from[f.key] ?? "") : undefined;
-                      const problem = !out && failed.has(i) && checked[i].bad.has(f.key) ? checked[i].problems.find((p) => p.startsWith(f.label)) : undefined;
-                      return <Cell key={f.key} field={f} value={r[f.key] ?? ""} was={was} problem={problem} onFix={(v) => fix(i, f.key, v)} />;
-                    })}
-                    <td className="num">
-                      {failed.has(i) && (
-                        <md-icon-button onClick={() => toggle(i)} aria-label={out ? "Keep this row" : "Leave this row out"} title={out ? "Keep this row" : "Leave this row out"}>
-                          <md-icon>{out ? "add_circle_outline" : "remove_circle_outline"}</md-icon>
-                        </md-icon-button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {!waiting && tidy && <p className="help">Green values were changed; hover to see what they were.</p>}
       <form
         className="tidy-change"
         onSubmit={(e) => {
@@ -277,6 +253,46 @@ export default function TidyStep({ pid, fields, columns, unused, mapped, raw, ti
           {busy ? "Working…" : "Change"}
         </md-filled-tonal-button>
       </form>
+      {!waiting && (
+        <div className="well">
+          <div className="tw tidy-table">
+            <table className="dt">
+              <thead>
+                <tr>
+                  {shown.map((f) => (
+                    <th className={align(f)} key={f.key}>
+                      {f.label}
+                    </th>
+                  ))}
+                  <th aria-label="Leave out" />
+                </tr>
+              </thead>
+              <tbody>
+                {fixed.map((r, i) => {
+                  const from = source(r);
+                  const out = skipped.has(i);
+                  return (
+                    <tr key={i} className={out ? "left-out" : undefined}>
+                      {shown.map((f) => {
+                        const was = from && (from[f.key] ?? "") !== (base[i][f.key] ?? "") ? (from[f.key] ?? "") : undefined;
+                        const problem = !out && failed.has(i) && checked[i].bad.has(f.key) ? checked[i].problems.find((p) => p.startsWith(f.label)) : undefined;
+                        return <Cell key={f.key} field={f} row={r} fields={fields} was={was} problem={problem} onFix={(v) => fix(i, f.key, v)} />;
+                      })}
+                      <td className="rowacts">
+                        {failed.has(i) && (
+                          <md-icon-button onClick={() => toggle(i)} aria-label={out ? "Keep this row" : "Leave this row out"} title={out ? "Keep this row" : "Leave this row out"}>
+                            <md-icon>{out ? "add_circle_outline" : "remove_circle_outline"}</md-icon>
+                          </md-icon-button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -24,6 +24,7 @@ type TidyAsk struct {
 	Sample   []TidySample `json:"sample"`
 	Previous string       `json:"previous"`
 	Change   string       `json:"change"`
+	Holdings bool         `json:"holdings"`
 }
 
 type TidySample struct {
@@ -33,7 +34,9 @@ type TidySample struct {
 }
 
 type TidyField struct {
-	Key      string   `json:"key"`
+	Key string `json:"key"`
+	// Label says what a key means, which a short key alone can hide: monthly_payment is a monthly amount, not a total.
+	Label    string   `json:"label,omitempty"`
 	Type     string   `json:"type"`
 	Required bool     `json:"required,omitempty"`
 	Choices  []string `json:"choices,omitempty"`
@@ -90,20 +93,18 @@ func (a *App) TidyScript(ctx context.Context, p *store.Portfolio, ask TidyAsk) (
 	}
 	user := fmt.Sprintf("Fields: %s\nThe file's columns: %s\nColumns matched to no field: %s\nSample rows, matched to fields, each with its original row: %s",
 		fields, strings.Join(ask.Columns, ", "), strings.Join(ask.Unused, ", "), rows)
+	if ask.Holdings {
+		user += "\n\nThe file lists what is held now, one row per holding, not trades. Each row becomes one purchase: the amount is the total put in (not a SIP or instalment), the quantity or units is what is held, and the date is when the list was true."
+	}
 	switch {
 	case ask.Previous != "":
 		user += fmt.Sprintf("\n\nThe script so far:\n%s\n\nChange it: %s", ask.Previous, ask.Change)
 	case ask.Change != "":
 		user += "\n\nAlso: " + ask.Change
 	}
-	text, err := a.ai(key).Chat(ctx, openrouter.Request{Model: ModelFor(is, p), Temperature: 0.1, MaxTokens: 2500, JSON: true,
-		Messages: []openrouter.Message{{Role: "system", Content: tidyPrompt}, {Role: "user", Content: user}}})
+	t, err := tidyReply(ctx, a.ai(key), ModelFor(is, p), 4000, []openrouter.Message{{Role: "system", Content: tidyPrompt}, {Role: "user", Content: user}})
 	if err != nil {
 		return Tidy{}, err
-	}
-	var t Tidy
-	if err := json.Unmarshal([]byte(text), &t); err != nil {
-		return Tidy{}, fmt.Errorf("the model's answer was not a script: %w", err)
 	}
 	t.Summary, t.Code = strings.TrimSpace(t.Summary), strings.TrimSpace(t.Code)
 	steps := t.Steps[:0]

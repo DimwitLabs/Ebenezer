@@ -33,6 +33,27 @@ describe("guessMapping", () => {
     expect(m).toEqual({ date: "Trade Date", symbol: "Stock Symbol", action: "Buy/Sell", quantity: "Qty", price: "Trade Price" });
   });
 
+  it("skips a column whose values don't fit, and knows a holdings list's totals", () => {
+    const funds: Field[] = [
+      { key: "date", label: "Date", type: "date" },
+      { key: "amount", label: "Amount", type: "money" },
+    ];
+    const t = {
+      headers: ["sip_amount", "sip_date", "total_invested", "created_at"],
+      rows: [
+        ["0", "0", "250000", "2023-01-04"],
+        ["7500", "15", "410000", "2023-01-04"],
+      ],
+    };
+    const m = guessMapping(t.headers, funds, (h) => t.rows.map((r) => r[t.headers.indexOf(h)]));
+    expect(m).toEqual({ amount: "total_invested" });
+  });
+
+  it("prefers the field's own name to a synonym", () => {
+    const m = guessMapping(["Date", "Narration", "Amount", "Balance"], [{ key: "balance", label: "Balance", type: "money" }]);
+    expect(m).toEqual({ balance: "Balance" });
+  });
+
   it("applies the mapping", () => {
     const rows = applyMapping({ headers: ["Qty", "Ticker"], rows: [["3", "TCS"]] }, { quantity: "Qty", symbol: "Ticker" });
     expect(rows).toEqual([{ quantity: "3", symbol: "TCS" }]);

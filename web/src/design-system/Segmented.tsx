@@ -7,6 +7,7 @@ export function Segmented<K extends string>({
   counts,
   onChange,
   label,
+  className,
 }: {
   options: [K, ReactNode, string?][];
   value: K;
@@ -14,9 +15,10 @@ export function Segmented<K extends string>({
   counts?: Partial<Record<K, number>>;
   onChange: (k: K) => void;
   label: string;
+  className?: string;
 }) {
   return (
-    <div className="seg" role="radiogroup" aria-label={label}>
+    <div className={`seg${className ? ` ${className}` : ""}`} role="radiogroup" aria-label={label}>
       {options.map(([k, l, name]) => (
         <button key={k} type="button" role="radio" aria-checked={value === k} aria-label={name} title={name} onClick={() => onChange(k)}>
           <md-focus-ring />

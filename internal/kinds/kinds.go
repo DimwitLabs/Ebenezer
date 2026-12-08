@@ -94,7 +94,7 @@ var All = []Kind{
 		{Key: "bank", Label: "Bank", Type: "text", Required: true, Example: "SBI"},
 		{Key: "account", Label: "Account", Type: "text", Example: "FD 0042"},
 		{Key: "type", Label: "Type", Type: "choice", Choices: []string{"Fixed", "Recurring"}},
-		{Key: "amount", Label: "Amount or monthly instalment", Type: "money", Required: true, Example: "200000"},
+		{Key: "amount", Label: "Amount", Type: "money", Required: true, Example: "200000"},
 		{Key: "rate", Label: "Rate", Type: "percent", Required: true, Example: "7.1"},
 		{Key: "start", Label: "Start", Type: "date", Required: true, Example: "2025-01-10"},
 		{Key: "maturity", Label: "Maturity", Type: "date", Required: true, Example: "2027-01-10"},
@@ -104,9 +104,12 @@ var All = []Kind{
 	{Key: "savings", Name: "Savings", Icon: "savings", Hint: "Bank balances and cash, earning interest from the day you give", Valuation: Balance, ValueField: "balance", DateField: "as_of", Template: "e.g. Month-end balances", Fields: SavingsFields},
 	{Key: "loans", Name: "Loans", Icon: "request_quote", Hint: "Home, car or personal, counted against you", Valuation: Liability, ValueField: "outstanding", Template: "e.g. Loan statements", Fields: []Field{
 		{Key: "lender", Label: "Lender", Type: "text", Required: true, Example: "HDFC home loan"},
+		{Key: "principal", Label: "Principal", Type: "money", Example: "4000000"},
 		{Key: "outstanding", Label: "Outstanding", Type: "money", Required: true, Example: "3000000"},
 		{Key: "rate", Label: "Rate", Type: "percent", Example: "8.5"},
 		{Key: "emi", Label: "EMI", Type: "money", Example: "32000"},
+		// What actually goes out each month, when it is more than the EMI; paying over it shortens the loan. Not a total paid so far.
+		{Key: "monthly_payment", Label: "You pay monthly", Type: "money", Example: "40000"},
 	}},
 	{Key: "property", Name: "Property", Icon: "home", Hint: "Valued by your own estimate", Valuation: Manual, ValueField: "value", CostField: "cost", DateField: "bought_on", Template: "e.g. Property list", Fields: []Field{
 		{Key: "property", Label: "Property", Type: "text", Required: true, Example: "2BHK, Baner"},

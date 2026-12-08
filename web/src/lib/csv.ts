@@ -1,3 +1,4 @@
+import { toNumber } from "./format";
 import type { Field } from "./api";
 
 export interface Table {
@@ -66,41 +67,68 @@ const synonyms: Record<string, string[]> = {
   charges: ["charges", "brokerage", "fees", "total charges", "taxes"],
   scheme: ["scheme", "scheme name", "fund", "fund name", "mutual fund"],
   folio: ["folio", "folio no", "folio number"],
-  amount: ["amount", "value", "invested", "investment", "principal", "total"],
+  amount: ["amount", "value", "invested", "investment", "principal", "total", "total invested", "amount invested", "invested amount", "investment amount", "cost value"],
   units: ["units", "unit"],
   nav: ["nav", "price"],
-  grams: ["grams", "weight", "gm", "gms", "weight (g)"],
+  grams: ["grams", "weight", "gm", "gms", "weight (g)", "quantity", "qty", "quantity (gm)", "grams (g)"],
   bank: ["bank", "institution"],
   account: ["account", "account name", "account number"],
-  balance: ["balance", "amount", "closing balance"],
+  balance: ["balance", "amount", "closing balance", "running balance", "available balance", "balance (inr)"],
+  debit: ["debit", "withdrawal", "withdrawals", "withdrawal amt", "withdrawal amount", "debit amount", "dr"],
+  description: ["description", "narration", "particulars", "details", "remarks", "transaction details"],
   rate: ["rate", "interest", "interest rate", "roi"],
   start: ["start", "start date", "open date", "deposit date", "value date"],
   maturity: ["maturity", "maturity date", "end date"],
   lender: ["lender", "bank"],
-  outstanding: ["outstanding", "principal outstanding", "balance"],
+  principal: ["principal", "loan amount", "sanctioned amount", "amount borrowed", "disbursed amount"],
+  outstanding: ["outstanding", "principal outstanding", "balance", "closing balance", "outstanding principal"],
+  emi: ["emi", "emi amount", "instalment", "installment", "monthly emi"],
+  monthly_payment: ["you pay monthly", "monthly payment", "paying monthly", "paid monthly", "actual emi"],
   item: ["what", "item", "merchant", "payee", "description", "narration", "details", "title", "name"],
   category: ["category", "tag", "type of expense", "expense type", "head"],
   paid_with: ["paid from", "paid with", "payment mode", "payment method", "mode", "paid via", "account", "wallet", "source"],
   note: ["note", "notes", "remarks", "memo", "comment"],
 };
 
-const norm = (s: string) => s.toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[_\-.]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
-export function guessMapping(headers: string[], fields: Field[]): Record<string, string> {
+const DATEISH = /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}|[a-z]{3}/i;
+
+// A name can mislead, like a sip_date column holding the day of the month, so a guess must also fit the column's first values.
+function fits(field: Field, values: string[]): boolean {
+  const seen = values.filter((v) => v.trim()).slice(0, 10);
+  if (seen.length === 0) return true;
+  const ok = field.type === "date" ? (v: string) => DATEISH.test(v.trim()) : ["money", "number", "percent"].includes(field.type) ? (v: string) => toNumber(v) !== null : () => true;
+  return seen.filter(ok).length * 2 > seen.length;
+}
+
+export function guessMapping(headers: string[], fields: Field[], sample?: (header: string) => string[]): Record<string, string> {
   const used = new Set<string>();
   const out: Record<string, string> = {};
-  const score = (field: Field, header: string): number => {
+  const tests: [number, (n: string, h: string) => boolean][] = [
+    [3, (n, h) => n === h],
+    [2, (n, h) => n.length > 2 && (h.startsWith(n) || h.endsWith(n))],
+    [1, (n, h) => n.length > 3 && h.includes(n)],
+  ];
+  // The field's own name outranks a synonym, so a statement's Balance beats its Amount even when Amount comes first.
+  const rank = (field: Field, header: string, pass: number): number => {
     const h = norm(header);
     const names = [norm(field.key), norm(field.label), ...(synonyms[field.key] ?? [])];
-    if (names.includes(h)) return 3;
-    if (names.some((n) => n.length > 2 && (h.startsWith(n) || h.endsWith(n)))) return 2;
-    if (names.some((n) => n.length > 3 && h.includes(n))) return 1;
-    return 0;
+    const test = tests.find(([p]) => p === pass)![1];
+    const best = names.findIndex((n) => test(n, h));
+    const higher = tests.filter(([p]) => p > pass).some(([, t]) => names.some((n) => t(n, h)));
+    return best < 0 || higher ? Infinity : best;
   };
   for (const pass of [3, 2, 1]) {
     for (const f of fields) {
       if (out[f.key]) continue;
-      const hit = headers.find((h) => !used.has(h) && score(f, h) === pass);
+      const ranked = headers.filter((h) => !used.has(h) && rank(f, h, pass) < Infinity && (!sample || fits(f, sample(h)))).sort((a, b) => rank(f, a, pass) - rank(f, b, pass));
+      const hit = ranked[0];
       if (hit) {
         out[f.key] = hit;
         used.add(hit);

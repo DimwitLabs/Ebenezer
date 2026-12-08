@@ -318,6 +318,8 @@ export interface TemplatePayload {
   script?: string;
   summary?: string;
   steps?: string[];
+  snapshot?: boolean;
+  history?: boolean;
 }
 
 export interface NewsItem {

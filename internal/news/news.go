@@ -145,6 +145,14 @@ func (f *Fetcher) get(ctx context.Context, u string, bse bool) ([]byte, error) {
 		req.Header.Set("Referer", "https://www.bseindia.com/")
 		req.Header.Set("Origin", "https://www.bseindia.com")
 		req.Header.Set("Accept", "application/json, text/plain, */*")
+		// BSE's firewall turns away API calls that lack the headers Chrome sends with a page's own fetch.
+		req.Header.Set("Accept-Language", "en-GB,en;q=0.9")
+		req.Header.Set("Sec-Fetch-Site", "same-site")
+		req.Header.Set("Sec-Fetch-Mode", "cors")
+		req.Header.Set("Sec-Fetch-Dest", "empty")
+		req.Header.Set("Sec-Ch-Ua", `"Chromium";v="141", "Not?A_Brand";v="8"`)
+		req.Header.Set("Sec-Ch-Ua-Mobile", "?0")
+		req.Header.Set("Sec-Ch-Ua-Platform", `"macOS"`)
 	}
 	resp, err := f.HTTP.Do(req)
 	if err != nil {
@@ -293,8 +301,8 @@ func (f *Fetcher) Filings(ctx context.Context, sc Scrip, windowDays, perScrip in
 	// BSE dates its filings in Indian time, so the window must end on today's Indian date.
 	now = now.In(market.IST)
 	from := now.AddDate(0, 0, -windowDays)
-	u := "https://api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w?pageno=1&strCat=-1&subcategory=-1&strPrevDate=" +
-		from.Format("20060102") + "&strToDate=" + now.Format("20060102") + "&strSearch=P&strscrip=" + sc.BSECode + "&strType=C"
+	u := "https://api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w?pageno=1&strCat=-1&strPrevDate=" + from.Format("20060102") +
+		"&strScrip=" + sc.BSECode + "&strSearch=P&strToDate=" + now.Format("20060102") + "&strType=C&subcategory=-1"
 	body, err := f.shared(ctx, u, true)
 	if err != nil {
 		return nil, err

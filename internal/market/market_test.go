@@ -176,3 +176,17 @@ func TestParseCoinHistory(t *testing.T) {
 		t.Fatalf("history = %+v, %v", got, err)
 	}
 }
+
+func TestOldBhavcopyKeepsShareSeriesOnly(t *testing.T) {
+	body := []byte("SYMBOL,SERIES,OPEN,HIGH,LOW,CLOSE,LAST,PREVCLOSE,TOTTRDQTY,TOTTRDVAL,TIMESTAMP,TOTALTRADES,ISIN,\n" +
+		"ITC,EQ,460,465,458,462.35,462.4,459.1,100,46235,29-DEC-2023,10,INE154A01025,\n" +
+		"ITC,BL,460,465,458,461,461,459.1,100,46100,29-DEC-2023,1,INE154A01025,\n" +
+		"182D040124,TB,99.9,99.9,99.9,99.9,99.9,99.75,2000,199800,29-DEC-2023,1,IN002023Y144,\n")
+	qs, err := ParseOldBhavcopy(body, "nse")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(qs) != 2 || qs[0].ISIN != "INE154A01025" || qs[0].Close != 462.35 || qs[0].Day.Format("2006-01-02") != "2023-12-29" || qs[1].Kind != "bond" {
+		t.Fatalf("got %+v", qs)
+	}
+}

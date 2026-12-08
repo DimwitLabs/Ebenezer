@@ -92,8 +92,17 @@ func (c *Client) BSE(ctx context.Context, day time.Time) ([]Quote, error) {
 	return ParseBhavcopy(body, "bse")
 }
 
+// udiffFrom is the first day NSE publishes its bhavcopy in the UDiFF format; earlier days are only in the old one.
+var udiffFrom = time.Date(2024, 7, 8, 0, 0, 0, 0, time.UTC)
+
 func (c *Client) NSE(ctx context.Context, day time.Time) ([]Quote, error) {
-	body, err := c.get(ctx, "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_"+day.Format("20060102")+"_F_0000.csv.zip", "https://www.nseindia.com/")
+	url := "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_" + day.Format("20060102") + "_F_0000.csv.zip"
+	parse := ParseBhavcopy
+	if day.Before(udiffFrom) {
+		url = "https://nsearchives.nseindia.com/content/historical/EQUITIES/" + day.Format("2006") + "/" + strings.ToUpper(day.Format("Jan")) + "/cm" + strings.ToUpper(day.Format("02Jan2006")) + "bhav.csv.zip"
+		parse = ParseOldBhavcopy
+	}
+	body, err := c.get(ctx, url, "https://www.nseindia.com/")
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +123,7 @@ func (c *Client) NSE(ctx context.Context, day time.Time) ([]Quote, error) {
 		if err != nil {
 			return nil, err
 		}
-		return ParseBhavcopy(data, "nse")
+		return parse(data, "nse")
 	}
 	return nil, ErrNoData
 }
@@ -205,6 +214,35 @@ func ParseBhavcopy(body []byte, exchange string) ([]Quote, error) {
 				continue
 			}
 			q.Symbol = r["TckrSymb"]
+		}
+		out = append(out, q)
+	}
+	if len(out) == 0 {
+		return nil, ErrNoData
+	}
+	return out, nil
+}
+
+// ParseOldBhavcopy reads NSE's pre-UDiFF bhavcopy, which names its columns SYMBOL, SERIES, CLOSE, TIMESTAMP and ISIN.
+func ParseOldBhavcopy(body []byte, _ string) ([]Quote, error) {
+	rows, err := readCSV(body)
+	if err != nil {
+		return nil, err
+	}
+	out := []Quote{}
+	for _, r := range rows {
+		isin := strings.ToUpper(r["ISIN"])
+		close, err := strconv.ParseFloat(r["CLOSE"], 64)
+		if len(isin) != 12 || err != nil || close <= 0 {
+			continue
+		}
+		day, err := time.Parse("02-Jan-2006", r["TIMESTAMP"])
+		if err != nil {
+			continue
+		}
+		q := Quote{ISIN: isin, Symbol: r["SYMBOL"], Day: day, Close: close, Kind: kindOf(isin, r["SERIES"])}
+		if s := r["SERIES"]; s != "EQ" && s != "BE" && s != "BZ" && s != "SM" && s != "ST" && q.Kind == "stock" {
+			continue
 		}
 		out = append(out, q)
 	}

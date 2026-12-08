@@ -7,6 +7,7 @@ import (
 	"net/mail"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -53,10 +54,45 @@ func (c *credentials) clean(needName bool) error {
 	if needName && c.Name == "" {
 		return fail(http.StatusBadRequest, "add a name")
 	}
-	if len(c.Password) < 10 || len(c.Password) > 72 {
-		return fail(http.StatusBadRequest, "use a password of 10 to 72 characters")
+	if msg := weak(c.Password, c.Email, c.Name); msg != "" {
+		return fail(http.StatusBadRequest, "%s", msg)
 	}
 	return nil
+}
+
+// weak says what is wrong with a password, or nothing when it will do. Spaces count as symbols, so a passphrase passes.
+func weak(password, email, name string) string {
+	if len(password) < 10 || len(password) > 72 {
+		return "use a password of 10 to 72 characters"
+	}
+	var letters, digits, others bool
+	for _, r := range password {
+		switch {
+		case unicode.IsLetter(r):
+			letters = true
+		case unicode.IsDigit(r):
+			digits = true
+		default:
+			others = true
+		}
+	}
+	if kinds := btoi(letters) + btoi(digits) + btoi(others); kinds < 2 {
+		return "mix at least two of letters, numbers and symbols"
+	}
+	low := strings.ToLower(password)
+	for _, part := range append(strings.Fields(strings.ToLower(name)), strings.ToLower(strings.SplitN(email, "@", 2)[0])) {
+		if len(part) >= 3 && strings.Contains(low, part) {
+			return "leave your name and email out of your password"
+		}
+	}
+	return ""
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 func hash(password string) (string, error) {
@@ -148,8 +184,8 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) error {
 	if !u.MustChange && bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(body.Current)) != nil {
 		return fail(http.StatusForbidden, "your current password isn't right")
 	}
-	if len(body.New) < 10 || len(body.New) > 72 {
-		return fail(http.StatusBadRequest, "use a password of 10 to 72 characters")
+	if msg := weak(body.New, u.Email, u.Name); msg != "" {
+		return fail(http.StatusBadRequest, "%s", msg)
 	}
 	h, err := hash(body.New)
 	if err != nil {

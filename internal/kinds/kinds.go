@@ -51,6 +51,17 @@ func tradeFields(symbol, isin, quantity, price string) []Field {
 	}
 }
 
+// BondTypes are how India's bonds are sold; a perpetual bond has no maturity, so its Maturity stays empty.
+var BondTypes = []string{"Government security", "Treasury bill", "State development loan", "Sovereign gold bond", "Corporate", "Tax-free", "Perpetual"}
+
+func bondFields() []Field {
+	f := tradeFields("SGBAUG28V", "IN0020200153", "5", "5334")
+	return append(f[:3:3], append([]Field{
+		{Key: "type", Label: "Type", Type: "choice", Choices: BondTypes},
+		{Key: "maturity", Label: "Maturity", Type: "date", Example: "2028-08-04"},
+	}, f[3:]...)...)
+}
+
 var All = []Kind{
 	{Key: "stocks", Name: "Stocks", Icon: "candlestick_chart", Hint: "Shares on NSE or BSE, from any broker", Valuation: Market, Holdings: true, Fields: tradeFields("INFY", "INE009A01021", "10", "1450"), Template: "e.g. Zerodha tradebook"},
 	{Key: "funds", Name: "Mutual Funds", Icon: "pie_chart", Hint: "Matched to AMFI by ISIN, priced daily", Valuation: NAV, Holdings: true, Template: "e.g. Groww order history", Fields: []Field{
@@ -63,7 +74,7 @@ var All = []Kind{
 		{Key: "units", Label: "Units", Type: "number", Example: "142.857"},
 		{Key: "nav", Label: "NAV", Type: "number", Example: "70.00"},
 	}},
-	{Key: "bonds", Name: "Bonds", Icon: "receipt_long", Hint: "Government and corporate bonds, SGBs included", Valuation: Market, Holdings: true, Fields: tradeFields("SGBAUG28V", "IN0020200153", "5", "5334"), Template: "e.g. RBI Retail Direct holdings"},
+	{Key: "bonds", Name: "Bonds", Icon: "receipt_long", Hint: "Government and corporate bonds, SGBs included", Valuation: Market, Holdings: true, Fields: bondFields(), Template: "e.g. RBI Retail Direct holdings"},
 	{Key: "crypto", Name: "Crypto", Icon: "currency_bitcoin", Hint: "Coins from any exchange or wallet, priced daily in rupees", Valuation: Market, Holdings: true, Template: "e.g. CoinDCX or WazirX trade history", Fields: []Field{
 		{Key: "date", Label: "Date", Type: "date", Required: true, Example: "2024-04-15"},
 		{Key: "symbol", Label: "Coin", Type: "text", Required: true, Example: "BTC"},

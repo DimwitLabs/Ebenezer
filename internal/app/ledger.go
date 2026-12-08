@@ -24,7 +24,7 @@ func (a *App) Ledger(ctx context.Context, p *store.Portfolio) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	l := &ledger{a: a, ctx: ctx, p: p, sum: sum}
+	l := &ledger{a: a, ctx: ctx, p: p, sum: sum, every: true}
 	l.head()
 	if err := l.sections(false); err != nil {
 		return "", err
@@ -86,7 +86,12 @@ type ledger struct {
 	ctx context.Context
 	p   *store.Portfolio
 	sum *PortfolioSummary
+	// every lists each holding in full, for Ask, which is asked about the smallest and the losers as often as the biggest; notes keep the short list.
+	every bool
 }
+
+// askHoldings bounds one section's list in Ask, so a huge portfolio can't crowd the question out of the model's context.
+const askHoldings = 250
 
 func (l *ledger) line(format string, args ...any) { fmt.Fprintf(l, format+"\n", args...) }
 
@@ -198,9 +203,13 @@ func (l *ledger) section(i int, detail bool) error {
 func (l *ledger) positions(sec store.Section, r value.Result, detail bool) {
 	ps := append([]value.Position(nil), r.Positions...)
 	sort.Slice(ps, func(i, j int) bool { return ps[i].Value > ps[j].Value })
+	limit, full := 15, detail || l.every
+	if l.every {
+		limit = askHoldings
+	}
 	for j, pos := range ps {
-		if j == 15 && !detail {
-			l.line("  …and %d more.", len(ps)-15)
+		if j == limit && !detail {
+			l.line("  …and %d more, the smallest.", len(ps)-limit)
 			break
 		}
 		x := ""
@@ -219,7 +228,7 @@ func (l *ledger) positions(sec store.Section, r value.Result, detail bool) {
 			l.line("  %s%s: value %s, cost unknown (from a statement with no purchase history).", NameCase(pos.Name), from, Compact(pos.Value))
 			continue
 		}
-		if !detail {
+		if !full {
 			l.line("  %s%s: value %s, cost %s%s.", NameCase(pos.Name), from, Compact(pos.Value), Compact(pos.Invested), x)
 			continue
 		}

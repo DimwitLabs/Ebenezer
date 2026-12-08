@@ -35,7 +35,7 @@ func TestParseAMFI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(q) != 1 || q[0].Name != "Parag Parikh Flexi Cap Fund - Direct Plan - Growth" || q[0].Close != 88.762 || q[0].Category != "Flexi Cap" {
+	if len(q) != 1 || q[0].Name != "Parag Parikh Flexi Cap Fund - Direct Plan - Growth" || q[0].Close != 88.762 || q[0].Category != "Flexi Cap" || q[0].House != "PPFAS" {
 		t.Fatalf("got %+v", q)
 	}
 }

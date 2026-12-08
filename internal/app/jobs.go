@@ -226,7 +226,7 @@ func toStore(qs []market.Quote, skipSymbol map[string]bool) ([]store.Security, [
 		if skipSymbol[q.ISIN] {
 			sym = ""
 		}
-		secs = append(secs, store.Security{ISIN: q.ISIN, Symbol: sym, BSECode: q.BSECode, Name: q.Name, Kind: q.Kind, Category: q.Category})
+		secs = append(secs, store.Security{ISIN: q.ISIN, Symbol: sym, BSECode: q.BSECode, Name: q.Name, Kind: q.Kind, Category: q.Category, House: q.House})
 		prices = append(prices, store.Price{ISIN: q.ISIN, Day: q.Day, Close: q.Close})
 	}
 	return secs, prices

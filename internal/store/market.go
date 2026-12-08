@@ -3,7 +3,10 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -15,6 +18,7 @@ type Security struct {
 	Name     string `json:"name"`
 	Kind     string `json:"kind"`
 	Category string `json:"category"`
+	House    string `json:"house,omitempty"`
 }
 
 type Price struct {
@@ -32,13 +36,14 @@ type Quote struct {
 func (s *Store) SavePrices(ctx context.Context, source string, secs []Security, prices []Price) error {
 	batch := &pgx.Batch{}
 	for _, sec := range secs {
-		batch.Queue(s.q(`INSERT INTO {s}.securities (isin, symbol, bse_code, name, kind, category) VALUES ($1, $2, $3, $4, $5, $6)
+		batch.Queue(s.q(`INSERT INTO {s}.securities (isin, symbol, bse_code, name, kind, category, house) VALUES ($1, $2, $3, $4, $5, $6, $7)
 			ON CONFLICT (isin) DO UPDATE SET
 				symbol = CASE WHEN EXCLUDED.symbol <> '' THEN EXCLUDED.symbol ELSE {s}.securities.symbol END,
 				bse_code = CASE WHEN EXCLUDED.bse_code <> '' THEN EXCLUDED.bse_code ELSE {s}.securities.bse_code END,
 				name = CASE WHEN EXCLUDED.name <> '' THEN EXCLUDED.name ELSE {s}.securities.name END,
 				category = CASE WHEN EXCLUDED.category <> '' THEN EXCLUDED.category ELSE {s}.securities.category END,
-				updated_at = now()`), sec.ISIN, sec.Symbol, sec.BSECode, sec.Name, sec.Kind, sec.Category)
+				house = CASE WHEN EXCLUDED.house <> '' THEN EXCLUDED.house ELSE {s}.securities.house END,
+				updated_at = now()`), sec.ISIN, sec.Symbol, sec.BSECode, sec.Name, sec.Kind, sec.Category, sec.House)
 	}
 	// A source corrects its own close, as a coin's moves all day, but never another's: NSE's close stays over BSE's.
 	for _, p := range prices {
@@ -211,10 +216,25 @@ func (s *Store) SecuritiesBySymbol(ctx context.Context, symbols []string) (map[s
 	return out, rows.Err()
 }
 
-func (s *Store) SearchSecurities(ctx context.Context, query string, limit int) ([]Security, error) {
+// SearchSecurities finds securities holding every word of the query in their symbol, name or ISIN, with spacing and
+// punctuation ignored, since exchange names run words together ("2.50%GOLDBONDS2027SR-VI"); kind narrows it, or "" for all.
+func (s *Store) SearchSecurities(ctx context.Context, query, kind string, limit int) ([]Security, error) {
+	groups := searchWords(query)
+	if len(groups) == 0 {
+		return []Security{}, nil
+	}
+	// An ISIN or BSE code also matches whole, so it finds its security even when its digits match other names too.
+	// A word's own spelling comes first in its group, so rows matching it, not just a shorter form, rank first.
+	var words, exact []string
+	args := []any{kind, limit, strings.ToUpper(strings.TrimSpace(query))}
+	for _, g := range groups {
+		args = append(args, g)
+		words = append(words, fmt.Sprintf("regexp_replace(lower(symbol || name), '[^a-z0-9]', '', 'g') LIKE ANY($%d)", len(args)))
+		exact = append(exact, fmt.Sprintf("(regexp_replace(lower(symbol || name), '[^a-z0-9]', '', 'g') LIKE ($%d::text[])[1])::int", len(args)))
+	}
 	rows, err := s.pool.Query(ctx, s.q(`SELECT isin, symbol, bse_code, name, kind FROM {s}.securities
-		WHERE isin = upper($1) OR symbol ILIKE $1 || '%' OR name ILIKE '%' || $1 || '%'
-		ORDER BY (symbol ILIKE $1) DESC, length(name) LIMIT $2`), query, limit)
+		WHERE ($1 = '' OR kind = $1) AND (isin = $3 OR bse_code = $3 OR (`+strings.Join(words, " AND ")+`))
+		ORDER BY (upper(symbol) = $3 OR isin = $3) DESC, `+strings.Join(exact, " + ")+` DESC, length(name) LIMIT $2`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -229,6 +249,101 @@ func (s *Store) SearchSecurities(ctx context.Context, query string, limit int) (
 	}
 	return out, rows.Err()
 }
+
+// What people call a bond, against how the exchanges write it.
+var bondWords = map[string][]string{
+	"sovereign": {"sovereign", "sgb"}, "sgb": {"sgb", "goldbond", "sovereigngold"},
+	"government": {"goi", "gs"}, "gsec": {"goi", "gs"}, "goi": {"goi", "gs"},
+	"treasury": {"tbill", "91d", "182d", "364d", "91t", "182t", "364t"}, "tbill": {"tbill", "91d", "182d", "364d", "91t", "182t", "364t"},
+	"taxfree": {"taxfree", "tf"}, "ncd": {"ncd"}, "perpetual": {"perp"},
+}
+
+// searchWords turns a query into groups of LIKE patterns: a row must match one pattern of every group. "7.33" becomes 733,
+// and a year like 2028 also matches 28, as symbols write years short (SGBAUG28V).
+func searchWords(query string) [][]string {
+	var out [][]string
+	for _, w := range strings.FieldsFunc(strings.ToLower(query), func(r rune) bool { return unicode.IsSpace(r) || r == ',' || r == '/' }) {
+		w = strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				return r
+			}
+			return -1
+		}, w)
+		if w == "" || w == "bond" || w == "bonds" || w == "loan" {
+			continue
+		}
+		alts := bondWords[w]
+		if alts == nil {
+			alts = []string{w}
+		}
+		if len(w) == 4 && strings.HasPrefix(w, "20") && strings.Trim(w, "0123456789") == "" {
+			alts = append(alts, w[2:])
+		}
+		group := make([]string, len(alts))
+		for i, a := range alts {
+			group[i] = "%" + a + "%"
+		}
+		out = append(out, group)
+	}
+	return out
+}
+
+// MatchFunds finds AMFI schemes whose names hold every word of the given name, Direct and Growth plans first,
+// since a file's "Blue Chip Fund" names a fund but rarely its plan or option.
+func (s *Store) MatchFunds(ctx context.Context, name string, limit int) ([]Security, error) {
+	var like []string
+	for _, w := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if !fundFiller[w] {
+			like = append(like, "%"+w+"%")
+		}
+	}
+	if len(like) == 0 {
+		return []Security{}, nil
+	}
+	return s.funds(ctx, `name ILIKE ALL($1) ORDER BY (name ILIKE '%direct%') DESC, (name ILIKE '%growth%') DESC, length(name) LIMIT $2`, like, limit)
+}
+
+// FundHouses lists the fund houses in AMFI's list, for looking up a fund whose name has changed since the file was made.
+func (s *Store) FundHouses(ctx context.Context) ([]string, error) {
+	rows, err := s.pool.Query(ctx, s.q(`SELECT DISTINCT house FROM {s}.securities WHERE kind = 'fund' AND house <> '' ORDER BY house`))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var h string
+		if err := rows.Scan(&h); err != nil {
+			return nil, err
+		}
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}
+
+// HouseFunds lists every scheme of one fund house, Direct and Growth plans first.
+func (s *Store) HouseFunds(ctx context.Context, house string) ([]Security, error) {
+	return s.funds(ctx, `house = $1 ORDER BY (name ILIKE '%direct%') DESC, (name ILIKE '%growth%') DESC, name`, house)
+}
+
+func (s *Store) funds(ctx context.Context, where string, args ...any) ([]Security, error) {
+	rows, err := s.pool.Query(ctx, s.q(`SELECT isin, symbol, bse_code, name, kind, house FROM {s}.securities WHERE kind = 'fund' AND `+where), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Security{}
+	for rows.Next() {
+		var sec Security
+		if err := rows.Scan(&sec.ISIN, &sec.Symbol, &sec.BSECode, &sec.Name, &sec.Kind, &sec.House); err != nil {
+			return nil, err
+		}
+		out = append(out, sec)
+	}
+	return out, rows.Err()
+}
+
+var fundFiller = map[string]bool{"fund": true, "the": true, "of": true, "and": true, "plan": true, "scheme": true, "mf": true, "mutual": true}
 
 type IndexClose struct {
 	Name  string

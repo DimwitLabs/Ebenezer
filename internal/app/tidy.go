@@ -59,7 +59,8 @@ their problems; the rest of the file fails the same ways. Repair values, never d
 badly written one: numbers in words become digits ("ten" is 10), "1,200.50" and "(45)" are numbers,
 "B" or "Purchase" maps to the nearest choice, and an empty required field is filled from the row's
 other values when they make it clear, such as a sell from a negative quantity. Read dates month
-first only when the sample proves it. Keep every other value as it is, and keep each row's "_i" key as it is. The only rows to leave out
+first only when the sample proves it. A fund's scheme name that lacks its fund house, while another
+column holds the house, gets the house in front, so "Blue Chip Fund" from "Pickwick" becomes "Pickwick Blue Chip Fund". Keep every other value as it is, and keep each row's "_i" key as it is. The only rows to leave out
 are ones that are not data at all, such as totals, headers repeated mid-file, or blank lines.
 Never merge or invent rows. When nothing needs doing, return rows as they are.
 

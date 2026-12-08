@@ -118,8 +118,11 @@ CREATE TABLE IF NOT EXISTS {s}.securities (
 	name       text NOT NULL DEFAULT '',
 	kind       text NOT NULL,
 	category   text NOT NULL DEFAULT '',
+	house      text NOT NULL DEFAULT '',
 	updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE {s}.securities ADD COLUMN IF NOT EXISTS house text NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS {s}.prices (
 	isin   text NOT NULL,

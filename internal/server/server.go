@@ -75,6 +75,9 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/kinds", s.wrap(s.kinds))
 	mux.HandleFunc("GET /api/securities", s.wrap(s.securities))
+	mux.HandleFunc("POST /api/funds/match", s.wrap(s.matchFunds))
+	mux.HandleFunc("GET /api/funds/houses", s.wrap(s.fundHouses))
+	mux.HandleFunc("GET /api/funds", s.wrap(s.houseFunds))
 	mux.HandleFunc("GET /api/settings", s.wrap(s.instanceSettings))
 	mux.HandleFunc("PUT /api/settings", s.wrap(s.saveInstanceSettings))
 	mux.HandleFunc("PUT /api/settings/secrets/{name}", s.wrap(s.saveSecret))

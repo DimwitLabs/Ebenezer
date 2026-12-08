@@ -710,11 +710,73 @@ func (s *Server) securities(w http.ResponseWriter, r *http.Request) error {
 		writeJSON(w, http.StatusOK, []any{})
 		return nil
 	}
-	secs, err := s.store.SearchSecurities(r.Context(), q, 20)
+	secs, err := s.store.SearchSecurities(r.Context(), q, r.URL.Query().Get("kind"), 20)
 	if err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, secs)
+	return nil
+}
+
+func (s *Server) matchFunds(w http.ResponseWriter, r *http.Request) error {
+	if _, err := s.user(r); err != nil {
+		return err
+	}
+	var body struct {
+		Names []string `json:"names"`
+		// Limit lets a search typed by the person see more than the few candidates a file's name gets.
+		Limit int `json:"limit"`
+	}
+	if err := readJSON(r, &body); err != nil {
+		return err
+	}
+	limit := 8
+	if body.Limit > 0 {
+		limit = min(body.Limit, 50)
+	}
+	if len(body.Names) > 200 {
+		return fail(http.StatusBadRequest, "match at most 200 schemes at a time")
+	}
+	out := map[string][]store.Security{}
+	for _, n := range body.Names {
+		if n = strings.TrimSpace(n); n == "" || out[n] != nil {
+			continue
+		}
+		secs, err := s.store.MatchFunds(r.Context(), n, limit)
+		if err != nil {
+			return err
+		}
+		out[n] = secs
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) fundHouses(w http.ResponseWriter, r *http.Request) error {
+	if _, err := s.user(r); err != nil {
+		return err
+	}
+	houses, err := s.store.FundHouses(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, houses)
+	return nil
+}
+
+func (s *Server) houseFunds(w http.ResponseWriter, r *http.Request) error {
+	if _, err := s.user(r); err != nil {
+		return err
+	}
+	house := strings.TrimSpace(r.URL.Query().Get("house"))
+	if house == "" {
+		return fail(http.StatusBadRequest, "name a fund house")
+	}
+	funds, err := s.store.HouseFunds(r.Context(), house)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, funds)
 	return nil
 }
 

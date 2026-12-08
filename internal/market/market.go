@@ -73,6 +73,8 @@ type Quote struct {
 	Day      time.Time
 	Close    float64
 	Category string
+	// House is the fund house AMFI lists a scheme under, like "PPFAS" for Parag Parikh's funds.
+	House string
 }
 
 type IndexClose struct {
@@ -264,12 +266,14 @@ func kindOf(isin, series string) string {
 
 func ParseAMFI(body []byte) ([]Quote, error) {
 	out := []Quote{}
-	category := ""
+	category, house := "", ""
 	for _, line := range strings.Split(string(body), "\n") {
 		parts := strings.Split(strings.TrimSpace(line), ";")
 		if len(parts) == 1 {
 			if c, ok := amfiCategory(parts[0]); ok {
 				category = c
+			} else if h, ok := strings.CutSuffix(parts[0], " Mutual Fund"); ok {
+				house = strings.TrimSpace(h)
 			}
 			continue
 		}
@@ -291,7 +295,7 @@ func ParseAMFI(body []byte) ([]Quote, error) {
 		for _, isin := range parts[1:3] {
 			isin = strings.ToUpper(strings.TrimSpace(isin))
 			if len(isin) == 12 {
-				out = append(out, Quote{ISIN: isin, Symbol: strings.TrimSpace(parts[0]), Name: name, Kind: "fund", Day: day, Close: nav, Category: category})
+				out = append(out, Quote{ISIN: isin, Symbol: strings.TrimSpace(parts[0]), Name: name, Kind: "fund", Day: day, Close: nav, Category: category, House: house})
 			}
 		}
 	}

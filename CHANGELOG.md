@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Prices From Before July 2024:** NSE's older bhavcopy format is read, so past year ends and history can be priced.
 - **News From BSE:** Announcements load again, and a late indices file no longer fails the evening's prices.
 - **After An Update:** A page opened on the old version reloads instead of failing to open a screen.
-- **Security:** react-router is updated past its high-severity advisories.
+- **Security:** Built with Go 1.27.4, past two advisories in its standard library, and react-router is updated past its high-severity advisories.
 
 ## [0.1.0] - 2026-10-13
 

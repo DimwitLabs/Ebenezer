@@ -150,8 +150,18 @@
 .pwrow md-filled-tonal-button { flex: none; --md-filled-tonal-button-container-height: 40px; --md-filled-tonal-button-container-shape: 20px; }
 .pwrow .fld { margin: 0; flex: 1; }
 
-/* md-dialog's scrim is in-page (its host is display: contents, not top layer), and .view's view-transition-name traps it in .view's stacking context, so the bar drops out of the z order while a dialog is open. */
-.app:has(md-dialog[open]) .bar { z-index: auto; }
+/* md-dialog's scrim is in-page (its host is display: contents, not top layer) and .view's view-transition-name traps it under the bar and the phone rail, so each lays the same scrim over itself. */
+.app:has(md-dialog[open]) :is(.bar, .rail)::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--md-sys-color-scrim, #000); opacity: 0.32; pointer-events: none; transition: opacity 0.15s; }
+@starting-style { .app:has(md-dialog[open]) :is(.bar, .rail)::after { opacity: 0; } }
+/* The side rail on wider screens sits under the scrim already. */
+@media not (max-width: 53.75em) { .app:has(md-dialog[open]) .rail::after { content: none; } }
+/* Safari tints its bars from the sticky bar and the fixed phone rail, read before the dialog opens, so each carries the dimmed colour and paints its real one underneath. */
+.app:has(md-dialog) .bar { background: color-mix(in srgb, var(--bg), var(--md-sys-color-scrim, #000) 32%); }
+.app:has(md-dialog) .bar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg); }
+@media (max-width: 53.75em) {
+  .app:has(md-dialog) .rail { background: color-mix(in srgb, var(--md-sys-color-surface-container), var(--md-sys-color-scrim, #000) 32%); }
+  .app:has(md-dialog) .rail::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--md-sys-color-surface-container); }
+}
 .onb:has(md-dialog[open]) .onb-f { z-index: auto; }
 
 .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; }
@@ -199,6 +209,8 @@
   .app { grid-template-columns: minmax(0, 1fr); }
   .rail { position: fixed; inset: auto 0 0 0; height: auto; flex-direction: row; padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--md-sys-color-surface-container); }
   .rail .logo, .rail .spacer, .rail .who { display: none; }
+  /* The keyboard lifts the bottom rail into the middle of the screen, over what is being typed. */
+  @media (pointer: coarse) { body:has(:is(input:not([type=checkbox], [type=radio], [type=file], [type=color]), textarea, md-filled-text-field):focus) .rail { display: none; } }
   .admin-btn { display: inline-flex; }
   .nav { flex-direction: row; gap: 0; }
   .nav a { flex: 1; min-width: 0; min-height: 0; }
@@ -290,6 +302,7 @@
 .fix.blank { color: var(--text3); font-style: italic; text-decoration-style: dotted; text-decoration-color: var(--text3); cursor: pointer; }
 .fix:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; border-radius: 2px; }
 .fixin { all: unset; font: inherit; box-sizing: border-box; max-width: 100%; border-bottom: 2px solid var(--md-sys-color-primary); padding-bottom: 1px; }
+@media (pointer: coarse) { .fixin { font-size: 1rem; } }
 td.num .fixin { text-align: right; }
 .fixpick { position: absolute; left: 4px; top: calc(100% - 6px); z-index: 3; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--md-sys-color-surface-container-lowest); box-shadow: 0 4px 16px rgb(0 0 0 / .16); }
 .fixpick button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 8px; font-size: 0.8125rem; }

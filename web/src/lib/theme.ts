@@ -19,7 +19,14 @@ export function applyTheme(t: Theme) {
   if (t === "system") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme", t);
   remember(KEY, t);
+  paintBars();
 }
+
+// Browser bars follow theme-color, which only knows the system theme, so it is set from the page's own background.
+export function paintBars() {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(document.body).backgroundColor);
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintBars);
 
 // Storage can be blocked; the choice still applies for this visit.
 function remember(key: string, value: string) {
@@ -89,6 +96,7 @@ export function themeRoles(hex: string): Record<string, string> {
 function paint(hex: string) {
   const root = document.documentElement.style;
   for (const [k, v] of Object.entries(themeRoles(hex))) root.setProperty(k, v);
+  paintBars();
 }
 
 // Seven hues round the wheel: adjacent bars at least two steps apart, wheel neighbours at different tones.

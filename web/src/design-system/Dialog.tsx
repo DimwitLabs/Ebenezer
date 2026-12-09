@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MdDialog } from "@material/web/dialog/dialog.js";
 
@@ -22,6 +22,12 @@ export default function Dialog({ title, icon, onClose, narrow, small, tone, step
   const ref = useRef<MdDialog>(null);
   const latest = useRef(onClose);
   latest.current = onClose;
+  // Safari only re-reads its top bar colour if it changed before the dialog opened, so the open waits two frames.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(() => setOpen(true))));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     const d = ref.current;
@@ -45,7 +51,7 @@ export default function Dialog({ title, icon, onClose, narrow, small, tone, step
   }, []);
 
   return (
-    <md-dialog ref={ref} open className={small ? "small" : narrow ? "narrow" : "wide"} aria-label={title}>
+    <md-dialog ref={ref} open={open} className={small ? "small" : narrow ? "narrow" : "wide"} aria-label={title}>
       <div slot="headline" className="dlg-h">
         {icon && <IconBadge icon={icon} size={44} tone={tone ?? "pc"} />}
         <span className="dlg-t">{title}</span>
@@ -58,7 +64,7 @@ export default function Dialog({ title, icon, onClose, narrow, small, tone, step
           <div className="steps">
             {steps.map((s, i) => (
               <span key={s} className={`step${i === step ? " on" : i < step ? " done" : ""}`} aria-current={i === step ? "step" : undefined}>
-                <i aria-hidden="true">{i < step ? "✓" : i + 1}</i>
+                <i aria-hidden="true">{i < step ? "✓\uFE0E" : i + 1}</i>
                 <span className="sl">{s}</span>
               </span>
             ))}

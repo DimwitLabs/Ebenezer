@@ -26,7 +26,7 @@ export function applyTheme(t: Theme) {
 export function paintBars() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(document.body).backgroundColor);
 }
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintBars);
+globalThis.matchMedia?.("(prefers-color-scheme: dark)").addEventListener("change", paintBars);
 
 // Storage can be blocked; the choice still applies for this visit.
 function remember(key: string, value: string) {

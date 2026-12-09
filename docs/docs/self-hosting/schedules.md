@@ -13,7 +13,7 @@ Everything I do on my own runs on a schedule, and every schedule is in plain sig
 | --- | --- | --- | --- |
 | **Prices** | Exchange and fund prices, Benchmark history, Net worth snapshot, Ebenezer's notes | Weekdays | 18:45 |
 | **Crypto** | Coin prices, Net worth snapshot, Ebenezer's notes | Saturdays and Sundays | 18:45 |
-| **News** | Fetch and judge news, Ebenezer's notes | Daily, per portfolio | 07:00 and 18:30 |
+| **News** | Fetch and judge news, Ebenezer's notes | Daily, per portfolio | 07:00, 18:30 and 23:30 |
 | **Email report** | Email report | Chosen days, per portfolio | Off. When on, every day at 08:00. |
 | **Health check** | Health check | Daily | 09:00 |
 

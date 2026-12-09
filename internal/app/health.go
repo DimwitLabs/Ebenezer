@@ -64,8 +64,8 @@ func (a *App) health(ctx context.Context) (string, error) {
 	probe := news.Scrip{Code: "ITC", Name: "ITC Ltd", BSECode: "500875"}
 	g, err := a.News.Google(ctx, probe, 7, 3, time.Now())
 	checks = append(checks, result("Google News", err, len(g) > 0, fmt.Sprintf("%d stories for ITC", len(g))))
-	f, err := a.News.Filings(ctx, probe, 30, 3, time.Now(), nil)
-	checks = append(checks, result("BSE announcements", err, len(f) > 0, fmt.Sprintf("%d filings for ITC", len(f))))
+	f, err := a.News.BSEFilings(ctx)
+	checks = append(checks, result("BSE announcements", err, len(f) > 0, fmt.Sprintf("%d filings today", len(f))))
 	if key := a.Secret(ctx, OpenRouterKey); key != "" {
 		checks = append(checks, a.openRouterCheck(ctx, key))
 	}

@@ -93,7 +93,7 @@ type feed struct {
 }
 
 // shared reads a feed once for every caller: a second caller for a feed being read waits for that read instead of starting its own.
-func (f *Fetcher) shared(ctx context.Context, u string, bse bool) ([]byte, error) {
+func (f *Fetcher) shared(ctx context.Context, u string) ([]byte, error) {
 	f.mu.Lock()
 	if f.feeds == nil {
 		f.feeds = map[string]*feed{}
@@ -113,7 +113,7 @@ func (f *Fetcher) shared(ctx context.Context, u string, bse bool) ([]byte, error
 	}
 	f.mu.Unlock()
 	if !ok {
-		c.body, c.err = f.get(ctx, u, bse)
+		c.body, c.err = f.get(ctx, u)
 		f.mu.Lock()
 		c.at = time.Now()
 		if c.err != nil {
@@ -135,25 +135,12 @@ func NewFetcher() *Fetcher {
 	return &Fetcher{HTTP: &http.Client{Timeout: 30 * time.Second}, Pause: 300 * time.Millisecond}
 }
 
-func (f *Fetcher) get(ctx context.Context, u string, bse bool) ([]byte, error) {
+func (f *Fetcher) get(ctx context.Context, u string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", market.UserAgent)
-	if bse {
-		req.Header.Set("Referer", "https://www.bseindia.com/")
-		req.Header.Set("Origin", "https://www.bseindia.com")
-		req.Header.Set("Accept", "application/json, text/plain, */*")
-		// BSE's firewall turns away API calls that lack the headers Chrome sends with a page's own fetch.
-		req.Header.Set("Accept-Language", "en-GB,en;q=0.9")
-		req.Header.Set("Sec-Fetch-Site", "same-site")
-		req.Header.Set("Sec-Fetch-Mode", "cors")
-		req.Header.Set("Sec-Fetch-Dest", "empty")
-		req.Header.Set("Sec-Ch-Ua", `"Chromium";v="141", "Not?A_Brand";v="8"`)
-		req.Header.Set("Sec-Ch-Ua-Mobile", "?0")
-		req.Header.Set("Sec-Ch-Ua-Platform", `"macOS"`)
-	}
 	resp, err := f.HTTP.Do(req)
 	if err != nil {
 		return nil, err
@@ -162,7 +149,8 @@ func (f *Fetcher) get(ctx context.Context, u string, bse bool) ([]byte, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s returned %s", req.URL.Host, resp.Status)
 	}
-	return io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	// BSE's feed of the day's filings is about 5 MB on an ordinary day and grows in results season.
+	return io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 }
 
 // Filing reports whether a link is an exchange filing PDF, the only links proxied, since the exchanges refuse a browser coming from another site.
@@ -253,7 +241,7 @@ func latin(s string) bool {
 
 func (f *Fetcher) Google(ctx context.Context, sc Scrip, windowDays, perScrip int, now time.Time) ([]Item, error) {
 	q := url.QueryEscape(fmt.Sprintf(`"%s" share when:%dd`, Query(sc.Name), windowDays))
-	body, err := f.shared(ctx, "https://news.google.com/rss/search?q="+q+"&hl=en-IN&gl=IN&ceid=IN:en", false)
+	body, err := f.shared(ctx, "https://news.google.com/rss/search?q="+q+"&hl=en-IN&gl=IN&ceid=IN:en")
 	if err != nil {
 		return nil, err
 	}
@@ -294,45 +282,69 @@ func Cut(s string, n int) string {
 	return string(r[:n])
 }
 
+// headline shortens a filing's text to a title at a word boundary, since the feed carries no subject line.
+func headline(s string) string {
+	if len([]rune(s)) <= 160 {
+		return s
+	}
+	cut := Cut(s, 160)
+	if i := strings.LastIndex(cut, " "); i > 80 {
+		cut = cut[:i]
+	}
+	return strings.TrimRight(cut, " ,.;:-") + "…"
+}
+
+const bseFeed = "https://www.bseindia.com/data/xml/announcements.xml"
+
+type BSEFiling struct {
+	Scrip       string `xml:"scripcode"`
+	Link        string `xml:"link"`
+	Description string `xml:"description"`
+	PubDate     string `xml:"pubDate"`
+}
+
+// BSEFilings reads BSE's public announcements feed, which holds the current day's filings: its API now sits behind bot protection.
+func (f *Fetcher) BSEFilings(ctx context.Context) ([]BSEFiling, error) {
+	body, err := f.shared(ctx, bseFeed)
+	if err != nil {
+		return nil, err
+	}
+	var feed struct {
+		Items []BSEFiling `xml:"channel>item"`
+	}
+	if err := xml.Unmarshal(bytes.TrimPrefix(body, []byte("\xef\xbb\xbf")), &feed); err != nil {
+		return nil, fmt.Errorf("bse filings: %w", err)
+	}
+	return feed.Items, nil
+}
+
 func (f *Fetcher) Filings(ctx context.Context, sc Scrip, windowDays, perScrip int, now time.Time, routine func(string) bool) ([]Item, error) {
 	if sc.BSECode == "" {
 		return nil, nil
 	}
-	// BSE dates its filings in Indian time, so the window must end on today's Indian date.
-	now = now.In(market.IST)
-	from := now.AddDate(0, 0, -windowDays)
-	u := "https://api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w?pageno=1&strCat=-1&strPrevDate=" + from.Format("20060102") +
-		"&strScrip=" + sc.BSECode + "&strSearch=P&strToDate=" + now.Format("20060102") + "&strType=C&subcategory=-1"
-	body, err := f.shared(ctx, u, true)
+	all, err := f.BSEFilings(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var data struct {
-		Table []struct {
-			NewsSub    string `json:"NEWSSUB"`
-			Headline   string `json:"HEADLINE"`
-			NewsDate   string `json:"NEWS_DT"`
-			Attachment string `json:"ATTACHMENTNAME"`
-			SubCat     string `json:"SUBCATNAME"`
-			NewsID     string `json:"NEWSID"`
-		} `json:"Table"`
-	}
-	if err := json.Unmarshal(body, &data); err != nil {
-		return nil, fmt.Errorf("bse filings: %w", err)
-	}
+	cutoff := now.AddDate(0, 0, -windowDays)
 	out := []Item{}
-	for _, r := range data.Table {
-		title := clean(r.NewsSub)
-		if title == "" {
-			title = clean(r.Headline)
+	for _, r := range all {
+		if r.Scrip != sc.BSECode {
+			continue
 		}
-		link := "https://www.bseindia.com/corporates/ann.html#" + r.NewsID
-		if r.Attachment != "" {
-			link = "https://www.bseindia.com/xml-data/corpfiling/AttachLive/" + r.Attachment
+		// BSE stamps its filings in Indian time.
+		pub, err := time.ParseInLocation("02-Jan-2006 15:04:05", r.PubDate, market.IST)
+		if err != nil || pub.Before(cutoff) {
+			continue
 		}
-		pub, _ := time.ParseInLocation("2006-01-02T15:04:05.999", r.NewsDate, market.IST)
-		out = append(out, Item{Scrips: []string{sc.Code}, Title: title, Source: "BSE filing", Link: link, Snippet: Cut(clean(r.Headline), 220),
-			Published: pub, Routine: routine != nil && routine(title+" "+r.SubCat)})
+		text := clean(r.Description)
+		link := r.Link
+		// Some filings carry no file name, and news is kept one per link, so those get a link of their own.
+		if link == "" || strings.HasSuffix(link, "/") {
+			link = "https://www.bseindia.com/corporates/ann.html#" + r.Scrip + "-" + url.QueryEscape(r.PubDate)
+		}
+		out = append(out, Item{Scrips: []string{sc.Code}, Title: headline(text), Source: "BSE filing", Link: link, Snippet: Cut(text, 220),
+			Published: pub, Routine: routine != nil && routine(text)})
 		if len(out) == perScrip {
 			break
 		}

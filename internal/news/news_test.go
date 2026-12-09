@@ -145,3 +145,31 @@ func TestPortfoliosReadingOneScripAtOnceFetchItOnce(t *testing.T) {
 		t.Fatalf("fetched %d times, want once", got)
 	}
 }
+
+type feedTransport string
+
+func (f feedTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(f))), Header: http.Header{}, Request: r}, nil
+}
+
+func TestFilingsReadBSEFeedForOneScrip(t *testing.T) {
+	feed := "\xef\xbb\xbf" + `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>BSE</title>
+<item><title>ITC Ltd (500875)</title><link>https://www.bseindia.com/xml-data/corpfiling/AttachLive/a.pdf</link><scripcode>500875</scripcode><description>Outcome of Board Meeting&lt;BR&gt;held today</description><pubDate>09-Dec-2026 21:50:45</pubDate></item>
+<item><title>SAIL (500113)</title><link>https://www.bseindia.com/xml-data/corpfiling/AttachLive/b.pdf</link><scripcode>500113</scripcode><description>Offer for sale</description><pubDate>09-Dec-2026 21:47:13</pubDate></item>
+<item><title>ITC Ltd (500875)</title><link>https://www.bseindia.com/xml-data/corpfiling/AttachLive/</link><scripcode>500875</scripcode><description>Clarification sought on price movement</description><pubDate>09-Dec-2026 18:05:00</pubDate></item>
+<item><title>ITC Ltd (500875)</title><link>https://www.bseindia.com/xml-data/corpfiling/AttachLive/</link><scripcode>500875</scripcode><description>Second clarification</description><pubDate>09-Dec-2026 19:10:00</pubDate></item>
+<item><title>ITC Ltd (500875)</title><link></link><scripcode>500875</scripcode><description>Too old</description><pubDate>01-Nov-2026 10:00:00</pubDate></item>
+</channel></rss>`
+	f := &Fetcher{HTTP: &http.Client{Transport: feedTransport(feed)}}
+	now := time.Date(2026, 12, 9, 22, 0, 0, 0, time.UTC)
+	got, err := f.Filings(context.Background(), Scrip{Code: "ITC", BSECode: "500875"}, 7, 5, now, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || got[1].Link == got[2].Link || !strings.HasPrefix(got[1].Link, "https://www.bseindia.com/corporates/ann.html#500875-") {
+		t.Fatalf("filings without a file name need links of their own: %+v", got)
+	}
+	if got[0].Link != "https://www.bseindia.com/xml-data/corpfiling/AttachLive/a.pdf" || !strings.HasPrefix(got[0].Title, "Outcome of Board Meeting") || got[0].Published.Format("2006-01-02 15:04") != "2026-12-09 21:50" {
+		t.Fatalf("got %+v", got)
+	}
+}

@@ -72,7 +72,7 @@ func DefaultPortfolioSettings() PortfolioSettings {
 		Inflation:    5.5,
 		XIRRMinDays:  90,
 		MorningCount: "07:30",
-		News:         NewsSettings{Enabled: true, Times: []string{"07:00", "18:30"}, WindowDays: 3, PerScrip: 6, AIJudge: true},
+		News:         NewsSettings{Enabled: true, Times: []string{"07:00", "18:30", "23:30"}, WindowDays: 3, PerScrip: 6, AIJudge: true},
 		Voice:        Voice{Personality: "accountant", Tone: "dry"},
 		Report: ReportSettings{Time: "08:00", To: []string{}, Days: []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
 			Sections: []string{"summary", "note", "sections", "movers", "news", "health"}},

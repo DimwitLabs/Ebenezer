@@ -14,7 +14,7 @@ News is kept for each portfolio, for the shares it holds today. Funds, bonds and
 For each company in a Stocks section, I look in two places:
 
 - **The news:** I search Google News by the company's full name, never a bare ticker. NSE and BSE tickers differ, and short ones like HAL match all manner of noise.
-- **Its BSE filings:** Everything the company has filed with BSE over the same days, when I know its BSE code.
+- **Its BSE filings:** Everything the company filed with BSE that day, when I know its BSE code. BSE lists only the current day's filings, so I look once more late in the evening to catch what was filed after the market closed.
 
 Stories with nearly the same headline are kept as one. Filings come with their PDF, which I fetch for you, since the exchanges turn away a browser that arrives from another site. To read one company's news at once, open the share on the Portfolio screen and fetch it there.
 
@@ -48,7 +48,7 @@ Under Settings, **News**:
 | Look back, days | `3` | How far back I search on each run |
 | Stories per scrip, at most | `6` | From the news, and again from filings, for each company |
 | Fetch news on a schedule | On | Runs at the times you list |
-| Times each day | `07:00`, `18:30` | In the instance's time zone |
+| Times each day | `07:00`, `18:30`, `23:30` | In the instance's time zone |
 | Have the AI judge each story | On | Signal or humbug, with a reason. Needs an AI model. |
 
 After each run I rewrite my notes on Today, so a story worth knowing reaches them. **Fetch now** runs it at once whether the schedule is on or not. When two portfolios hold the same company, they share the fetching, but each judges by its own rules. See [Schedules](/docs/self-hosting/schedules) for every job together.

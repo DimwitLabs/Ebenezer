@@ -33,25 +33,26 @@ func (c *Client) Metals(ctx context.Context) (Metals, error) {
 	return Metals{GoldPerGram: gold, Source: "MMTC-PAMP"}, nil
 }
 
-var bullionBox = regexp.MustCompile(`(?s)data-box-half-title">\s*(GOLD|SILVER)\s*<.*?data-box-half-value[^>]*>(?:\s*<i[^>]*></i>)?\s*([\d,]+(?:\.\d+)?)`)
+var bullionCard = regexp.MustCompile(`aria-label="(Gold 24 Karat|Silver 999) rate card: ([\d,]+(?:\.\d+)?) rupees per (10 grams|kilogram)`)
 
-// ParseBullions reads Bullions India's rates, where gold is quoted per 10 g and silver per kg.
+// ParseBullions reads Bullions India's rate cards, whose labels carry the unit: gold per 10 g, silver per kg.
 func ParseBullions(body []byte) (Metals, error) {
 	m := Metals{Source: "bullions.co.in"}
-	for _, match := range bullionBox.FindAllSubmatch(body, -1) {
+	for _, match := range bullionCard.FindAllSubmatch(body, -1) {
 		v, err := strconv.ParseFloat(strings.ReplaceAll(string(match[2]), ",", ""), 64)
 		if err != nil || v <= 0 {
 			continue
 		}
-		switch string(match[1]) {
-		case "GOLD":
-			if m.GoldPerGram == 0 {
-				m.GoldPerGram = v / 10
-			}
-		case "SILVER":
+		perGram := v / 10
+		if string(match[3]) == "kilogram" {
+			perGram = v / 1000
+		}
+		if string(match[1]) == "Silver 999" {
 			if m.SilverPerGram == 0 {
-				m.SilverPerGram = v / 1000
+				m.SilverPerGram = perGram
 			}
+		} else if m.GoldPerGram == 0 {
+			m.GoldPerGram = perGram
 		}
 	}
 	// A gram of gold has cost well over ₹1,000 for years; anything less means the page changed.

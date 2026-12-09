@@ -122,11 +122,9 @@ func TestLiveFeeds(t *testing.T) {
 }
 
 func TestParseBullions(t *testing.T) {
-	page := `<div class="data-box-half"> <div class="data-box-half-title">GOLD</div>
-<div class="data-box-half-value up"><i class="fa fa-arrow-up" aria-hidden="false"></i> 150,130.00</div>
-<div class="data-box-half-meta up"><span class="data-box-half-value">+680.00</span></div></div>
-<div class="data-box-half"> <div class="data-box-half-title">SILVER</div>
-<div class="data-box-half-value up"><i class="fa fa-arrow-up" aria-hidden="false"></i> 227,080.00</div></div>`
+	page := `<div class="cert" role="group" aria-label="Gold 24 Karat rate card: 150,130 rupees per 10 grams, up 680.00 rupees today, India">
+<div class="cert" role="group" aria-label="Silver 999 rate card: 227,080 rupees per kilogram, up 2,090.00 rupees today, India">
+<button aria-label="Gold 18 Karat, 75.00% pure, ₹97,778 per 10 grams">`
 	m, err := ParseBullions([]byte(page))
 	if err != nil {
 		t.Fatal(err)

@@ -5,6 +5,13 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-09
+
+### Fixed
+
+- **Gold And Silver Rates:** Read again after Bullions India redesigned its page.
+- **BSE Filings:** Now come from BSE's public feed of the day's filings, since its API turns away anything but a browser. News runs at 23:30 too, to catch filings made after the close; existing portfolios add 23:30 under Settings, News.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

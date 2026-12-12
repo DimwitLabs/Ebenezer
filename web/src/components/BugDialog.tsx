@@ -38,36 +38,28 @@ export default function BugDialog({ onClose }: { onClose: () => void }) {
   const body = details ? `${what.trim()}\n\n---\n${facts}` : what.trim();
   const title = what.trim().split("\n")[0].slice(0, 80);
   const off = !what.trim();
-  const way = (href: string) => ({ className: `way${off ? " off" : ""}`, href: off ? undefined : href, "aria-disabled": off || undefined, tabIndex: off ? -1 : undefined, onClick: onClose });
+  const issue = `${ISSUES}?${new URLSearchParams({ title, body })}`;
+  const mail = `mailto:${MAILBOX}?subject=${encodeURIComponent(`Ebenezer: ${title}`)}&body=${encodeURIComponent(body)}`;
 
   return (
-    <Dialog title="Report a bug" icon="bug_report" narrow onClose={onClose}>
+    <Dialog
+      title="Report a bug"
+      icon="bug_report"
+      narrow
+      onClose={onClose}
+      footer={
+        <>
+          <md-text-button href={off ? undefined : mail} disabled={off} onClick={onClose}>
+            <md-icon slot="icon">mail</md-icon>Email it
+          </md-text-button>
+          <md-filled-button href={off ? undefined : issue} target="_blank" disabled={off} onClick={onClose}>
+            <md-icon slot="icon">open_in_new</md-icon>Open an issue
+          </md-filled-button>
+        </>
+      }
+    >
       <TextField type="textarea" rows={5} label="What happened?" value={what} onChange={setWhat} placeholder="What you did, what you expected, and what you got instead" autoFocus />
       <SwitchRow checked={details} onChange={setDetails} title="Add details about this Ebenezer" detail={`${facts} No names, amounts or holdings.`} />
-      <div className="ways">
-        <a {...way(`${ISSUES}?${new URLSearchParams({ title, body })}`)} target="_blank" rel="noreferrer">
-          <md-ripple />
-          <md-focus-ring />
-          <span className="ms" aria-hidden="true">
-            code
-          </span>
-          <b>Open a GitHub issue</b>
-          <span className="ms" aria-hidden="true">
-            open_in_new
-          </span>
-        </a>
-        <a {...way(`mailto:${MAILBOX}?subject=${encodeURIComponent(`Ebenezer: ${title}`)}&body=${encodeURIComponent(body)}`)}>
-          <md-ripple />
-          <md-focus-ring />
-          <span className="ms" aria-hidden="true">
-            mail
-          </span>
-          <b>Email it</b>
-          <span className="ms" aria-hidden="true">
-            open_in_new
-          </span>
-        </a>
-      </div>
     </Dialog>
   );
 }

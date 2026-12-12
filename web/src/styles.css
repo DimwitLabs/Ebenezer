@@ -583,13 +583,12 @@ md-text-button.alt { margin-top: 8px; }
 .cards .ptile.add .ms.big { background: none; color: var(--accent); font-size: 2rem; }
 .cards .ptile.add b { font-weight: 500; font-size: 0.875rem; }
 .cards .ptile.add .h { min-height: 0; max-width: 220px; }
-.cardform { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
-.cardform > * { min-width: 0; }
-.cardform .fld { margin: 0; }
-.cardform .full { grid-column: 1 / -1; }
-.lookup { display: flex; align-items: center; gap: 12px; border-radius: 16px; background: var(--note); color: var(--noteink); padding: 12px 12px 12px 16px; }
-.lookup p { flex: 1; font-size: 0.8125rem; }
-.lookup p b { display: block; font-size: 0.875rem; }
+.cardtop { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; }
+.cardtop .side { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; justify-content: center; }
+.cardtop .side > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+.cardtop .seeds { gap: 8px; }
+.cardtop .seeds > button { width: 32px; height: 32px; }
+.cardtop .seeds > button .ms { font-size: 1rem; }
 .sugg { border-radius: 16px; background: var(--note); color: var(--noteink); padding: 14px 16px; }
 .sugg-h { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .sugg-h .ms { font-size: 1.125rem; }
@@ -599,8 +598,6 @@ md-text-button.alt { margin-top: 8px; }
 .sugg-s .stat-v { white-space: normal; }
 .sugg .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .sugg .row p { flex: 1; font-size: 0.75rem; opacity: 0.9; }
-.sect { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--text2); margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--edge); }
-.sect .ms { font-size: 1rem; color: var(--text3); }
 
 a.fold-t { text-decoration: none; color: inherit; }
 .xgrid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 16px; }
@@ -620,12 +617,6 @@ a.fold-t { text-decoration: none; color: inherit; }
 .xt b { font-weight: 600; }
 .xt p { grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.1875rem; color: var(--text2); }
 
-.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-.way { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); text-decoration: none; --md-focus-ring-shape: 16px; }
-.way > .ms:first-of-type { color: var(--accent); }
-.way > .ms:last-child { margin-left: auto; color: var(--text3); font-size: 1rem; }
-.way b { font-weight: 600; }
-.way.off { pointer-events: none; opacity: 0.5; }
 
 @media (max-width: 68.75em) {
   .exp { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
@@ -667,9 +658,8 @@ a.fold-t { text-decoration: none; color: inherit; }
   .mx > .q-so { grid-area: 3 / 2; }
   .tips { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: minmax(0, 1fr); }
-  .cardform { grid-template-columns: minmax(0, 1fr); }
+  .cardtop { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .sugg-s { --cols: 2; }
-  .ways { grid-template-columns: minmax(0, 1fr); }
   .sees .l { display: none; }
   .ask .head { flex-wrap: nowrap; align-items: flex-start; }
   .ask-foot { margin-bottom: 8px; }

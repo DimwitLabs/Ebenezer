@@ -4,7 +4,9 @@ import { del, post, put, type Card, type CardKind, type CardTerms, type Expenses
 import { money } from "../lib/format";
 import { usePortfolio } from "../lib/session";
 import { isoDay, todayISO, toTime } from "../lib/spends";
-import { COLOURS, faceBackground, NETWORKS } from "./CardFace";
+import { CardFace, COLOURS, faceBackground, NETWORKS } from "./CardFace";
+import { Band } from "../design-system/Band";
+import { Part } from "../design-system/Part";
 import { useConfirm } from "../design-system/Confirm";
 import { ColourPicker } from "../design-system/ColourPicker";
 import { DialogActions } from "../design-system/DialogActions";
@@ -144,53 +146,74 @@ export default function CardDialog({ card, onClose, onSaved }: { card: Card | nu
           {error}
         </p>
       )}
-      <div className="cardform">
-        <div className="full">
-          <Segmented
-            label="Kind of card"
-            value={kind}
-            onChange={setKind}
-            options={[
-              [
-                "credit",
-                <>
-                  <span className="ms" aria-hidden="true">
-                    credit_card
-                  </span>
-                  Credit card
-                </>,
-              ],
-              [
-                "charge",
-                <>
-                  <span className="ms" aria-hidden="true">
-                    all_inclusive
-                  </span>
-                  Charge card
-                </>,
-              ],
-            ]}
-          />
+      <div className="cardtop">
+        <CardFace color={color} bank={bank} name={name} nickname={nickname} network={network} />
+        <div className="side">
+          <div>
+            <Label text="Kind" />
+            <Segmented
+              label="Kind of card"
+              value={kind}
+              onChange={setKind}
+              options={[
+                [
+                  "credit",
+                  <>
+                    <span className="ms" aria-hidden="true">
+                      credit_card
+                    </span>
+                    Credit
+                  </>,
+                ],
+                [
+                  "charge",
+                  <>
+                    <span className="ms" aria-hidden="true">
+                      all_inclusive
+                    </span>
+                    Charge
+                  </>,
+                ],
+              ]}
+            />
+          </div>
+          <div>
+            <Label text="Colour" />
+            <ColourPicker value={color} onChange={setColor} colours={COLOURS.map((c) => ({ value: c, name: c === "metal" ? "Metal" : c, swatch: faceBackground(c) }))} />
+          </div>
         </div>
+      </div>
+      <div className="fields2">
         <TextField label="Bank" value={bank} onChange={setBank} maxLength={60} placeholder="HDFC Bank" />
         <TextField label="Card" value={name} onChange={setName} maxLength={60} placeholder="Regalia Gold" />
         <TextField label="Nickname" value={nickname} onChange={setNickname} maxLength={40} info="What you call it, like Travel card. You can say this name in the chat." />
         <Select label="Network" value={network} onChange={setNetwork} options={NETWORKS.map(([value, label]) => ({ value, label }))} />
+      </div>
+      <Part icon="event_repeat" title="Billing">
+        <div className="fields3">
+          <TextField label="Statement day" value={day} onChange={setDay} inputMode="numeric" info="The day of the month your statement is made, like 17." />
+          <TextField label="Due, days after" value={due} onChange={setDue} inputMode="numeric" />
+          {kind === "credit" && <TextField label="Credit limit" value={limit} onChange={setLimit} inputMode="decimal" />}
+          {kind === "credit" && <TextField label="Interest, % a month" value={interest} onChange={setInterest} inputMode="decimal" placeholder="Look up or type" />}
+          <TextField label="Annual fee" value={fee} onChange={setFee} inputMode="decimal" />
+        </div>
         {!terms ? (
-          <div className="lookup full">
-            <span className="ms" aria-hidden="true">
-              travel_explore
-            </span>
-            <p>
-              <b>Not sure of the terms?</b>I can look up {name || "the card"}'s usual interest, fees and due days on the bank's site.
-            </p>
-            <md-filled-tonal-button onClick={() => void look()} disabled={looking || !bank.trim() || !name.trim()}>
-              {looking ? <Spinner size={18} slot="icon" label="Looking" /> : <md-icon slot="icon">search</md-icon>}
-              {looking ? "Looking" : "Look them up"}
-            </md-filled-tonal-button>
-          </div>
+          p.settings.ai !== "none" && (
+            <Band
+              icon="travel_explore"
+              title="Not sure of the interest and fee?"
+              action={
+                <md-filled-tonal-button onClick={() => void look()} disabled={looking || !bank.trim() || !name.trim()}>
+                  {looking && <Spinner size={18} slot="icon" label="Looking" />}
+                  {looking ? "Looking" : "Look them up"}
+                </md-filled-tonal-button>
+              }
+            >
+              I can look up {name || "the card"}'s usual terms on the bank's site.
+            </Band>
+          )
         ) : terms.found ? (
-          <div className="sugg full">
+          <div className="sugg">
             <div className="sugg-h">
               <span className="ms" aria-hidden="true">
                 travel_explore
@@ -215,45 +238,25 @@ export default function CardDialog({ card, onClose, onSaved }: { card: Card | nu
             </div>
           </div>
         ) : (
-          <div className="sugg full">
-            <div className="sugg-h">
-              <span className="ms" aria-hidden="true">
-                search_off
-              </span>
-              I couldn't find {name}'s terms
-            </div>
-            <div className="row">
-              <p>Your statement lists the interest, fees and due days.</p>
-              <md-text-button onClick={() => setTerms(null)}>Try again</md-text-button>
-            </div>
-          </div>
+          <Band icon="search_off" title={`I couldn't find ${name}'s terms`} action={<md-text-button onClick={() => setTerms(null)}>Try again</md-text-button>}>
+            Your statement lists the interest, fees and due days.
+          </Band>
         )}
-        <TextField label="Statement day" value={day} onChange={setDay} inputMode="numeric" info="The day of the month your statement is made, like 17." />
-        <TextField label="Payment due, days after" value={due} onChange={setDue} inputMode="numeric" />
-        {kind === "credit" && <TextField label="Credit limit" value={limit} onChange={setLimit} inputMode="decimal" />}
-        {kind === "credit" && <TextField label="Interest, % a month" value={interest} onChange={setInterest} inputMode="decimal" placeholder="Look up or type" />}
-        <TextField label="Annual fee" value={fee} onChange={setFee} inputMode="decimal" />
-        <p className="sect full">
-          <span className="ms" aria-hidden="true">
-            flag
-          </span>
-          Where it stands today
-        </p>
-        <TextField label="Last statement balance" value={balance} onChange={setBalance} inputMode="decimal" info="The total on your last statement, before any payment." />
-        <TextField label="Paid towards it so far" value={paid} onChange={setPaid} inputMode="decimal" />
-        <TextField
-          label="Spent since that statement"
-          value={before}
-          onChange={setBefore}
-          inputMode="decimal"
-          info="Spends after the statement that you won't tell me about. Spends you do tell me are added on top."
-        />
-        <TextField label="Last statement was on" type="date" value={shownOn} onChange={setOn} max={todayISO()} />
-        <div className="full">
-          <Label text="Colour" />
-          <ColourPicker value={color} onChange={setColor} colours={COLOURS.map((c) => ({ value: c, name: c === "metal" ? "Metal" : c, swatch: faceBackground(c) }))} />
+      </Part>
+      <Part icon="flag" title="Where It Stands Today" hint="From your last statement">
+        <div className="fields2">
+          <TextField label="Last statement balance" value={balance} onChange={setBalance} inputMode="decimal" info="The total on your last statement, before any payment." />
+          <TextField label="Last statement was on" type="date" value={shownOn} onChange={setOn} max={todayISO()} />
+          <TextField label="Paid towards it so far" value={paid} onChange={setPaid} inputMode="decimal" />
+          <TextField
+            label="Spent since that statement"
+            value={before}
+            onChange={setBefore}
+            inputMode="decimal"
+            info="Spends after the statement that you won't tell me about. Spends you do tell me are added on top."
+          />
         </div>
-      </div>
+      </Part>
       {confirming}
     </Dialog>
   );

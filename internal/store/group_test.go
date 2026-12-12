@@ -45,6 +45,54 @@ func TestAGroupedPortfolioMergesItsPartsAndShowsOnlyWhatItsPeopleShare(t *testin
 	if err := st.UpdatePortfolio(ctx, group); err != nil {
 		t.Fatal(err)
 	}
+	hers.Settings.AI = AIOff
+	if err := st.UpdatePortfolio(ctx, hers); err != nil {
+		t.Fatal(err)
+	}
+	if g, err := st.Portfolio(ctx, group.ID, me.ID); err != nil || g.Settings.AI != AIAll {
+		t.Fatalf("a group keeps the level it was given, got %+v, %v", g, err)
+	}
+	if _, err := st.pool.Exec(ctx, st.q(`UPDATE {s}.portfolios SET settings = settings - 'ai' WHERE id = $1`), group.ID); err != nil {
+		t.Fatal(err)
+	}
+	g, err := st.Portfolio(ctx, group.ID, me.ID)
+	if err != nil || g.Settings.AI != AIOff {
+		t.Fatalf("a group saved with no level takes its most private part's, got %+v, %v", g, err)
+	}
+	g.Color = "#123456"
+	if err := st.UpdatePortfolio(ctx, g); err != nil {
+		t.Fatal(err)
+	}
+	hers.Settings.AI = AIAsk
+	if err := st.UpdatePortfolio(ctx, hers); err != nil {
+		t.Fatal(err)
+	}
+	if g, err = st.Portfolio(ctx, group.ID, me.ID); err != nil || g.Settings.AI != AIAsk {
+		t.Fatalf("a save that leaves the level alone must not pin it; the group should still follow its parts, got %+v, %v", g, err)
+	}
+	g.Settings.AI = AIOff
+	if err := st.UpdatePortfolio(ctx, g); err != nil {
+		t.Fatal(err)
+	}
+	hers.Settings.AI = AIAll
+	if err := st.UpdatePortfolio(ctx, hers); err != nil {
+		t.Fatal(err)
+	}
+	if g, err = st.Portfolio(ctx, group.ID, me.ID); err != nil || g.Settings.AI != AIOff {
+		t.Fatalf("a level someone chose stays, got %+v, %v", g, err)
+	}
+	if m, err := st.Portfolio(ctx, mine.ID, me.ID); err != nil || !m.AllowsAI(AIAll) {
+		t.Fatalf("a part keeps its own level, got %+v, %v", m, err)
+	}
+	if err := st.CreateAPIToken(ctx, me.ID, &APIToken{ID: NewID(), Name: "t", Tail: "abcd", Portfolios: []string{mine.ID}}, []byte("hash")); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetPassword(ctx, me.ID, "new", nil); err != nil {
+		t.Fatal(err)
+	}
+	if ts, err := st.APITokens(ctx, me.ID); err != nil || len(ts) != 0 {
+		t.Fatalf("a new password should revoke every token, got %v, %v", ts, err)
+	}
 
 	secs, err := st.Sections(ctx, group.ID)
 	if err != nil || len(secs) != 1 || !secs[0].Grouped || secs[0].Rows != 2 {

@@ -56,31 +56,36 @@ type newPortfolio struct {
 	Kinds    []string `json:"kinds"`
 	// Parts makes the new portfolio a group of these portfolios.
 	Parts []string `json:"parts"`
+	// AI is a group's level; left out, the group takes the most private level among its parts.
+	AI string `json:"ai"`
 }
 
 // validParts checks a grouped portfolio's parts: two or more, each one the person can open, none a grouped portfolio itself.
-func (s *Server) validParts(r *http.Request, userID string, parts []string) error {
+// It returns the most private AI level among them.
+func (s *Server) validParts(r *http.Request, userID string, parts []string) (string, error) {
 	if len(parts) < 2 || len(parts) > 12 {
-		return fail(http.StatusBadRequest, "a grouped portfolio brings together 2 to 12 portfolios")
+		return "", fail(http.StatusBadRequest, "a grouped portfolio brings together 2 to 12 portfolios")
 	}
 	seen := map[string]bool{}
+	var levels []string
 	for _, id := range parts {
 		if seen[id] || !uuidPattern.MatchString(id) {
-			return fail(http.StatusBadRequest, "pick each portfolio once")
+			return "", fail(http.StatusBadRequest, "pick each portfolio once")
 		}
 		seen[id] = true
 		p, err := s.store.Portfolio(r.Context(), id, userID)
 		if errors.Is(err, store.ErrNotFound) {
-			return fail(http.StatusBadRequest, "you can only bring in portfolios you are on")
+			return "", fail(http.StatusBadRequest, "you can only bring in portfolios you are on")
 		}
 		if err != nil {
-			return err
+			return "", err
 		}
 		if len(p.Settings.Parts) > 0 {
-			return fail(http.StatusBadRequest, "%s is a grouped portfolio already; pick the portfolios it is made of", p.Name)
+			return "", fail(http.StatusBadRequest, "%s is a grouped portfolio already; pick the portfolios it is made of", p.Name)
 		}
+		levels = append(levels, p.Settings.AI)
 	}
-	return nil
+	return store.LowestAI(levels), nil
 }
 
 func (s *Server) createPortfolio(w http.ResponseWriter, r *http.Request) error {
@@ -103,8 +108,15 @@ func (s *Server) createPortfolio(w http.ResponseWriter, r *http.Request) error {
 		body.FYStart = 4
 	}
 	if body.Parts != nil {
-		if err := s.validParts(r, u.ID, body.Parts); err != nil {
+		lowest, err := s.validParts(r, u.ID, body.Parts)
+		if err != nil {
 			return err
+		}
+		if body.AI == "" {
+			body.AI = lowest
+		}
+		if body.AI != store.AIOff && body.AI != store.AIAsk && body.AI != store.AIAll {
+			return fail(http.StatusBadRequest, "unknown AI level %q", body.AI)
 		}
 	}
 	p, err := s.store.CreatePortfolio(r.Context(), u, body.Name, body.Currency, body.FYStart)
@@ -116,6 +128,7 @@ func (s *Server) createPortfolio(w http.ResponseWriter, r *http.Request) error {
 	}
 	if body.Parts != nil {
 		p.Settings.Parts = body.Parts
+		p.Settings.AI = body.AI
 		if err := s.store.UpdatePortfolio(r.Context(), p); err != nil {
 			return err
 		}

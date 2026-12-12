@@ -23,6 +23,8 @@ type Portfolio struct {
 	Currency string            `json:"currency"`
 	FYStart  int               `json:"fyStart"`
 	Settings PortfolioSettings `json:"settings"`
+	// followed is the level a group with none saved takes from its parts; while it stands, a save leaves the level unsaved.
+	followed string
 }
 
 type NewsSettings struct {
@@ -131,7 +133,8 @@ func decodePortfolioSettings(raw []byte) PortfolioSettings {
 
 const portfolioColumns = `p.id::text, p.name, p.slug, p.icon, p.color, p.currency, p.fy_start, p.settings,
 	ARRAY(SELECT u.name FROM {s}.portfolio_members pm JOIN {s}.users u ON u.id = pm.user_id WHERE pm.portfolio_id = p.id ORDER BY u.created_at),
-	p.owner_id::text, coalesce((SELECT u.name FROM {s}.users u WHERE u.id = p.owner_id), '')`
+	p.owner_id::text, coalesce((SELECT u.name FROM {s}.users u WHERE u.id = p.owner_id), ''),
+	ARRAY(SELECT coalesce(q.settings->>'ai', '') FROM {s}.portfolios q WHERE q.id::text IN (SELECT jsonb_array_elements_text(coalesce(p.settings->'parts', '[]'))))`
 
 // Slug turns a name into a link; names that make the same slug cannot coexist, so "Family" and "family!" are one name.
 func Slug(name string) string {
@@ -162,10 +165,19 @@ func conflict(err error) error {
 func scanPortfolio(row interface{ Scan(...any) error }) (*Portfolio, error) {
 	p := &Portfolio{}
 	var raw []byte
-	if err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Icon, &p.Color, &p.Currency, &p.FYStart, &raw, &p.People, &p.OwnerID, &p.Owner); err != nil {
+	var partLevels []string
+	if err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Icon, &p.Color, &p.Currency, &p.FYStart, &raw, &p.People, &p.OwnerID, &p.Owner, &partLevels); err != nil {
 		return nil, notFound(err)
 	}
 	p.Settings = decodePortfolioSettings(raw)
+	// A group made before groups chose a level must not open its parts' holdings to the model wider than the parts do.
+	var saved struct {
+		AI *string `json:"ai"`
+	}
+	if _ = json.Unmarshal(raw, &saved); saved.AI == nil && len(p.Settings.Parts) > 0 {
+		p.Settings.AI = LowestAI(partLevels)
+		p.followed = p.Settings.AI
+	}
 	return p, nil
 }
 
@@ -238,9 +250,10 @@ func (s *Store) UpdatePortfolio(ctx context.Context, p *Portfolio) error {
 	}
 	// Moves keep their stored value, so a settings save racing a move cannot undo it.
 	p.Slug = Slug(p.Name)
+	follows := p.followed != "" && p.Settings.AI == p.followed
 	_, err = s.pool.Exec(ctx, s.q(`UPDATE {s}.portfolios SET name = $2, slug = $3, currency = $4, fy_start = $5,
-		settings = $6::jsonb || jsonb_build_object('moves', coalesce(settings->'moves', '{}'::jsonb)), icon = $7, color = $8 WHERE id = $1`),
-		p.ID, p.Name, p.Slug, p.Currency, p.FYStart, string(raw), p.Icon, p.Color)
+		settings = (CASE WHEN $9 THEN $6::jsonb - 'ai' ELSE $6::jsonb END) || jsonb_build_object('moves', coalesce(settings->'moves', '{}'::jsonb)), icon = $7, color = $8 WHERE id = $1`),
+		p.ID, p.Name, p.Slug, p.Currency, p.FYStart, string(raw), p.Icon, p.Color, follows)
 	return conflict(err)
 }
 

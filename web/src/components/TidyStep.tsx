@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { post, type Field } from "../lib/api";
+import { madeUpRows, pickSample } from "../lib/mask";
 import { check } from "../lib/rows";
 import { runScript } from "../lib/sandbox";
+import { remapped } from "../lib/tidy";
 import { TextField } from "../design-system/Fields";
 import Tip from "../design-system/Tip";
 import { align, FieldValue, shownFields } from "../design-system/FieldCell";
@@ -13,6 +15,10 @@ export interface Tidied {
   summary: string;
   steps?: string[];
   code: string;
+  // How many made-up rows the model was shown to write this; unset for a script that came from a template, when it saw none.
+  sent?: number;
+  // The matching the script was written for, so a change on the step before is noticed on the way back.
+  made?: { mapping: Record<string, string>; holdings: boolean };
 }
 
 interface Props {
@@ -20,6 +26,7 @@ interface Props {
   fields: Field[];
   columns: string[];
   unused: string[];
+  mapping: Record<string, string>;
   holdings?: boolean;
   mapped: Record<string, string>[];
   raw: Record<string, string>[];
@@ -106,14 +113,17 @@ function Cell({ field, row, fields, was, problem, onFix }: { field: Field; row: 
   );
 }
 
-export default function TidyStep({ pid, fields, columns, unused, holdings, mapped, raw, tidy, setTidy, onOutput, onPending }: Props) {
+export default function TidyStep({ pid, fields, columns, unused, mapping, holdings, mapped, raw, tidy, setTidy, onOutput, onPending }: Props) {
   const [out, setOut] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [change, setChange] = useState("");
   const [answers, setAnswers] = useState<Record<number, Row>>({});
   const [skipped, setSkipped] = useState<Set<number>>(new Set());
+  const [whole, setWhole] = useState(false);
+  const [again, setAgain] = useState(false);
   const asked = useRef(false);
+  const made = { mapping, holdings: !!holdings };
 
   const asIs = useMemo(() => check(mapped, fields), [mapped, fields]);
   const badAsIs = asIs.filter((c) => c.problems.length > 0);
@@ -163,13 +173,17 @@ export default function TidyStep({ pid, fields, columns, unused, holdings, mappe
     setBusy(true);
     setError(null);
     try {
-      const indexed = asIs.map((c, i) => ({ ...c, raw: raw[i] }));
-      const sample = [...indexed.filter((c) => c.problems.length > 0), ...indexed.filter((c) => c.problems.length === 0)].slice(0, 3);
+      // No real cell leaves the browser: the model writes its script from made-up rows with the shape of these.
+      const picks = pickSample(
+        raw,
+        asIs.map((c) => c.problems),
+      );
+      const sample = madeUpRows(raw, mapped, mapping, fields, picks).map((s, n) => ({ ...s, problems: asIs[picks[n]].problems }));
       const r = await post<Reply>(`/portfolios/${pid}/tidy`, {
         fields: fields.map((f) => ({ key: f.key, label: f.label, type: f.type, required: f.required, choices: f.choices })),
         columns,
         unused,
-        sample: sample.map((c) => ({ row: c.row, raw: c.raw, problems: c.problems })),
+        sample,
         previous,
         change: change.trim() || undefined,
         holdings: holdings || undefined,
@@ -178,7 +192,7 @@ export default function TidyStep({ pid, fields, columns, unused, holdings, mappe
         if (badAsIs.length > 0 || previous !== undefined) setError("I need an AI model to tidy rows; set one up under Admin. Until then, fix them below.");
         return;
       }
-      setTidy({ summary: r.summary, steps: r.steps ?? [], code: r.code });
+      setTidy({ summary: r.summary, steps: r.steps ?? [], code: r.code, sent: sample.length, made });
       setChange("");
     } catch (e) {
       setError((e as Error).message);
@@ -188,8 +202,21 @@ export default function TidyStep({ pid, fields, columns, unused, holdings, mappe
   };
 
   useEffect(() => {
+    if (asked.current) return;
+    if (tidy) {
+      // A template's script was written for no matching in particular, so this one becomes its own.
+      if (!tidy.made) return void setTidy({ ...tidy, made });
+      // Back on this step after matching columns differently: the script already ran on the new rows, and is written again only if it reads what moved.
+      const what = tidy.made.holdings !== made.holdings ? "ask" : remapped(tidy.code, tidy.made.mapping, mapping, new Set(badAsIs.flatMap((c) => [...c.bad])));
+      if (what === "same") return;
+      asked.current = true;
+      setAgain(true);
+      if (what === "ask") void ask();
+      else setTidy({ ...tidy, made });
+      return;
+    }
     // Columns left unmatched may hold part of a field, like charges split across brokerage and stamp duty.
-    if (asked.current || tidy || (badAsIs.length === 0 && unused.length === 0)) return;
+    if (badAsIs.length === 0 && unused.length === 0) return;
     asked.current = true;
     void ask();
     // Only on opening the step; later runs come from the person.
@@ -204,32 +231,100 @@ export default function TidyStep({ pid, fields, columns, unused, holdings, mappe
   };
   const source = (r: Row) => (r[SOURCE] !== undefined ? mapped[Number(r[SOURCE])] : undefined);
   const left = base.length - skipped.size;
+  const lines = tidy ? tidy.code.split("\n") : [];
+  const cut = (l: string) => (l.length > 96 ? `${l.slice(0, 96)} …` : l);
+  const todo =
+    open.length > 0
+      ? `Fix the ${plural(open.length, "underlined row", "underlined rows")} below, or leave ${open.length === 1 ? "it" : "them"} out.`
+      : `All ${plural(left, "row is", "rows are")} ready.${tidy ? " Hover an underlined value to see what it was." : ""}`;
 
   return (
     <>
-      <div className="tidy-said">
-        {busy ? <Spinner size={28} label="Tidying" /> : <IconBadge icon="auto_awesome" size={28} round tone="note" />}
-        <p>
-          {busy ? (
-            "Tidying your rows…"
-          ) : (
-            <>
-              {tidy ? `${tidy.summary} ` : badAsIs.length === 0 ? "Nothing needs tidying. " : ""}
-              <span className="faint">
-                {open.length > 0
-                  ? `Fix the ${plural(open.length, "underlined row", "underlined rows")} below, or leave ${open.length === 1 ? "it" : "them"} out.`
-                  : `All ${plural(left, "row is", "rows are")} ready.${tidy ? " Hover an underlined value to see what it was." : ""}`}
+      {busy || !tidy ? (
+        <div className="tidy-said">
+          {busy ? <Spinner size={28} label="Tidying" /> : <IconBadge icon="auto_awesome" size={28} round tone="note" />}
+          <p>
+            {busy ? (
+              "Tidying your rows…"
+            ) : (
+              <>
+                {badAsIs.length === 0 ? "Nothing needs tidying. " : ""}
+                <span className="faint">{todo}</span>
+              </>
+            )}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="how">
+            <div>
+              <b>
+                <span className="ms" aria-hidden="true">
+                  visibility
+                </span>
+                What The AI Saw
+              </b>
+              <span className="num">{tidy.sent ? plural(tidy.sent, "made-up row", "made-up rows") : "Nothing this time"}</span>
+              <span>
+                {tidy.sent
+                  ? `Your column names, and ${tidy.sent === 1 ? "a row shaped like yours" : `${["", "", "two", "three"][tidy.sent] ?? tidy.sent} rows shaped like yours`} with every name and number swapped. No real row left this page.`
+                  : "This script came with your template, so no column name and no row was sent anywhere."}
               </span>
-            </>
+            </div>
+            <span className="ms" aria-hidden="true">
+              arrow_forward
+            </span>
+            <div>
+              <b>
+                <span className="ms" aria-hidden="true">
+                  code
+                </span>
+                What It Wrote
+              </b>
+              <span className="num">{`${/^(8|11|18)/.test(String(lines.length)) ? "An" : "A"} ${lines.length}-line script`}</span>
+              <span>{tidy.summary}</span>
+            </div>
+            <span className="ms" aria-hidden="true">
+              arrow_forward
+            </span>
+            <div className="here">
+              <b>
+                <span className="ms" aria-hidden="true">
+                  laptop_mac
+                </span>
+                What Ran Here
+              </b>
+              <span className="num">{out ? `${plural(base.length, "row", "rows")} tidied` : error ? "It stopped" : "Running…"}</span>
+              <span>
+                The script ran in your browser with no network.
+                {out && ` ${left - open.length} ready, ${open.length} ${open.length === 1 ? "needs" : "need"} you${skipped.size > 0 ? `, ${skipped.size} left out` : ""}.`}
+              </span>
+            </div>
+          </div>
+          <pre className={`script${whole ? " whole" : ""}`}>{whole ? tidy.code : `${lines.slice(0, 2).map(cut).join("\n")}${lines.length > 2 ? "\n…" : ""}`}</pre>
+          <div className="linerow">
+            <md-text-button onClick={() => setWhole(!whole)} aria-expanded={whole}>
+              <md-icon slot="icon">{whole ? "expand_less" : "expand_more"}</md-icon>
+              {whole ? "Show less of the script" : "Show the whole script"}
+            </md-text-button>
+            {again && (
+              <span>
+                <span className="ms" aria-hidden="true">
+                  refresh
+                </span>
+                Tidied again just now, after you changed a column on the last step
+              </span>
+            )}
+          </div>
+          {whole && tidy.steps && tidy.steps.length > 0 && (
+            <ul className="tidy-steps flush">
+              {tidy.steps.map((st) => (
+                <li key={st}>{st}</li>
+              ))}
+            </ul>
           )}
-        </p>
-      </div>
-      {!busy && tidy?.steps && tidy.steps.length > 0 && (
-        <ul className="tidy-steps">
-          {tidy.steps.map((st) => (
-            <li key={st}>{st}</li>
-          ))}
-        </ul>
+          {out && <p className="help">{todo}</p>}
+        </>
       )}
       {error && (
         <p className="error" role="alert">
@@ -248,7 +343,7 @@ export default function TidyStep({ pid, fields, columns, unused, holdings, mappe
           if (change.trim() && !busy) void ask(tidy?.code);
         }}
       >
-        <TextField className="compact" aria-label="What to change" value={change} onChange={setChange} placeholder="Change something, like “leave out rows before 2024”" maxLength={500} />
+        <TextField className="compact" aria-label="What to change" value={change} onChange={setChange} placeholder="Like “leave out rows before 2024”" maxLength={500} />
         <md-filled-tonal-button type="submit" disabled={!change.trim() || busy}>
           {busy ? "Working…" : "Change"}
         </md-filled-tonal-button>

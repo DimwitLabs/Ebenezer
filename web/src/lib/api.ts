@@ -311,7 +311,21 @@ export interface Import {
   added: number;
   skipped: number;
   replaced?: number;
+  // Of the skipped rows, the ones that filled a blank in the row already there.
+  filled?: number;
   createdAt: string;
+}
+
+// A row read from a line typed into Add by hand; ready once every required field is filled.
+export interface RowRead {
+  reply: string;
+  row: Record<string, string>;
+  ready: boolean;
+}
+
+export interface MetalRates {
+  goldPerGram: number;
+  silverPerGram: number;
 }
 
 export interface Template {

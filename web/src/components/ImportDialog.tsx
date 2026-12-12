@@ -248,7 +248,9 @@ function BringStep({
               </span>
               What the AI sees
             </b>
-            <p>Only the column names and three sample rows, when rows need tidying or some columns go unmatched. Every other row is read here.</p>
+            <p>
+              Only your column names and three made-up rows shaped like yours, with every name and number swapped, when rows need tidying or some columns go unmatched. No real row leaves this page.
+            </p>
           </div>
           <div>
             <b>
@@ -513,7 +515,7 @@ function CheckStep({
             checked={replace}
             onChange={setReplace}
             title="Replace what is there"
-            detail={replace ? `Every row now in ${section.name} is removed first.` : "Rows already there are kept; exact repeats are skipped."}
+            detail={replace ? `Every row now in ${section.name} is removed first.` : "Rows already there are kept. A repeat is skipped, and fills in whatever the row there left blank."}
           />
         )}
         <SwitchRow
@@ -741,7 +743,7 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
           also = ` and ${sp.added} spend${sp.added === 1 ? "" : "s"} to Expenses`;
         }
         say(
-          `Added ${imp.added} row${imp.added === 1 ? "" : "s"}${imp.skipped ? `, ${imp.skipped} already there` : ""}${imp.replaced ? `, replaced ${imp.replaced} opening position${imp.replaced === 1 ? "" : "s"}` : ""}${also}`,
+          `Added ${imp.added} row${imp.added === 1 ? "" : "s"}${imp.skipped ? `, ${imp.skipped} already there` : ""}${imp.filled ? `, ${imp.filled} of them filled in` : ""}${imp.replaced ? `, replaced ${imp.replaced} opening position${imp.replaced === 1 ? "" : "s"}` : ""}${also}`,
         );
       } else if (target.kind === "cards") {
         const res = await post<{ added: number; skipped: number }>(`/portfolios/${p.id}/cards/import`, { rows: good });
@@ -928,6 +930,7 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
           fields={active}
           columns={table.headers}
           unused={table.headers.filter((h) => !Object.values(mapping).includes(h))}
+          mapping={mapping}
           holdings={snapshot}
           mapped={matched}
           raw={raw}

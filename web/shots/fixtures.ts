@@ -747,6 +747,8 @@ const item = (id: number, hours: number, scrip: string, title: string, verdict: 
   category,
   reason,
   also,
+  read: false,
+  saved: false,
 });
 
 export const news: NewsItem[] = [

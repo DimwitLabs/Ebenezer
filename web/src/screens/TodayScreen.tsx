@@ -15,7 +15,8 @@ import { Stat } from "../design-system/Stat";
 import OpeningNote from "../components/OpeningNote";
 import { Item } from "../design-system/Item";
 import Protected from "../components/Protected";
-import { tabOf, type NewsItem, type Snapshot, type Summary } from "../lib/api";
+import NewsRead from "../components/NewsRead";
+import { tabOf, type NewsDigest, type NewsItem, type Snapshot, type Summary } from "../lib/api";
 import { date, money, pct, plainPct, realReturn, short, tone } from "../lib/format";
 import { useInterval, useLoad } from "../lib/hooks";
 import { usePortfolio, useSession, useTo } from "../lib/session";
@@ -259,6 +260,7 @@ export default function TodayScreen() {
   useInterval(reload, summary?.notesPending ? 4000 : null);
   const { data: snapshots } = useLoad<Snapshot[]>(`/portfolios/${p.id}/snapshots`);
   const { data: news } = useLoad<NewsItem[]>(`/portfolios/${p.id}/news`);
+  const { data: digest } = useLoad<NewsDigest | null>(`/portfolios/${p.id}/news/digest`);
   const [ghost, setGhost] = useState<Ghost>("present");
   const navigate = useNavigate();
   const to = useTo();
@@ -272,7 +274,8 @@ export default function TodayScreen() {
   if (!summary) return <Spinner className="loading" />;
   // Holdings with no known cost sit outside the comparison, or their whole value would read as gain.
   const gain = summary.assets - summary.unknown - summary.invested;
-  const signal = (news ?? []).filter((n) => n.verdict === "signal").slice(0, 4);
+  const signals = (news ?? []).filter((n) => n.verdict === "signal");
+  const signal = signals.filter((n) => !n.read).slice(0, 4);
 
   return (
     <>
@@ -334,10 +337,17 @@ export default function TodayScreen() {
               All news<md-icon slot="icon">chevron_right</md-icon>
             </md-text-button>
           </CardHead>
+          <NewsRead read={digest} />
           {signal.map((n) => (
             <Item key={n.id} icon="article" title={n.title} detail={`${n.scrips.join(", ")} · ${n.reason || n.source}`} />
           ))}
-          {signal.length === 0 && <Empty inline icon="notifications_paused" title={`Nothing worth your time in the last ${p.settings.news.windowDays} days.`} />}
+          {signal.length === 0 && (
+            <Empty
+              inline
+              icon="notifications_paused"
+              title={signals.length > 0 ? "You have read everything worth your time." : `Nothing worth your time in the last ${p.settings.news.windowDays} days.`}
+            />
+          )}
         </section>
       </div>
     </>

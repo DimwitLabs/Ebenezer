@@ -8,13 +8,14 @@ import { Badge } from "../design-system/Badge";
 import { ToggleChips } from "../design-system/Chips";
 import { Empty } from "../design-system/Empty";
 import { PageHead } from "../design-system/PageHead";
+import { useSnack } from "../design-system/Snack";
+import NewsRead from "../components/NewsRead";
 import Verdict from "../components/Verdict";
-import type { NewsItem } from "../lib/api";
+import { markNews, type NewsDigest, type NewsItem } from "../lib/api";
 import { ago } from "../lib/format";
 import { useInterval, useLoad } from "../lib/hooks";
+import { inFilter, NEWS_FILTERS, newsCounts, unread, type NewsFilter } from "../lib/news";
 import { usePortfolio, useTo } from "../lib/session";
-
-type Filter = "signal" | "humbug" | "all";
 
 function dayOf(iso: string | null): string {
   if (!iso) return "Undated";
@@ -37,27 +38,44 @@ function byDay(items: NewsItem[]): [string, NewsItem[]][] {
   return out;
 }
 
-const FILTERS: [Filter, string][] = [
-  ["signal", "Signal"],
-  ["humbug", "Humbug"],
-  ["all", "Everything"],
-];
-
 export default function NewsScreen() {
   const p = usePortfolio();
   const news = useLoad<NewsItem[]>(`/portfolios/${p.id}/news`);
   const jobs = useJobs();
   const job = jobs.data?.find((j) => j.name === "news");
-  const [filter, setFilter] = useState<Filter | null>(null);
+  const digest = useLoad<NewsDigest | null>(`/portfolios/${p.id}/news/digest`);
+  const [filter, setFilter] = useState<NewsFilter | null>(null);
   const navigate = useNavigate();
   const to = useTo();
+  const say = useSnack();
   useFinished(job, news.reload);
+  useFinished(job, digest.reload);
   useInterval(news.reload, job?.running ? 4000 : null);
 
-  // Without an AI key nothing is judged, so the screen opens on everything instead of an empty Signal list.
-  const shown: Filter = filter ?? ((news.data ?? []).some((n) => n.verdict === "signal") ? "signal" : "all");
-  const items = (news.data ?? []).filter((n) => shown === "all" || n.verdict === shown);
-  const counts = Object.fromEntries(FILTERS.map(([f]) => [f, (news.data ?? []).filter((n) => f === "all" || n.verdict === f).length]));
+  const all = news.data ?? [];
+  const counts = newsCounts(all);
+  // The screen opens on what is left to read, and on everything once that is nothing, rather than on an empty list.
+  const shown: NewsFilter = filter ?? (counts.unread > 0 ? "unread" : "all");
+  const items = all.filter((n) => inFilter(n, shown));
+  const unreadShown = items.filter((n) => !n.read).map((n) => n.id);
+
+  const mark = (ids: number[], change: { read?: boolean; saved?: boolean }) => {
+    const was = new Map(all.filter((n) => ids.includes(n.id)).map((n) => [n.id, n]));
+    // The filter in view is pinned, so marking the last unread story does not switch the list underneath the reader.
+    setFilter(shown);
+    news.setData((d) => d && d.map((n) => (was.has(n.id) ? { ...n, ...change } : n)));
+    markNews(p.id, ids, change).catch((e: Error) => {
+      news.setData((d) => d && d.map((n) => (was.has(n.id) ? { ...n, read: was.get(n.id)!.read, saved: was.get(n.id)!.saved } : n)));
+      say(e.message, true);
+    });
+  };
+  const opened = (n: NewsItem) => {
+    if (!n.read) mark([n.id], { read: true });
+  };
+  const markAll = () => {
+    mark(unreadShown, { read: true });
+    say(`${unreadShown.length} ${unreadShown.length === 1 ? "story" : "stories"} marked read`, false, { label: "Undo", run: () => mark(unreadShown, { read: false }) });
+  };
 
   return (
     <>
@@ -67,7 +85,13 @@ export default function NewsScreen() {
         <RunNow job={job} onDone={jobs.reload} label="Fetch now" />
       </Status>
       {job?.running && job.progress && <Progress done={job.progress.done} total={job.progress.total} label="Scrips read" />}
-      <ToggleChips label="Filter" radio options={FILTERS.map(([f, label]) => [f, `${label} ${counts[f]}`])} on={(f) => shown === f} onPick={setFilter} />
+      <div className="newsbar">
+        <ToggleChips label="Filter" radio options={NEWS_FILTERS.map(([f, label]) => [f, `${label} ${counts[f]}`])} on={(f) => shown === f} onPick={setFilter} />
+        <md-text-button onClick={markAll} disabled={unreadShown.length === 0}>
+          <md-icon slot="icon">done_all</md-icon>Mark all read
+        </md-text-button>
+      </div>
+      <NewsRead read={digest.data} />
       {items.length === 0 && (
         <div className="card">
           <Empty
@@ -89,20 +113,21 @@ export default function NewsScreen() {
             <b>{day}</b>
             <span>
               {stories.length} {stories.length === 1 ? "story" : "stories"}
+              {shown !== "unread" && stories.some(unread) && ` · ${stories.filter(unread).length} unread`}
             </span>
           </div>
           {stories.map((n) => (
-            <article className="nrow" key={n.id}>
+            <article className={`nrow${n.read ? " read" : ""}`} key={n.id}>
               <Badge tone="ok" title={n.scrips.join(", ")}>
                 {n.scrips[0] ?? "News"}
                 {n.scrips.length > 1 && ` +${n.scrips.length - 1}`}
               </Badge>
               <div className="nt">
-                <a href={n.link} target="_blank" rel="noreferrer noopener" title={n.title}>
+                <a href={n.link} target="_blank" rel="noreferrer noopener" title={n.title} onClick={() => opened(n)} onAuxClick={() => opened(n)}>
                   {n.title}
                 </a>
                 <span>
-                  {(shown === "all" || !n.verdict) && <Verdict verdict={n.verdict} judge={{ pid: p.id, id: n.id }} onJudged={news.reload} />}
+                  {(shown === "all" || shown === "saved" || !n.verdict) && <Verdict verdict={n.verdict} judge={{ pid: p.id, id: n.id }} onJudged={news.reload} />}
                   {n.reason || n.snippet}
                 </span>
               </div>
@@ -113,8 +138,14 @@ export default function NewsScreen() {
                   {n.also > 0 && ` · +${n.also} similar`}
                 </i>
               </span>
-              <span className="npdf">
-                <FilingPDF pid={p.id} item={n} />
+              <span className="nacts">
+                <FilingPDF pid={p.id} item={n} onOpen={() => opened(n)} />
+                <md-icon-button onClick={() => mark([n.id], { saved: !n.saved })} aria-label={n.saved ? "Saved for later; remove" : "Read later"} title={n.saved ? "Saved for later" : "Read later"}>
+                  <md-icon className={n.saved ? "on" : undefined}>bookmark</md-icon>
+                </md-icon-button>
+                <md-icon-button onClick={() => mark([n.id], { read: !n.read })} aria-label={n.read ? "Mark unread" : "Mark read"} title={n.read ? "Mark unread" : "Mark read"}>
+                  <md-icon>{n.read ? "mark_email_unread" : "done"}</md-icon>
+                </md-icon-button>
               </span>
             </article>
           ))}

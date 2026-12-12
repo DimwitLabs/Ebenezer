@@ -716,7 +716,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 .newsday-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 24px 8px; }
 .newsday-h b { font-size: 1.125rem; font-weight: 600; }
 .newsday-h span { font-size: 0.75rem; font-weight: 600; color: var(--text3); }
-.nrow { display: grid; grid-template-columns: 96px minmax(0, 1fr) 150px 64px; grid-template-areas: "tag txt when pdf"; align-items: center; column-gap: 16px; min-height: 68px; padding: 0 16px 0 24px; border-top: 1px solid var(--line); }
+.nrow { display: grid; grid-template-columns: 96px minmax(0, 1fr) 150px 148px; grid-template-areas: "tag txt when pdf"; align-items: center; column-gap: 16px; min-height: 68px; padding: 0 16px 0 24px; border-top: 1px solid var(--line); }
 .newsday-h + .nrow { border-top: 0; }
 .nrow > .badge { grid-area: tag; justify-self: start; display: block; max-width: 100%; line-height: 1.375rem; overflow: hidden; text-overflow: ellipsis; }
 .nt { grid-area: txt; min-width: 0; }
@@ -727,10 +727,32 @@ a.fold-t { text-decoration: none; color: inherit; }
 .nt .verdict { margin-right: 8px; vertical-align: 1px; }
 .nw { grid-area: when; text-align: right; font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nw i { display: block; font-style: normal; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
-.npdf { grid-area: pdf; justify-self: end; }
-/* The news rows stack when their card, not the window, gets narrow: 568px, a phone-width card. */
-@container (max-width: 35.5rem) {
-  .nrow { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tag when pdf" "txt txt txt"; row-gap: 6px; min-height: 104px; padding: 0 18px; align-content: center; }
+.nacts { grid-area: pdf; display: flex; align-items: center; justify-content: flex-end; }
+.nacts .badge { margin-right: 4px; }
+.nacts .on { font-variation-settings: "FILL" 1; color: var(--accent); }
+.nrow.read .nt a { font-weight: 500; color: var(--text2); }
+.nrow.read > .badge { opacity: 0.6; }
+.newsbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.newsbar > md-chip-set.chips { margin-bottom: 0; min-width: 0; }
+.newsbar md-text-button { --md-text-button-container-height: 32px; }
+.digest { border-radius: 20px; background: var(--note); color: var(--noteink); padding: 16px 18px; margin-bottom: 16px; }
+.todnews .digest { margin-bottom: 8px; }
+.digest-h { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: 0.75rem; margin-bottom: 8px; }
+.digest-h img { width: 22px; height: 22px; }
+.digest-h b { font-weight: 600; }
+.digest-h button { margin-left: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; opacity: 0.85; cursor: pointer; }
+.digest-h button:hover { text-decoration: underline; }
+.digest-h button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 37.5em) {
+  .digest-h button { flex-basis: 100%; margin-left: 30px; text-align: left; }
+}
+.digest p { font-size: 0.9375rem; line-height: 1.55; }
+.digest p b { font-weight: 700; }
+.digest p.fold4 { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.digest md-text-button { --md-text-button-label-text-color: var(--noteink); --md-text-button-icon-color: var(--noteink); --md-text-button-container-height: 32px; margin: 6px 0 -6px -12px; }
+/* The news rows stack when their card, not the window, gets narrow: 648px, as the row's buttons need the room. */
+@container (max-width: 40.5rem) {
+  .nrow { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; grid-template-areas: "tag when pdf" "txt txt txt"; row-gap: 6px; min-height: 104px; padding: 0 18px; align-content: center; }
   .newsday-h { padding: 14px 18px 8px; }
   .nw { text-align: left; }
   .nw i { display: inline; }

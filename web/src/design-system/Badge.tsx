@@ -34,7 +34,7 @@ export function Badge({
   );
   if (href)
     return (
-      <a className={cls} href={href} download={download} title={title} aria-label={title}>
+      <a className={cls} href={href} download={download} title={title} aria-label={title} onClick={onClick}>
         {body}
       </a>
     );

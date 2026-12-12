@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
-type Say = (message: string, error?: boolean) => void;
+type Action = { label: string; run: () => void };
+type Say = (message: string, error?: boolean, action?: Action) => void;
 
 const SnackContext = createContext<Say>(() => {});
 
 // The snackbar is a manual popover so it shows above an open modal dialog, which sits in the top layer.
-function Bar({ message, error }: { message: string; error: boolean }) {
+function Bar({ message, error, action }: { message: string; error: boolean; action?: Action }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -23,29 +24,35 @@ function Bar({ message, error }: { message: string; error: boolean }) {
     };
   }, [message]);
   return (
-    <div ref={ref} popover="manual" className={`snack${error ? " err" : ""}`} aria-hidden="true">
+    <div ref={ref} popover="manual" className={`snack${error ? " err" : ""}`} aria-hidden={action ? undefined : "true"}>
       {error && (
         <span className="ms" aria-hidden="true">
           error
         </span>
       )}
-      {message}
+      {action ? <span aria-hidden="true">{message}</span> : message}
+      {action && (
+        <button type="button" className="snack-a" onClick={action.run}>
+          {action.label}
+        </button>
+      )}
     </div>
   );
 }
 
 export function SnackProvider({ children }: { children: ReactNode }) {
-  const [snack, setSnack] = useState<{ message: string; error: boolean } | null>(null);
+  const [snack, setSnack] = useState<{ message: string; error: boolean; action?: Action } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const say = useCallback<Say>((message, error = false) => {
+  const say = useCallback<Say>((message, error = false, action) => {
     clearTimeout(timer.current);
-    setSnack({ message, error });
-    timer.current = setTimeout(() => setSnack(null), error ? 6000 : 3500);
+    // An action is done once, and the snack goes with it.
+    setSnack({ message, error, action: action && { label: action.label, run: () => (setSnack(null), action.run()) } });
+    timer.current = setTimeout(() => setSnack(null), error || action ? 6000 : 3500);
   }, []);
   return (
     <SnackContext.Provider value={say}>
       {children}
-      {snack && <Bar message={snack.message} error={snack.error} />}
+      {snack && <Bar message={snack.message} error={snack.error} action={snack.action} />}
       {/* Live regions announce changes, not arrivals, so these stay mounted and only their text changes. */}
       <p className="sr" role="status">
         {snack && !snack.error ? snack.message : ""}

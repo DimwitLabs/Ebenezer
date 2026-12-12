@@ -344,7 +344,20 @@ export interface NewsItem {
   category: string;
   reason: string;
   also: number;
+  // The signed-in person's own marks.
+  read: boolean;
+  saved: boolean;
 }
+
+export interface NewsDigest {
+  text: string;
+  sees: string;
+  signal: number;
+  noise: number;
+  generatedAt: string;
+}
+
+export const markNews = (pid: string, ids: number[], mark: { read?: boolean; saved?: boolean }) => post<{ ok: boolean }>(`/portfolios/${pid}/news/marks`, { ids, ...mark });
 
 export interface ScripView {
   security: Security | null;

@@ -692,6 +692,12 @@ function judge(id: number): NewsItem {
   return n;
 }
 
+function markNews(_: Record<string, string>, body: Body) {
+  const { ids, read, saved } = body as { ids: number[]; read?: boolean; saved?: boolean };
+  for (const n of state.news) if (ids.includes(n.id)) Object.assign(n, { read: read ?? n.read, saved: saved ?? n.saved });
+  return { ok: true };
+}
+
 function cardPaid(id: string): Expenses {
   const today = utc(F.today);
   const c = state.cards.find((x) => x.id === id);
@@ -868,6 +874,8 @@ const routes: [string, string, Handler][] = [
   ["PUT", "/portfolios/:pid/templates", refuse],
   ["DELETE", "/portfolios/:pid/templates/:id", refuse],
   ["GET", "/portfolios/:pid/news", () => [...state.news].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))],
+  ["GET", "/portfolios/:pid/news/digest", () => null],
+  ["POST", "/portfolios/:pid/news/marks", markNews],
   ["POST", "/portfolios/:pid/news/:id/judge", (p) => judge(Number(p.id))],
   ["GET", "/portfolios/:pid/scrips/:isin", (p) => scrip(p.isin)],
   ["POST", "/portfolios/:pid/scrips/:isin/news", () => ({ added: 0, checked: true })],

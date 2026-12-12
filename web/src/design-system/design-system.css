@@ -365,6 +365,8 @@ md-dialog.small { width: min(440px, calc(100% - 32px)); max-width: none; --md-di
   font: 0.875rem/1.25rem var(--sans); letter-spacing: normal; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 .snack .ms { color: var(--md-sys-color-inverse-primary); }
+.snack-a { margin: -8px -8px -8px auto; padding: 8px; border: 0; border-radius: 4px; background: none; color: var(--md-sys-color-inverse-primary); font: inherit; font-weight: 600; cursor: pointer; }
+.snack-a:focus-visible { outline: 2px solid currentColor; }
 .snack.err .ms { color: light-dark(#ffb4ab, #ba1a1a); }
 
 .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
@@ -559,6 +561,7 @@ button.item { position: relative; width: calc(100% + 16px); margin-inline: -8px;
 .seg.tones { --seg-h: 40px; width: 100%; grid-auto-columns: 1fr; }
 .seg.tones button { justify-content: center; gap: 6px; }
 .seg.tones .ms { font-size: 1.125rem; }
+/* On a phone each option is an icon over its label, and all are one width. */
 @media (max-width: 37.5em) {
   .seg.tones { --seg-h: 52px; --seg-end: 20px; }
   .seg.tones button { flex-direction: column; gap: 2px; padding: 8px 2px; font-size: 0.75rem; line-height: 1.15; text-align: center; min-width: 0; }

@@ -22,7 +22,7 @@ import { useConfirm } from "../design-system/Confirm";
 import InviteForm, { type InviteBody } from "../components/Invite";
 import Facts from "../design-system/Facts";
 
-const CHANGES = "https://github.com/Dimwit/Ebenezer/blob/main/CHANGELOG.md";
+const CHANGES = "https://github.com/DimwitLabs/Ebenezer/blob/main/CHANGELOG.md";
 
 const SET_IN: Record<string, string> = { prices: "/admin#data", crypto: "/admin#data", health: "/admin#data", news: "settings#news", report: "settings#report" };
 

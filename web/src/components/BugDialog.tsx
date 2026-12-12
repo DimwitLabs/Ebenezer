@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import Dialog from "../design-system/Dialog";
 import { SwitchRow, TextField } from "../design-system/Fields";
 
-const ISSUES = "https://github.com/Dimwit/Ebenezer/issues/new";
+const ISSUES = "https://github.com/DimwitLabs/Ebenezer/issues/new";
 const MAILBOX = "chief@dimwit.me";
 
 const PAGES: [RegExp, string][] = [

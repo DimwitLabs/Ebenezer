@@ -1,7 +1,7 @@
 import Dialog from "../design-system/Dialog";
 import Tip from "../design-system/Tip";
 
-const SECURITY = "https://github.com/Dimwit/Ebenezer/blob/main/SECURITY.md";
+const SECURITY = "https://github.com/DimwitLabs/Ebenezer/blob/main/SECURITY.md";
 
 // The promises SECURITY.md makes, one line each; the starred one is about imported files, which the tip spells out.
 const KEPT: [string, string, string, string?][] = [

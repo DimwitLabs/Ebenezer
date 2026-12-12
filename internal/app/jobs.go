@@ -939,6 +939,11 @@ func (a *App) news(ctx context.Context, portfolioID string) (string, error) {
 			err = errors.New(rep.Failed[0])
 		}
 	}
+	// A read that fails leaves the stories as fetched; the next run writes it.
+	if rerr := a.writeNewsRead(ctx, p); rerr != nil {
+		slog.Warn("[jobs/read]: writing the news read failed", "portfolio", p.ID, "err", rerr)
+		fact(ctx, "Read", "not written")
+	}
 	return msg, err
 }
 

@@ -113,6 +113,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/portfolios/{pid}/templates", s.wrap(s.saveTemplate))
 	mux.HandleFunc("DELETE /api/portfolios/{pid}/templates/{id}", s.wrap(s.deleteTemplate))
 	mux.HandleFunc("GET /api/portfolios/{pid}/news", s.wrap(s.news))
+	mux.HandleFunc("GET /api/portfolios/{pid}/news/digest", s.wrap(s.newsDigest))
+	mux.HandleFunc("POST /api/portfolios/{pid}/news/marks", s.wrap(s.markNews))
 	mux.HandleFunc("GET /api/portfolios/{pid}/news/{id}/pdf", s.wrap(s.filingPDF))
 	mux.HandleFunc("POST /api/portfolios/{pid}/news/{id}/judge", s.wrap(s.judgeNews))
 	mux.HandleFunc("GET /api/portfolios/{pid}/scrips/{isin}", s.wrap(s.scrip))

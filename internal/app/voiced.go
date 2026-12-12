@@ -46,8 +46,12 @@ type slice struct {
 
 const notesAtOnce = 4
 
+func newsSince(p *store.Portfolio) time.Time {
+	return time.Now().AddDate(0, 0, -max(1, p.Settings.News.WindowDays))
+}
+
 func (a *App) NoteNews(ctx context.Context, p *store.Portfolio) ([]store.NewsItem, error) {
-	return a.Store.News(ctx, p.ID, time.Now().AddDate(0, 0, -max(1, p.Settings.News.WindowDays)), 300)
+	return a.Store.News(ctx, p.ID, newsSince(p), 300)
 }
 
 func (a *App) slices(ctx context.Context, p *store.Portfolio, sum *PortfolioSummary, items []store.NewsItem) ([]slice, error) {

@@ -556,7 +556,7 @@ func (s *Server) removeMember(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) news(w http.ResponseWriter, r *http.Request) error {
-	_, p, err := s.portfolio(r)
+	u, p, err := s.portfolio(r)
 	if err != nil {
 		return err
 	}
@@ -564,8 +564,47 @@ func (s *Server) news(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if err := s.store.MarkedNews(r.Context(), u.ID, items); err != nil {
+		return err
+	}
 	writeJSON(w, http.StatusOK, items)
 	return nil
+}
+
+// newsDigest answers null when there is no read to show, and the screens then show no card at all.
+func (s *Server) newsDigest(w http.ResponseWriter, r *http.Request) error {
+	_, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	d, err := s.app.NewsRead(r.Context(), p)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, d)
+	return nil
+}
+
+func (s *Server) markNews(w http.ResponseWriter, r *http.Request) error {
+	u, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		IDs   []int64 `json:"ids"`
+		Read  *bool   `json:"read"`
+		Saved *bool   `json:"saved"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	if len(in.IDs) == 0 || len(in.IDs) > 500 || (in.Read == nil && in.Saved == nil) {
+		return fail(http.StatusBadRequest, "say which stories, and whether they are read or saved")
+	}
+	if err := s.store.MarkNews(r.Context(), u.ID, p.ID, in.IDs, in.Read, in.Saved); err != nil {
+		return err
+	}
+	return ok(w)
 }
 
 type jobView struct {

@@ -5,6 +5,13 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-12
+
+### Added
+
+- **Undo An Import:** Open an import from Recent Imports on Data to see only the rows it added, and take them all out with Undo Import. The message after an import offers Undo too.
+- **Change Or Remove Many Rows:** Tick rows on Data to set a field on all of them at once, or remove them together.
+
 ## [0.2.3] - 2026-12-12
 
 ### Fixed

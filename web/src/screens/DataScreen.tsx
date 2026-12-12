@@ -18,6 +18,7 @@ import { useSnack } from "../design-system/Snack";
 import TemplateDialog from "../components/TemplateDialog";
 import { del, type Holding, type Import, type Row, type Section, type Template } from "../lib/api";
 import { ago, andList, date, money, nameCase, qty, toNumber } from "../lib/format";
+import { howFilled } from "../lib/rows";
 import { useLoad, usePhone } from "../lib/hooks";
 import { useGrouped, usePortfolio, useSession } from "../lib/session";
 
@@ -269,6 +270,11 @@ export default function DataScreen() {
     setOpen({ kind: "row", row });
   }, [editing, rows.data]);
 
+  const reloaded = () => {
+    rows.reload();
+    held.reload();
+    sections.reload();
+  };
   const changed = () => {
     setOpen(null);
     rows.reload();
@@ -307,14 +313,7 @@ export default function DataScreen() {
       </PageHead>
       <div className="pick">
         {list.map((s) => (
-          <Tile
-            key={s.id}
-            icon={s.icon}
-            title={s.name}
-            pressed={section?.id === s.id}
-            onClick={() => setSelected(s.id)}
-            hint={`${s.rows} row${s.rows === 1 ? "" : "s"}${s.holdings > 0 ? ` · ${s.holdings} holding${s.holdings === 1 ? "" : "s"}` : ""} · ${s.lastImport ? `imported ${ago(s.lastImport)}` : "nothing imported"}`}
-          >
+          <Tile key={s.id} icon={s.icon} title={s.name} pressed={section?.id === s.id} onClick={() => setSelected(s.id)} hint={howFilled(s)}>
             <Counts counts={s.counts} owed={s.valuation === "liability"} />
           </Tile>
         ))}
@@ -379,7 +378,7 @@ export default function DataScreen() {
       {viewing && <TemplateDialog template={viewing} onClose={() => setViewing(null)} onDelete={() => removeTemplate(viewing)} />}
       {open?.kind === "statement" && <StatementDialog portfolioId={p.id} onClose={() => setOpen(null)} onDone={changed} />}
       {open?.kind === "import" && section && <ImportDialog target={{ kind: "section", section }} onClose={() => setOpen(null)} onDone={changed} />}
-      {open?.kind === "row" && section && <RowDialog section={section} row={open.row} onClose={() => setOpen(null)} onDone={changed} />}
+      {open?.kind === "row" && section && <RowDialog section={section} row={open.row} onClose={() => setOpen(null)} onDone={changed} onAdded={reloaded} />}
       {open?.kind === "section" && (
         <SectionDialog
           portfolioId={p.id}

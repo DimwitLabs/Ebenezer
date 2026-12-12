@@ -65,6 +65,25 @@ const tidy = (b: Body) => {
   };
 };
 
+// A stand-in for the model reading a typed line as a row: the name before the first comma, a weight or count for the first number field, the largest figure for the first amount, and any choice the line names.
+const rowRead = (sid: string, b: Body) => {
+  const line = String(b.message ?? "");
+  const figures = (line.match(/\d[\d,.]*(?![\d,.]*\s*k\b)/gi) ?? []).map((n) => n.replace(/,/g, ""));
+  const count = /(\d[\d.]*)\s*(g|gm|grams?|units?|shares?)\b/i.exec(line)?.[1];
+  const most = figures.filter((n) => n !== count).sort((x, y) => Number(y) - Number(x))[0];
+  const numbers = { number: count ? [count] : [], money: most ? [most] : [] };
+  const row: Record<string, string> = { ...((b.row ?? {}) as Record<string, string>) };
+  const fields = SECTIONS.find((s) => s.id === sid)?.fields ?? [];
+  for (const f of fields) {
+    const said = f.choices?.find((c) => c.split(" ").some((w) => w.length > 1 && line.toLowerCase().includes(w.toLowerCase()) && w.toLowerCase() !== "gold"));
+    if (said) row[f.key] = said;
+    else if (f.type === "text" && !row[f.key] && f.required) row[f.key] = line.split(",")[0].trim();
+    else if ((f.type === "number" || f.type === "money") && !row[f.key] && numbers[f.type].length > 0) row[f.key] = numbers[f.type].shift()!;
+  }
+  const missing = fields.filter((f) => f.required && !row[f.key]).map((f) => f.label.toLowerCase());
+  return { reply: missing.length > 0 ? `I need ${missing.join(" and ")} before I can add that.` : "Here is the row I'd add.", row, ready: missing.length === 0 };
+};
+
 const state = {
   portfolio: structuredClone(F.portfolio) as Portfolio,
   instance: structuredClone(F.instance),
@@ -972,6 +991,7 @@ return out;`,
   ["DELETE", "/sections/:sid", refuse],
   ["GET", "/sections/:sid/rows", (p) => ROWS[p.sid] ?? []],
   ["POST", "/sections/:sid/rows", refuse],
+  ["POST", "/sections/:sid/rows/chat", (p, b) => rowRead(p.sid, b)],
   ["PUT", "/sections/:sid/rows/:rid", refuse],
   ["DELETE", "/sections/:sid/rows/:rid", refuse],
   ["GET", "/sections/:sid/holdings", (p) => HOLDINGS[p.sid] ?? []],

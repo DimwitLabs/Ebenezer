@@ -10,8 +10,8 @@ const IN = new Set(["buy", "purchase", "switch in", "dividend reinvest"]);
 const OUT = new Set(["sell", "redemption", "switch out", "dividend payout"]);
 
 // Identifiers read as part of the name beside them, so they ride under it rather than taking a column each.
-const UNDER: Record<string, string[]> = { symbol: ["isin"], scheme: ["isin", "folio"], bank: ["account"], property: ["city"], policy: ["insurer"] };
-const PREFIX: Record<string, string> = { folio: "Folio " };
+const UNDER: Record<string, string[]> = { symbol: ["isin"], scheme: ["isin", "folio"], bank: ["account"], property: ["city"], policy: ["insurer"], cost: ["rate_then"] };
+const PREFIX: Record<string, string> = { folio: "Folio ", rate_then: "Metal then ₹" };
 
 export const align = (f: Field) => (TEXT.has(f.type) ? "l" : "num");
 
@@ -134,10 +134,11 @@ function main(field: Field, raw: string) {
 
 export function FieldValue({ field, row, fields }: { field: Field; row: Data; fields: Field[] }) {
   const raw = String(row[field.key] ?? "");
-  if (!raw) return <span className="none">—</span>;
   const details = riders(field, fields)
     .map((k) => (row[k] ? `${PREFIX[k] ?? ""}${row[k]}` : ""))
     .filter(Boolean);
+  // An empty cell still shows what rides under it, such as the metal's rate that day beside a price nobody remembers.
+  if (!raw) return details.length > 0 ? <span className="sm">{details.join(" · ")}</span> : <span className="none">—</span>;
   const derived =
     field.type === "date" && /^\d{4}-\d{2}-\d{2}/.test(raw)
       ? until(raw)

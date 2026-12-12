@@ -800,6 +800,7 @@ const routes: [string, string, Handler][] = [
         })),
       ),
   ],
+  ["GET", "/metals", () => state.instance.metals],
   ["GET", "/settings", () => state.instance],
   ["PUT", "/settings", (_, b) => (state.instance.settings = { ...state.instance.settings, ...(b as Partial<InstanceSettings>) })],
   ["PUT", "/settings/secrets/:name", refuse],

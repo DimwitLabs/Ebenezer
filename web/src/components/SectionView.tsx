@@ -18,6 +18,7 @@ import { Notes } from "./Note";
 import { gainPill, returnsLine } from "./Returns";
 import { ListRow } from "../design-system/ListRow";
 import { Segmented } from "../design-system/Segmented";
+import Tip from "../design-system/Tip";
 import ScripDetail from "./ScripDetail";
 import Treemap, { type Block } from "./Treemap";
 
@@ -35,6 +36,8 @@ const NOUN: Record<string, [string, string]> = {
 const known = (p: Position) => p.invested > 0 && !p.costUnknown;
 const growth = (p: Position) => (known(p) ? (p.value - p.invested) / p.invested : null);
 const groupOf = (p: Position) => p.group || "Other";
+// A piece that cost more than its metal reads as a loss, since bullion is valued by weight alone; the row says so where the loss shows.
+const metalOnly = (s: Section, p: Position) => s.valuation === "gold" && known(p) && p.invested > p.value;
 
 const ORDER: Record<SortKey, (p: Position) => string | number> = {
   value: (p) => Math.abs(p.value),
@@ -136,6 +139,7 @@ function HoldingDialog({
         </div>
         {!bare && <Stats look="box" items={stats} />}
       </div>
+      {metalOnly(section, p) && <p className="help">Metal value only; making charges and stones are not counted.</p>}
       {bare && (
         <Empty icon="info" title="No More To Show" line={`A balance with no dated money in or out, so there's no return to work out.${Math.abs(p.value) < Math.abs(total) - 0.5 ? ` It's ${plainPct(Math.abs(p.value) / total)} of ${section.name.toLowerCase()}.` : ""}`} />
       )}
@@ -311,7 +315,19 @@ export default function SectionView({ summary, section, goldName, onMove }: { su
                 key={p.key}
                 badge={initials(p.name)}
                 title={nameCase(p.name) || "Unnamed"}
-                sub={`${sub}${p.costUnknown && ps.some((x) => !x.costUnknown) ? " · cost unknown" : ""}${p.stale ? " · no price" : ""}${p.from ? " · moved here" : ""}${p.bullion && section.kind !== "gold" ? " · looks like gold" : ""}`}
+                sub={
+                  <>
+                    {`${sub}${p.costUnknown && ps.some((x) => !x.costUnknown) ? " · cost unknown" : ""}${p.stale ? " · no price" : ""}${p.from ? " · moved here" : ""}${p.bullion && section.kind !== "gold" ? " · looks like gold" : ""}`}
+                    {metalOnly(section, p) && (
+                      <>
+                        {" · "}
+                        <Tip text="Metal value only; making charges and stones are not counted." focusable={false}>
+                          metal value only
+                        </Tip>
+                      </>
+                    )}
+                  </>
+                }
                 value={short(p.value)}
                 note={g !== null && !balance ? pct(g) : undefined}
                 noteTone={tone(g)}

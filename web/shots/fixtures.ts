@@ -233,7 +233,8 @@ const kinds: Kind[] = [
       { key: "metal", label: "Metal", type: "choice", choices: ["Gold 24K", "Gold 22K", "Gold 18K", "Silver"] },
       { key: "grams", label: "Grams", type: "number", required: true, example: "10" },
       { key: "bought_on", label: "Bought on", type: "date", example: "2022-11-04" },
-      { key: "cost", label: "Cost", type: "money", example: "52000" },
+      { key: "cost", label: "What you paid", type: "money", example: "52000", info: "Everything you paid, making charges and stones included. Leave empty if you don't know." },
+      { key: "rate_then", label: "Metal rate that day, per gram", type: "money", example: "7420", info: "Only used when you leave What you paid empty." },
     ],
   },
   {

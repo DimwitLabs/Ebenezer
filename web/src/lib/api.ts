@@ -80,6 +80,7 @@ export interface Field {
   required?: boolean;
   choices?: string[];
   example?: string;
+  info?: string;
 }
 
 export interface Kind {

@@ -1,7 +1,10 @@
 package server
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -314,9 +317,6 @@ func (s *Server) updateRow(w http.ResponseWriter, r *http.Request) error {
 	if errors.Is(err, store.ErrNotFound) {
 		return fail(http.StatusNotFound, "no such row")
 	}
-	if errors.Is(err, store.ErrConflict) {
-		return fail(http.StatusConflict, "that exact row is already there")
-	}
 	if err != nil {
 		return err
 	}
@@ -336,6 +336,136 @@ func (s *Server) deleteRow(w http.ResponseWriter, r *http.Request) error {
 		return fail(http.StatusNotFound, "no such row")
 	}
 	if err := s.store.DeleteRow(r.Context(), sec.ID, rid); err != nil {
+		return err
+	}
+	if err := s.app.RebuildHoldings(r.Context(), sec); err != nil {
+		return err
+	}
+	return ok(w)
+}
+
+// manyRows is the most rows one bulk change or removal takes: as many as one import brings in.
+const manyRows = 50000
+
+func rowIDs(ids []string) error {
+	if len(ids) == 0 || len(ids) > manyRows {
+		return fail(http.StatusBadRequest, "pick between 1 and %d rows", manyRows)
+	}
+	for _, id := range ids {
+		if !uuidPattern.MatchString(id) {
+			return fail(http.StatusNotFound, "no such row")
+		}
+	}
+	return nil
+}
+
+// changeRows writes the given fields onto every picked row; a field left out or empty keeps each row's own value.
+func (s *Server) changeRows(w http.ResponseWriter, r *http.Request) error {
+	_, sec, err := s.section(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		IDs  []string       `json:"ids"`
+		Data map[string]any `json:"data"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	if err := rowIDs(in.IDs); err != nil {
+		return err
+	}
+	set := map[string]any{}
+	for _, f := range sec.Fields {
+		if v, ok := in.Data[f.Key]; ok && v != nil && strings.TrimSpace(fmt.Sprint(v)) != "" {
+			set[f.Key] = v
+		}
+	}
+	if len(set) == 0 {
+		return fail(http.StatusBadRequest, "fill in at least one field to change")
+	}
+	saved, err := s.store.Rows(r.Context(), sec.ID)
+	if err != nil {
+		return err
+	}
+	picked := map[string]bool{}
+	for _, id := range in.IDs {
+		picked[id] = true
+	}
+	changed := map[string]map[string]any{}
+	for _, row := range saved {
+		if !picked[row.ID] {
+			continue
+		}
+		var data map[string]any
+		if err := json.Unmarshal(row.Data, &data); err != nil {
+			return err
+		}
+		maps.Copy(data, set)
+		if changed[row.ID], err = cleanRow(sec, data); err != nil {
+			return err
+		}
+	}
+	if len(changed) != len(picked) {
+		return fail(http.StatusNotFound, "some of those rows are no longer there; reload and pick again")
+	}
+	err = s.store.UpdateRows(r.Context(), sec.ID, changed)
+	if errors.Is(err, store.ErrNotFound) {
+		return fail(http.StatusNotFound, "some of those rows are no longer there; reload and pick again")
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.app.RebuildHoldings(r.Context(), sec); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"changed": len(changed)})
+	return nil
+}
+
+func (s *Server) removeRows(w http.ResponseWriter, r *http.Request) error {
+	_, sec, err := s.section(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		IDs []string `json:"ids"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	if err := rowIDs(in.IDs); err != nil {
+		return err
+	}
+	removed, err := s.store.DeleteRows(r.Context(), sec.ID, in.IDs)
+	if err != nil {
+		return err
+	}
+	if err := s.app.RebuildHoldings(r.Context(), sec); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"removed": removed})
+	return nil
+}
+
+func (s *Server) undoImport(w http.ResponseWriter, r *http.Request) error {
+	u, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	id := r.PathValue("id")
+	if !uuidPattern.MatchString(id) {
+		return fail(http.StatusNotFound, "no such import")
+	}
+	sid, err := s.store.UndoImport(r.Context(), p.ID, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return fail(http.StatusNotFound, "no such import, or it is undone already")
+	}
+	if err != nil {
+		return err
+	}
+	sec, err := s.store.SectionForUser(r.Context(), sid, u.ID)
+	if err != nil {
 		return err
 	}
 	if err := s.app.RebuildHoldings(r.Context(), sec); err != nil {

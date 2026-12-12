@@ -5,6 +5,12 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-12
+
+### Fixed
+
+- **Old News Dated As New:** News now comes from Bing News, and I read each story's own page for its date. A story older than your window, or one whose page states no date, is left out.
+
 ## [0.2.2] - 2026-12-12
 
 ### Added

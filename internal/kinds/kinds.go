@@ -7,6 +7,8 @@ type Field struct {
 	Required bool     `json:"required,omitempty"`
 	Choices  []string `json:"choices,omitempty"`
 	Example  string   `json:"example,omitempty"`
+	// Info is a line of help shown beside the field where a label alone would mislead.
+	Info string `json:"info,omitempty"`
 }
 
 type Kind struct {
@@ -88,7 +90,8 @@ var All = []Kind{
 		{Key: "metal", Label: "Metal", Type: "choice", Choices: []string{"Gold 24K", "Gold 22K", "Gold 18K", "Silver"}},
 		{Key: "grams", Label: "Grams", Type: "number", Required: true, Example: "10"},
 		{Key: "bought_on", Label: "Bought on", Type: "date", Example: "2022-11-04"},
-		{Key: "cost", Label: "Cost", Type: "money", Example: "52000"},
+		{Key: "cost", Label: "What you paid", Type: "money", Example: "52000", Info: "Everything you paid, making charges and stones included. Leave empty if you don't know."},
+		{Key: MetalRateThen, Label: "Metal rate that day, per gram", Type: "money", Example: "7420", Info: "Only used when you leave What you paid empty."},
 	}},
 	{Key: "deposits", Name: "Deposits", Icon: "account_balance", Hint: "Fixed and recurring, valued from the rate and dates", Valuation: Deposit, Template: "e.g. Bank deposit summary", Fields: []Field{
 		{Key: "bank", Label: "Bank", Type: "text", Required: true, Example: "SBI"},
@@ -142,6 +145,9 @@ func Get(key string) (Kind, bool) {
 	}
 	return Kind{}, false
 }
+
+// MetalRateThen is a bullion row's metal rate on the day it was bought, which stands in for a cost nobody remembers.
+const MetalRateThen = "rate_then"
 
 const (
 	CreditToAccount   = "Credit to account"

@@ -318,3 +318,43 @@ func TestTradesAndFlowsReadARowAlike(t *testing.T) {
 		}
 	}
 }
+
+func TestNumberReadsAmountsAsTheyAreSaid(t *testing.T) {
+	cases := map[string]float64{"1.8L": 180000, "1.8 lakh": 180000, "₹2 Cr": 20000000, "45k": 45000, "1,80,000": 180000, "Rs 1.8L": 180000, "(INR 2 cr)": -20000000}
+	for in, want := range cases {
+		if got, ok := Number(in); !ok || math.Abs(got-want) > 1e-6 {
+			t.Errorf("%q: got %v %v, want %v", in, got, ok, want)
+		}
+	}
+	for _, in := range []string{"L", "1.8 lakhs or so", "cr"} {
+		if _, ok := Number(in); ok {
+			t.Errorf("%q read as a number", in)
+		}
+	}
+}
+
+func TestBullionCostIsWhatWasPaidOrTheMetalThatDay(t *testing.T) {
+	band := func(extra map[string]any) Position {
+		row := map[string]any{"item": "Wedding band", "metal": "Gold 18K", "grams": "5", "bought_on": "2026-07-15"}
+		for k, v := range extra {
+			row[k] = v
+		}
+		sec := Section{ID: "g", Kind: "gold", Valuation: "gold", Counts: true, CostField: "cost", DateField: "bought_on", Rows: []map[string]any{row}}
+		return Value(sec, Env{Today: day("2026-12-11"), GoldPerGram: 13038.6}).Positions[0]
+	}
+	if p := band(map[string]any{"cost": "1,80,000"}); p.Invested != 180000 || math.Round(p.Value) != 48895 {
+		t.Errorf("paid 1,80,000: invested %v, value %v", p.Invested, p.Value)
+	}
+	if p := band(map[string]any{"cost": "1.8L"}); p.Invested != 180000 {
+		t.Errorf("paid 1.8L: invested %v", p.Invested)
+	}
+	if p := band(map[string]any{"rate_then": "7420"}); p.Invested != 37100 {
+		t.Errorf("no price, rate 7420: invested %v", p.Invested)
+	}
+	if p := band(map[string]any{"cost": "180000", "rate_then": "7420"}); p.Invested != 180000 {
+		t.Errorf("what was paid should win over the rate: invested %v", p.Invested)
+	}
+	if p := band(nil); p.Invested != 0 {
+		t.Errorf("nothing known: invested %v", p.Invested)
+	}
+}

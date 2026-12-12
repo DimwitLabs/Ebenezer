@@ -100,7 +100,11 @@ func Value(sec Section, env Env) Result {
 	case kinds.Gold:
 		eachRow(sec, env, &r, func(row map[string]any) (float64, float64, string) {
 			grams, _ := Number(row["grams"])
-			cost, _ := Number(row[sec.CostField])
+			cost, paid := Number(row[sec.CostField])
+			// With no price remembered, the metal's own cost that day is the nearest true figure; it leaves out making charges, as the value does.
+			if rate, ok := Number(row[kinds.MetalRateThen]); ok && !paid {
+				cost = grams * rate
+			}
 			return grams * env.MetalRate(Text(row["metal"])), cost, Text(row["item"])
 		})
 	case kinds.Deposit:

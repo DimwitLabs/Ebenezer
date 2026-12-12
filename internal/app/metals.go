@@ -36,6 +36,14 @@ func (a *App) LastMetals(ctx context.Context) (MetalPrices, error) {
 	return m, err
 }
 
+func (a *App) MetalRates(ctx context.Context) (gold, silver float64, err error) {
+	is, err := a.Store.InstanceSettings(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	return a.metalRates(ctx, is.GoldPerGram, is.SilverPerGram)
+}
+
 // metalRates returns gold and silver rates per gram; a rate typed in Settings wins over the fetched one, for anyone who values gold their own way.
 func (a *App) metalRates(ctx context.Context, goldOverride, silverOverride float64) (gold, silver float64, err error) {
 	m, err := a.LastMetals(ctx)

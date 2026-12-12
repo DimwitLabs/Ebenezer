@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/DimwitLabs/ebenezer/internal/kinds"
@@ -240,6 +241,17 @@ func cleanRow(sec *store.Section, data map[string]any) (map[string]any, error) {
 					return nil, fail(http.StatusBadRequest, "%s %q isn't a date I can read; use 2025-04-01 or 01-Apr-2025", f.Label, t)
 				}
 				t = d.Format("2006-01-02")
+			}
+			if f.Type == "number" || f.Type == "money" || f.Type == "percent" {
+				n, ok := value.Number(t)
+				// Stored unread, a figure counts as nothing: a cost of "1.8 lakhs or so" would show as a cost nobody knows.
+				if !ok {
+					return nil, fail(http.StatusBadRequest, "%s %q isn't a number I can read; write it in digits, like 180000 or 1.8L", f.Label, t)
+				}
+				// The browser reads only digits, so shorthand is kept as the number it means.
+				if value.Shorthand(t) {
+					t = strconv.FormatFloat(n, 'f', -1, 64)
+				}
 			}
 			out[f.Key] = t
 		case float64, bool:

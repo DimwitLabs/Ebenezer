@@ -398,7 +398,13 @@ func (s *Server) importRows(w http.ResponseWriter, r *http.Request) error {
 	if source == "" {
 		source = "Pasted CSV"
 	}
-	imp, err := s.store.Import(r.Context(), sec.ID, store.ImportBatch{Source: source[:min(len(source), 120)], UserID: u.ID, Rows: rows, Replace: body.Replace, Basis: body.Basis})
+	var keys []string
+	for _, f := range sec.Fields {
+		if f.Required {
+			keys = append(keys, f.Key)
+		}
+	}
+	imp, err := s.store.Import(r.Context(), sec.ID, store.ImportBatch{Source: source[:min(len(source), 120)], UserID: u.ID, Rows: rows, Replace: body.Replace, Basis: body.Basis, Keys: keys})
 	if err != nil {
 		return err
 	}

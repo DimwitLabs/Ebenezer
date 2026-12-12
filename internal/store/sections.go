@@ -187,9 +187,13 @@ func rowHash(data map[string]any) (string, []byte, error) {
 }
 
 // insertRows numbers repeats within a batch rather than dropping them, as tradebooks can list identical fills with no trade id.
-func insertRows(ctx context.Context, tx pgx.Tx, s *Store, sectionID string, importID *string, basis string, rows []map[string]any) (int, error) {
+// taken counts the hashes this import already gave to saved rows it filled in, so a further copy in the file is numbered after them.
+func insertRows(ctx context.Context, tx pgx.Tx, s *Store, sectionID string, importID *string, basis string, rows []map[string]any, taken map[string]int) (int, error) {
 	added := 0
 	repeats := map[string]int{}
+	for hash, n := range taken {
+		repeats[hash] = n
+	}
 	for _, data := range rows {
 		hash, b, err := rowHash(data)
 		if err != nil {
@@ -218,7 +222,7 @@ func (s *Store) AddRow(ctx context.Context, sectionID string, data map[string]an
 		return false, err
 	}
 	defer tx.Rollback(ctx)
-	added, err := insertRows(ctx, tx, s, sectionID, nil, "", []map[string]any{data})
+	added, err := insertRows(ctx, tx, s, sectionID, nil, "", []map[string]any{data}, nil)
 	if err != nil {
 		return false, err
 	}
@@ -283,14 +287,16 @@ func (s *Store) Holdings(ctx context.Context, sectionID string) ([]Holding, erro
 }
 
 type Import struct {
-	ID          string    `json:"id"`
-	SectionID   string    `json:"sectionId"`
-	SectionName string    `json:"sectionName"`
-	Source      string    `json:"source"`
-	Added       int       `json:"added"`
-	Skipped     int       `json:"skipped"`
-	Replaced    int       `json:"replaced,omitempty"`
-	CreatedAt   time.Time `json:"createdAt"`
+	ID          string `json:"id"`
+	SectionID   string `json:"sectionId"`
+	SectionName string `json:"sectionName"`
+	Source      string `json:"source"`
+	Added       int    `json:"added"`
+	Skipped     int    `json:"skipped"`
+	Replaced    int    `json:"replaced,omitempty"`
+	// Filled counts the skipped rows that filled a blank in the row already there.
+	Filled    int       `json:"filled,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 type ImportBatch struct {
@@ -299,6 +305,8 @@ type ImportBatch struct {
 	Rows    []map[string]any
 	Replace bool
 	Basis   string
+	// Keys are the fields that say which row a row is; see fold.
+	Keys []string
 }
 
 func (s *Store) ReplaceHoldings(ctx context.Context, sectionID string, hs []Holding) error {
@@ -339,7 +347,14 @@ func (s *Store) Import(ctx context.Context, sectionID string, b ImportBatch) (*I
 			return nil, err
 		}
 	}
-	added, err := insertRows(ctx, tx, s, sectionID, &imp.ID, b.Basis, b.Rows)
+	rows := b.Rows
+	var taken map[string]int
+	if !b.Replace {
+		if rows, taken, imp.Filled, err = fillSaved(ctx, tx, s, sectionID, b); err != nil {
+			return nil, err
+		}
+	}
+	added, err := insertRows(ctx, tx, s, sectionID, &imp.ID, b.Basis, rows, taken)
 	if err != nil {
 		return nil, err
 	}
@@ -364,6 +379,56 @@ func (s *Store) Import(ctx context.Context, sectionID string, b ImportBatch) (*I
 		return nil, err
 	}
 	return imp, tx.Commit(ctx)
+}
+
+// fillSaved writes what an import adds to rows already saved, and returns the rows still to insert with how many filled rows took each plain hash.
+func fillSaved(ctx context.Context, tx pgx.Tx, s *Store, sectionID string, b ImportBatch) ([]map[string]any, map[string]int, int, error) {
+	if len(b.Keys) == 0 {
+		return b.Rows, nil, 0, nil
+	}
+	found, err := tx.Query(ctx, s.q(`SELECT id::text, basis, row_hash, data FROM {s}.rows WHERE section_id = $1`), sectionID)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	var saved []*savedRow
+	hashes := map[string]bool{}
+	for found.Next() {
+		r := &savedRow{}
+		var hash string
+		var data []byte
+		if err := found.Scan(&r.id, &r.basis, &hash, &data); err != nil {
+			found.Close()
+			return nil, nil, 0, err
+		}
+		hashes[hash] = true
+		if json.Unmarshal(data, &r.data) == nil {
+			saved = append(saved, r)
+		}
+	}
+	found.Close()
+	if err := found.Err(); err != nil {
+		return nil, nil, 0, err
+	}
+	fresh, filled := fold(saved, b.Rows, b.Basis, b.Keys)
+	taken := map[string]int{}
+	for _, r := range filled {
+		base, data, err := rowHash(r.data)
+		if err != nil {
+			return nil, nil, 0, err
+		}
+		// A filled row can come to match another saved one exactly; it takes a numbered hash, as a repeat in a file does.
+		hash := base
+		for n := 1; hashes[hash]; n++ {
+			sum := sha256.Sum256(fmt.Appendf(nil, "%s#%d", base, n))
+			hash = hex.EncodeToString(sum[:])
+		}
+		hashes[hash] = true
+		taken[base]++
+		if _, err := tx.Exec(ctx, s.q(`UPDATE {s}.rows SET data = $2, row_hash = $3 WHERE id = $1`), r.id, string(data), hash); err != nil {
+			return nil, nil, 0, err
+		}
+	}
+	return fresh, taken, len(filled), nil
 }
 
 func (s *Store) Imports(ctx context.Context, portfolioID string, limit int) ([]Import, error) {

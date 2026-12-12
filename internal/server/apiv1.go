@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -385,5 +386,94 @@ func (s *Server) v1Holdings(w http.ResponseWriter, r *http.Request, _ []store.Po
 		return err
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"portfolio": p.Slug, "currency": p.Currency, "asOf": time.Now(), "holdings": v1HoldingsOf(sum)})
+	return nil
+}
+
+// v1CategoriesOf totals a month's spends by category, largest first; a spend with no category is counted under an empty name.
+func v1CategoriesOf(spends []store.Spend, month time.Time) (cats []v1Category, total float64, count int) {
+	at := map[string]int{}
+	cats = []v1Category{}
+	for _, sp := range spends {
+		if sp.Day.Year() != month.Year() || sp.Day.Month() != month.Month() {
+			continue
+		}
+		i, seen := at[sp.Category]
+		if !seen {
+			i = len(cats)
+			at[sp.Category] = i
+			cats = append(cats, v1Category{Name: sp.Category})
+		}
+		cats[i].Total += sp.Amount
+		cats[i].Count++
+		total += sp.Amount
+		count++
+	}
+	sort.SliceStable(cats, func(i, j int) bool { return cats[i].Total > cats[j].Total })
+	return cats, total, count
+}
+
+func (s *Server) v1Expenses(w http.ResponseWriter, r *http.Request, _ []store.Portfolio, p *store.Portfolio) error {
+	month := app.Today()
+	if q := r.URL.Query().Get("month"); q != "" {
+		m, err := time.Parse("2006-01", q)
+		if err != nil {
+			return fail(http.StatusBadRequest, "say which month, as month=YYYY-MM")
+		}
+		month = m
+	}
+	e, err := s.app.Expenses(r.Context(), p)
+	if err != nil {
+		return err
+	}
+	cats, total, count := v1CategoriesOf(e.Spends, month)
+	cards := []v1Card{}
+	for _, c := range e.Cards {
+		name := c.Nickname
+		if name == "" {
+			name = c.Name
+		}
+		cards = append(cards, v1Card{Name: name, Bank: c.Bank, Outstanding: c.Owed, Billed: c.Unpaid, Due: v1Day(c.Due), Limit: c.Limit})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"portfolio": p.Slug, "currency": p.Currency, "month": month.Format("2006-01"),
+		"total": total, "count": count, "categories": cats, "cards": cards})
+	return nil
+}
+
+func (s *Server) v1News(w http.ResponseWriter, r *http.Request, _ []store.Portfolio, p *store.Portfolio) error {
+	want := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("verdict")))
+	items, err := s.store.News(r.Context(), p.ID, time.Now().AddDate(0, 0, -max(p.Settings.News.WindowDays, 7)), 300)
+	if err != nil {
+		return err
+	}
+	out := []v1News{}
+	for _, it := range items {
+		if it.Verdict == "" || (want != "" && it.Verdict != want) {
+			continue
+		}
+		out = append(out, v1News{Title: it.Title, Link: it.Link, Source: it.Source, PublishedAt: it.PublishedAt, About: it.About,
+			Verdict: it.Verdict, Category: it.Category, Reason: it.Reason})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"portfolio": p.Slug, "items": out})
+	return nil
+}
+
+func (s *Server) v1Note(w http.ResponseWriter, r *http.Request, _ []store.Portfolio, p *store.Portfolio) error {
+	sum, err := s.app.Summary(r.Context(), p)
+	if err != nil {
+		return err
+	}
+	items, err := s.app.NoteNews(r.Context(), p)
+	if err != nil {
+		return err
+	}
+	note, _, _ := s.app.VoicedNotes(r.Context(), p, sum, items)
+	lines := []string{}
+	if note.Lead != "" {
+		lines = append(lines, note.Lead)
+	}
+	for _, l := range note.Lines {
+		lines = append(lines, l.Text)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"portfolio": p.Slug, "asOf": time.Now(), "lines": lines, "signoff": note.Signoff})
 	return nil
 }

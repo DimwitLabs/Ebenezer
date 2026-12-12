@@ -168,6 +168,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/portfolios", s.v1(s.v1Portfolios))
 	mux.HandleFunc("/api/v1/portfolios/{slug}/summary", s.v1(s.v1Summary))
 	mux.HandleFunc("/api/v1/portfolios/{slug}/holdings", s.v1(s.v1Holdings))
+	mux.HandleFunc("/api/v1/portfolios/{slug}/expenses", s.v1(s.v1Expenses))
+	mux.HandleFunc("/api/v1/portfolios/{slug}/news", s.v1(s.v1News))
+	mux.HandleFunc("/api/v1/portfolios/{slug}/note", s.v1(s.v1Note))
+
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no such endpoint"})
 	})

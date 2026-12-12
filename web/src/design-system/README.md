@@ -7,7 +7,8 @@ The building blocks every screen is made from. Look here first before writing a 
 - `design-system.css`: colour and type tokens, the base reset and utilities, and the CSS for every primitive below.
 - `Adder.tsx`: an "Add …" text button that opens an inline form in its place. Pass `open` and `onOpenChange` to control it, and `onSubmit` to make the opened box a form.
 - `Amount.tsx`: a short money figure that shows the full amount in a `Tip`.
-- `Badge.tsx`: `Badge`, a small text pill with an optional icon and tone (`ok`, `bad`, `new`, `on`, `warn`), a button when given `onClick` and a link when given `href`; and `IconBadge`, a toned icon chip in five sizes, square or round, or on a colour of its own.
+- `Badge.tsx`: `Badge`, a small text pill with an optional icon and tone (`ok`, `bad`, `new`, `on`, `warn`), a link when given `href` and otherwise a button when given `onClick`; and `IconBadge`, a toned icon chip in five sizes, square or round, or on a colour of its own.
+- `Band.tsx`: a tinted strip with an icon, a bold line, a sentence and an optional action; `note` tone for a note from Ebenezer. On a phone the action drops under the text at full width.
 - `CardHead.tsx`: a card's heading, with optional help below it and actions on the right.
 - `Chart.tsx`: an ECharts canvas that follows the theme's series colours.
 - `Chat.tsx`: the chat surface, its bubbles, the thinking bubble, `ChatError`, the empty-state starters and `FollowUps`, assist chips of questions to ask next. `Theirs` with `typing` types its `text` out through `Typed` and holds back the rest of the reply until it is done.
@@ -15,7 +16,8 @@ The building blocks every screen is made from. Look here first before writing a 
 - `ColourPicker.tsx`: colour swatches, the preset seeds plus a custom colour, or a fixed set passed as `colours`.
 - `Confirm.tsx`: `useConfirm`, a promise-returning confirm dialog.
 - `DayPicker.tsx`: seven equal round toggles, one per weekday, each carrying the full day name for screen readers.
-- `Dialog.tsx`: the standard dialog, with an optional step indicator and footer.
+- `Details.tsx`: a quiet accordion for an explainer inside a card or step, with a title and a summary line.
+- `Dialog.tsx`: the standard dialog, with an optional step indicator and footer; `narrow` for a single form, `small` for a yes-or-no question.
 - `DialogActions.tsx`: a dialog's footer row: a note or a remove button on the left, then Back, Cancel, any extras and the main button.
 - `DropZone.tsx`: a dashed area that takes a dropped or chosen file, with a spinner while busy.
 - `Empty.tsx`: an empty state with an icon, a title, an optional line and an optional action; `inline` makes it a single quiet row for inside a card.
@@ -32,11 +34,12 @@ The building blocks every screen is made from. Look here first before writing a 
 - `motion.ts`: `still()`, true when the system asks for reduced motion; `useCount`, a figure that counts up from 0; and `useReveal`, mounted once in the app shell, which fades cards in as they scroll into view. The `.enter` class fades and rises content as it mounts, and `.grow` grows its children's widths from 0.
 - `More.tsx`: a "show more" toggle around extra content.
 - `PageHead.tsx`: a screen's title, status line and actions.
+- `Part.tsx`: a headed part of a long form or card, with an icon, a title and an optional hint.
 - `Progress.tsx`: the wavy progress bar.
 - `Recipe.tsx`: numbered steps joined by a line, for a process read in order, such as what an import does or how an upload works.
 - `SecretField.tsx`: a write-only secret field that shows whether one is saved.
-- `Segmented.tsx`: a segmented control, optionally showing sort direction; an option may carry an accessible name, and `counts` puts a number beside each label.
-- `Snack.tsx`: `SnackProvider` and `useSnack` for transient messages.
+- `Segmented.tsx`: a segmented control in a pill track, the picked option tinted, optionally showing sort direction; an option may carry an accessible name, and `counts` puts a number beside each label.
+- `Snack.tsx`: `SnackProvider` and `useSnack` for transient messages; a third argument adds one action, such as Undo.
 - `Spinner.tsx`: the loading spinner, and `Wait`, a centred spinner with an optional line.
 - `Stat.tsx`: `Stat`, a label, a value and an optional sub line, and `Stats`, a grid of them in one of four looks: `tile`, `mini`, `box` or `plain`.
 - `Tabs.tsx`: primary tabs that fade at an edge and show a chevron there when more tabs are scrolled out of view.

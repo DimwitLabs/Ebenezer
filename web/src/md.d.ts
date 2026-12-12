@@ -23,6 +23,7 @@ interface ButtonProps {
   type?: "button" | "submit" | "reset";
   trailingIcon?: boolean;
   href?: string;
+  target?: string;
   download?: string;
 }
 

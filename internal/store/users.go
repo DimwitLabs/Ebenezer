@@ -66,7 +66,7 @@ func (s *Store) CreateOwner(ctx context.Context, email, name, passwordHash strin
 	return u, tx.Commit(ctx)
 }
 
-// SetPassword also signs out every other session, so a stolen cookie stops working with the old password.
+// SetPassword also signs out every other session and revokes every API token, so a stolen cookie stops working with the old password.
 func (s *Store) SetPassword(ctx context.Context, userID, passwordHash string, keepSession []byte) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -77,6 +77,10 @@ func (s *Store) SetPassword(ctx context.Context, userID, passwordHash string, ke
 		return err
 	}
 	if _, err := tx.Exec(ctx, s.q(`DELETE FROM {s}.sessions WHERE user_id = $1 AND token_hash <> $2`), userID, keepSession); err != nil {
+		return err
+	}
+	// A token made from a stolen sign-in would outlive it otherwise.
+	if _, err := tx.Exec(ctx, s.q(`DELETE FROM {s}.api_tokens WHERE user_id = $1`), userID); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

@@ -6,8 +6,10 @@ CREATE TABLE IF NOT EXISTS {s}.users (
 	password_hash text NOT NULL,
 	is_owner      boolean NOT NULL DEFAULT false,
 	created_at    timestamptz NOT NULL DEFAULT now(),
-	must_change_password boolean NOT NULL DEFAULT false
+	must_change_password boolean NOT NULL DEFAULT false,
+	api_enabled   boolean NOT NULL DEFAULT false
 );
+ALTER TABLE {s}.users ADD COLUMN IF NOT EXISTS api_enabled boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS {s}.sessions (
 	token_hash bytea PRIMARY KEY,
@@ -16,6 +18,20 @@ CREATE TABLE IF NOT EXISTS {s}.sessions (
 	expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_user_idx ON {s}.sessions (user_id);
+
+-- Only a token's SHA-256 is kept, with its last four characters to tell tokens apart; portfolio_ids is what it may read.
+CREATE TABLE IF NOT EXISTS {s}.api_tokens (
+	id            uuid PRIMARY KEY,
+	user_id       uuid NOT NULL REFERENCES {s}.users (id) ON DELETE CASCADE,
+	name          text NOT NULL,
+	token_hash    bytea NOT NULL UNIQUE,
+	tail          text NOT NULL,
+	portfolio_ids uuid[] NOT NULL,
+	created_at    timestamptz NOT NULL DEFAULT now(),
+	last_used_at  timestamptz,
+	expires_at    timestamptz
+);
+CREATE INDEX IF NOT EXISTS api_tokens_user_idx ON {s}.api_tokens (user_id);
 
 CREATE TABLE IF NOT EXISTS {s}.portfolios (
 	id         uuid PRIMARY KEY,

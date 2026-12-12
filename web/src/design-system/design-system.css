@@ -663,9 +663,15 @@ kbd { font: 600 0.625rem/1 var(--sans); padding: 2px 5px; border-radius: 5px; ba
 .rowcards li.open .rc-chev { rotate: 180deg; }
 .rowcards li.pick { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; }
 .rowcards li.pick > .rc-body { grid-column: 1 / -1; }
-.rowcards li.on, .dt tbody tr.on td { background: color-mix(in srgb, var(--pc) 45%, transparent); }
+/* A picked row's tint is inset, so it touches neither the header nor the row next to it. */
+.rowcards li.on, .dt tbody tr.on td { position: relative; z-index: 0; }
+.rowcards li.on::before, .dt tbody tr.on td::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; background: color-mix(in srgb, var(--pc) 45%, transparent); }
+.rowcards li.on::before { border-radius: 12px; }
+.dt tbody tr.on td:first-child::before { border-radius: 12px 0 0 12px; }
+.dt tbody tr.on td:last-child::before { border-radius: 0 12px 12px 0; }
+.band + :is(.tw, .rowcards) { margin-top: 16px; }
 .dt th.ck, .dt td.ck { width: 40px; padding-right: 0; }
-.selbar { display: flex; align-items: center; gap: 8px; min-height: 56px; margin-bottom: 8px; padding: 4px 8px 4px 4px; border-radius: 16px; background: var(--pc); color: var(--on-pc); }
+.selbar { display: flex; align-items: center; gap: 8px; min-height: 56px; margin-bottom: 16px; padding: 4px 8px 4px 4px; border-radius: 16px; background: var(--pc); color: var(--on-pc); }
 .selbar b { font-weight: 650; }
 .selbar-a { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .selbar md-text-button { --md-text-button-label-text-color: var(--on-pc); --md-text-button-icon-color: var(--on-pc); --md-text-button-hover-label-text-color: var(--on-pc); --md-text-button-hover-icon-color: var(--on-pc); --md-text-button-focus-label-text-color: var(--on-pc); --md-text-button-focus-icon-color: var(--on-pc); --md-text-button-pressed-label-text-color: var(--on-pc); --md-text-button-pressed-icon-color: var(--on-pc); }
@@ -673,7 +679,7 @@ kbd { font: 600 0.625rem/1 var(--sans); padding: 2px 5px; border-radius: 5px; ba
 @media (max-width: 37.5em) {
   /* The bar moves below its rows so it can stick to the bottom of the screen while they scroll; 96px clears the bottom navigation. */
   .card:has(> .selbar) { display: flex; flex-direction: column; }
-  .selbar { order: 1; position: sticky; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 2; margin: 8px 0 0; flex-wrap: wrap; box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
+  .selbar { order: 1; position: sticky; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 2; margin: 16px 0 0; flex-wrap: wrap; box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
   .selbar-a { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; padding: 0 4px 4px 8px; }
 }
 .rc-body { padding: 6px 0 12px; }

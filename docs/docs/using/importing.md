@@ -56,6 +56,12 @@ A demat statement lists what you hold, not what you paid or when. A holding I ad
 
 Import your tradebook or order history later and its trades replace those opening positions, scrip by scrip.
 
+## Fixing A Wrong Import
+
+Every import is listed under **Recent imports** on Data. Open one and the section shows only the rows that file added, with **Undo import** to take them all out together. Blanks the file filled in rows you already had stay filled, and rows it replaced do not come back.
+
+To fix part of an import, or any set of rows, tick them. **Change** sets a field on all of them at once: fill in only what should change, and the rest of each row is left alone. **Remove** takes them out.
+
 ## By Hand And Elsewhere
 
 **Add by hand** on a section takes one row at a time in the section's own fields, and holdings are counted again the moment it is saved. A gold row with no metal marked is counted as 24 karat gold.

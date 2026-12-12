@@ -20,7 +20,8 @@ import { useSnack } from "../design-system/Snack";
 import FundMatch from "./FundMatch";
 import TidyStep, { type Tidied } from "./TidyStep";
 
-export type ImportTarget = { kind: "section"; section: Section } | { kind: "expenses"; expenses: Expenses; onSaved: (e: Expenses) => void } | { kind: "cards"; onSaved: (e: Expenses) => void };
+export type ImportTarget =
+  { kind: "section"; section: Section; undo?: (imp: Import) => void } | { kind: "expenses"; expenses: Expenses; onSaved: (e: Expenses) => void } | { kind: "cards"; onSaved: (e: Expenses) => void };
 
 interface Props {
   target: ImportTarget;
@@ -744,6 +745,8 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
         }
         say(
           `Added ${imp.added} row${imp.added === 1 ? "" : "s"}${imp.skipped ? `, ${imp.skipped} already there` : ""}${imp.filled ? `, ${imp.filled} of them filled in` : ""}${imp.replaced ? `, replaced ${imp.replaced} opening position${imp.replaced === 1 ? "" : "s"}` : ""}${also}`,
+          false,
+          target.kind === "section" && target.undo && imp.added > 0 ? { label: "Undo", run: () => target.undo?.(imp) } : undefined,
         );
       } else if (target.kind === "cards") {
         const res = await post<{ added: number; skipped: number }>(`/portfolios/${p.id}/cards/import`, { rows: good });

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { TextField } from "../design-system/Fields";
 import Fold from "../design-system/Fold";
+import PrivacyDialog from "../components/Privacy";
 import { Adder } from "../design-system/Adder";
 import { FormActions } from "../design-system/FormActions";
 import { Item } from "../design-system/Item";
@@ -19,6 +20,8 @@ import InstanceCards from "./settings/InstanceCards";
 import { useConfirm } from "../design-system/Confirm";
 import InviteForm, { type InviteBody } from "../components/Invite";
 import Facts from "../design-system/Facts";
+
+const CHANGES = "https://github.com/Dimwit/Ebenezer/blob/main/CHANGELOG.md";
 
 const SET_IN: Record<string, string> = { prices: "/admin#data", crypto: "/admin#data", health: "/admin#data", news: "settings#news", report: "settings#report" };
 
@@ -305,6 +308,7 @@ function AccountCard() {
 export default function AdminScreen() {
   const { user } = useSession();
   const owner = !!user?.isOwner;
+  const [keeping, setKeeping] = useState(false);
   return (
     <>
       <PageHead title={user?.name} status={owner ? "Your account, and everything shared by every portfolio on this Ebenezer." : "Your account on this Ebenezer."} />
@@ -313,6 +317,17 @@ export default function AdminScreen() {
         <Fold to="/admin/export" icon="download" title="Export your data" summary="Every portfolio you can see, as CSV files you can bring back in" />
         {owner && <OwnerCards />}
       </div>
+      <div className="card about">
+        <img src="/favicon.svg" alt="" width="20" height="20" />
+        <b>Ebenezer {__VERSION__}</b>
+        <span className="acts">
+          <md-text-button onClick={() => setKeeping(true)}>How your data is kept</md-text-button>
+          <md-text-button href={CHANGES} target="_blank">
+            What's new
+          </md-text-button>
+        </span>
+      </div>
+      {keeping && <PrivacyDialog onClose={() => setKeeping(false)} />}
     </>
   );
 }

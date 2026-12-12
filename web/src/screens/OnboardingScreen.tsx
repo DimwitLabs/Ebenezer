@@ -6,11 +6,13 @@ import { Badge } from "../design-system/Badge";
 import { Item } from "../design-system/Item";
 import { Tile } from "../design-system/Tile";
 import StatementDialog from "../components/StatementDialog";
-import { get, patch, post, type InstanceView, type Portfolio, type Section, type Voice } from "../lib/api";
+import { get, patch, post, type AILevel, type InstanceView, type Portfolio, type Section, type Voice } from "../lib/api";
 import { useLoad } from "../lib/hooks";
 import { useAIForm, useMailForm, type Inst } from "../components/InstanceSetup";
 import Progress from "../design-system/Progress";
 import Spinner from "../design-system/Spinner";
+import { LevelFeatures, LevelPicker, VoiceUse } from "../components/AIPicker";
+import { Kept } from "../components/Privacy";
 import VoicePicker from "../components/VoicePicker";
 import { portfolioPath, useSession } from "../lib/session";
 
@@ -112,7 +114,7 @@ export default function OnboardingScreen() {
   // The owner's first portfolio is also the instance's first run, so it starts with the AI model and the mail server.
   const owning = first && !!user?.isOwner;
   const pre = owning ? 3 : 0;
-  const steps = pre + 4;
+  const steps = pre + 5;
   const inst = useLoad<InstanceView>(owning ? "/settings" : null);
   const navigate = useNavigate();
   const [at, setAt] = useState(0);
@@ -121,6 +123,7 @@ export default function OnboardingScreen() {
   const [name, setName] = useState(first ? `${user?.name.split(" ")[0] ?? "My"}'s money` : "");
   const [picked, setPicked] = useState<string[]>(SUGGESTED);
   const [voice, setVoice] = useState<Pick<Voice, "personality" | "custom" | "tone">>({ personality: "accountant", custom: "", tone: "dry" });
+  const [level, setLevel] = useState<AILevel>("all");
   const [sections, setSections] = useState<Section[]>([]);
   const [pid, setPid] = useState<string | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
@@ -136,13 +139,13 @@ export default function OnboardingScreen() {
     setError(null);
     try {
       const made = await post<Portfolio>("/portfolios", { name, kinds: picked });
-      const p = await patch<Portfolio>(`/portfolios/${made.id}`, { settings: { ...made.settings, voice: { ...made.settings.voice, ...voice, custom: voice.custom.trim() } } });
+      const p = await patch<Portfolio>(`/portfolios/${made.id}`, { settings: { ...made.settings, ai: level, voice: { ...made.settings.voice, ...voice, custom: voice.custom.trim() } } });
       setSections(await get<Section[]>(`/portfolios/${p.id}/sections`));
       setPid(p.id);
       setSlug(p.slug);
       choose(p.id);
       await refresh();
-      setStep(3);
+      setStep(4);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -162,7 +165,8 @@ export default function OnboardingScreen() {
       if (name.trim()) setStep(1);
       else setError("Give the portfolio a name.");
     } else if (step === 1 && picked.length) setStep(2);
-    else if (step === 2) create();
+    else if (step === 2) setStep(3);
+    else if (step === 3) create();
   };
 
   // A new step is a new page to a screen reader, so focus moves to its heading. The name field keeps its own autofocus.
@@ -237,13 +241,27 @@ export default function OnboardingScreen() {
             {step === 2 && (
               <>
                 <h1 ref={heading} tabIndex={-1}>
-                  How should I talk to you?
+                  Before You Give Me Your Numbers
                 </h1>
-                <p className="lead">This is how I'll sound in my notes, the daily report and my answers about {name.trim() || "this portfolio"}. You can change it any time in Settings.</p>
-                <VoicePicker value={voice} onChange={setVoice} />
+                <p className="lead">Four things I do on purpose, so you know where your money's details go.</p>
+                <Kept />
               </>
             )}
             {step === 3 && (
+              <>
+                <h1 ref={heading} tabIndex={-1}>
+                  How Should I Talk To You?
+                </h1>
+                <p className="lead">First, how much the AI is involved in {name.trim() || "this portfolio"}. Then how I sound. You can change both any time in Settings.</p>
+                <LevelPicker value={level} onChange={setLevel} />
+                <LevelFeatures level={level} />
+                <VoiceUse level={level} />
+                <div className={level === "none" ? "voiceoff" : undefined} inert={level === "none"}>
+                  <VoicePicker value={voice} onChange={setVoice} about={level === "all" ? "notes" : "answers"} />
+                </div>
+              </>
+            )}
+            {step === 4 && (
               <>
                 <h1 ref={heading} tabIndex={-1}>
                   Bring it in
@@ -270,7 +288,7 @@ export default function OnboardingScreen() {
             )}
           </div>
           <div className="onb-f">
-            {(step === 1 || step === 2 || (step === 0 && owning)) && (
+            {(step === 1 || step === 2 || step === 3 || (step === 0 && owning)) && (
               <md-text-button type="button" onClick={() => setAt(at - 1)}>
                 Back
               </md-text-button>
@@ -281,12 +299,13 @@ export default function OnboardingScreen() {
                 Next
               </md-filled-button>
             )}
-            {step === 2 && (
-              <md-filled-button type="submit" disabled={busy || (voice.personality === "custom" && !voice.custom.trim())}>
+            {step === 2 && <md-filled-button type="submit">Got it, continue</md-filled-button>}
+            {step === 3 && (
+              <md-filled-button type="submit" disabled={busy || (level !== "none" && voice.personality === "custom" && !voice.custom.trim())}>
                 Create portfolio
               </md-filled-button>
             )}
-            {step === 3 && (
+            {step === 4 && (
               <md-filled-button type="button" onClick={() => navigate(slug ? portfolioPath(slug) : "/")}>
                 Done for now
               </md-filled-button>

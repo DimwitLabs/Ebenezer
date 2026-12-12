@@ -7,6 +7,7 @@ import { get, patch, type Portfolio } from "../lib/api";
 import { short } from "../lib/format";
 import { portfolioPath, useSession, useTo } from "../lib/session";
 import BugDialog from "./BugDialog";
+import PrivacyDialog from "./Privacy";
 import { Badge } from "../design-system/Badge";
 import GroupDialog from "./GroupDialog";
 import { applySeed, applyTheme, reportPalette, savedTheme, type Theme } from "../lib/theme";
@@ -38,6 +39,7 @@ export default function AppShell() {
   const [theme, setTheme] = useState<Theme>(savedTheme);
   const [reporting, setReporting] = useState(false);
   const [grouping, setGrouping] = useState(false);
+  const [keeping, setKeeping] = useState(false);
   const [worth, setWorth] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -94,7 +96,10 @@ export default function AppShell() {
       <aside className="rail">
         <div className="brand">
           <img className="logo" src="/favicon.svg" alt="" />
-          <span className="word">Ebenezer</span>
+          <span className="word">
+            Ebenezer
+            <small>Version {__VERSION__}</small>
+          </span>
         </div>
         <nav className="nav" aria-label="Screens">
           {NAV.map((n) => (
@@ -118,6 +123,17 @@ export default function AppShell() {
           ))}
         </nav>
         <div className="spacer" />
+        <button type="button" id="nav-guard" className="guard" onClick={() => setKeeping(true)} title="How your data is kept">
+          <md-ripple htmlFor="nav-guard" />
+          <md-focus-ring htmlFor="nav-guard" />
+          <span className="ms" aria-hidden="true">
+            shield_lock
+          </span>
+          <span className="lbl">
+            <b>Private By Design</b>
+            <span>How your data is kept</span>
+          </span>
+        </button>
         <NavLink to="/admin" id="nav-admin" viewTransition className={({ isActive }) => `who${isActive ? " active" : ""}`} title="Your account and this Ebenezer">
           <span className="ind">
             <md-ripple htmlFor="nav-admin" />
@@ -191,6 +207,7 @@ export default function AppShell() {
         </main>
         {reporting && <BugDialog onClose={() => setReporting(false)} />}
         {grouping && <GroupDialog onClose={() => setGrouping(false)} />}
+        {keeping && <PrivacyDialog onClose={() => setKeeping(false)} />}
       </div>
     </div>
   );

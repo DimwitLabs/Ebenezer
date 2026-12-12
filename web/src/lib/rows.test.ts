@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { check, preview } from "./rows";
+import { check, howFilled, preview } from "./rows";
+
+describe("howFilled", () => {
+  const now = Date.parse("2026-12-11T12:00:00Z");
+
+  it("says how a section's rows got there", () => {
+    expect(howFilled({ rows: 1, holdings: 0, lastImport: null }, now)).toBe("1 row · added by hand");
+    expect(howFilled({ rows: 212, holdings: 18, lastImport: "2026-12-08T09:00:00Z" }, now)).toBe("212 rows · 18 holdings · imported 3 days ago");
+    expect(howFilled({ rows: 4, holdings: 1, lastImport: "2026-12-11T09:00:00Z" }, now)).toBe("4 rows · 1 holding · imported today");
+    expect(howFilled({ rows: 0, holdings: 0, lastImport: "2026-12-08T09:00:00Z" }, now)).toBe("No rows yet");
+  });
+});
 
 describe("preview", () => {
   it("reads only whole sell words as sells", () => {
@@ -20,6 +31,9 @@ describe("preview", () => {
   it("flags a date that has the shape of one but does not exist", () => {
     const date = [{ key: "date", label: "Date", type: "date" as const, required: true }];
     expect(check([{ date: "2024-13-40" }], date)[0].problems).toEqual(["Date is not a date"]);
+    const cost = [{ key: "cost", label: "Cost", type: "money" as const }];
+    expect(check([{ cost: "1.8L" }, { cost: "Rs 2 crore" }, { cost: "(1,250.50)" }, { cost: "-42" }], cost).every((c) => c.problems.length === 0)).toBe(true);
+    expect(check([{ cost: "about two lakh" }, { cost: "2024-01-05" }, { cost: "12-34" }], cost).map((c) => c.problems)).toEqual(Array(3).fill(["Cost is not a number"]));
     expect(check([{ date: "2024-02-30" }], date)[0].problems).toEqual(["Date is not a date"]);
     expect(check([{ date: "2024-02-29" }, { date: "18/06/2024" }, { date: "2024-06-18 00:00:00" }, { date: "12 Apr 2023" }], date).every((c) => c.problems.length === 0)).toBe(true);
   });

@@ -1,4 +1,5 @@
 import type { Field, RowData } from "./api";
+import { amount, plural } from "./format";
 
 // Fields read as words, not numbers, so they sit left in a table.
 export const TEXT = new Set(["text", "choice", "date"]);
@@ -9,7 +10,8 @@ export interface Checked {
   bad: Set<string>;
 }
 
-const looksNumeric = (v: string) => Number.isFinite(Number(v.replace(/[,₹%\s()]|Rs\.?|INR/g, ""))) && /\d/.test(v);
+// Only what the server sets aside: a percent sign, brackets round the whole figure and one leading sign.
+const looksNumeric = (v: string) => amount(v.replace(/%/g, "").trim().replace(/^\((.*)\)$/, "$1").replace(/^[+-]/, "")) !== null;
 // A date must exist, not only look like one: 2024-13-40 has the shape and no day.
 function realDate(y: number, m: number, d: number): boolean {
   const t = new Date(Date.UTC(y, m - 1, d));
@@ -42,6 +44,14 @@ export function check(rows: Record<string, string>[], fields: Field[]): Checked[
     }
     return { row, problems, bad };
   });
+}
+
+/** A section's rows in a line, saying how they got there: imported, and when, or added by hand. */
+export function howFilled(s: { rows: number; holdings: number; lastImport: string | null }, now = Date.now()): string {
+  if (s.rows === 0) return "No rows yet";
+  const days = s.lastImport ? Math.floor((now - new Date(s.lastImport).getTime()) / 86_400_000) : 0;
+  const when = days < 1 ? "today" : days === 1 ? "yesterday" : days < 60 ? `${days} days ago` : `${Math.round(days / 30.44)} months ago`;
+  return [plural(s.rows, "row"), s.holdings > 0 ? plural(s.holdings, "holding") : "", s.lastImport ? `imported ${when}` : "added by hand"].filter(Boolean).join(" · ");
 }
 
 export function onlyFields(row: Record<string, string>, fields: Field[]): RowData {

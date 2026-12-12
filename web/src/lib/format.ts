@@ -47,6 +47,15 @@ export function toNumber(v: string): number | null {
   return v.trim() && Number.isFinite(n) ? n : null;
 }
 
+const UNITS: Record<string, number> = { k: 1e3, l: 1e5, c: 1e7 };
+
+/** A figure as a person types it: 1,80,000, ₹2,500.50, 1.8L or 2 crore. Null when it is not a number, as the server would also say. */
+export function amount(v: string): number | null {
+  const m = /^([\d.]+)(k|l|lac|lacs|lakh|lakhs|cr|crore|crores)?$/i.exec(v.replace(/[,₹\s]|Rs\.?|INR/g, ""));
+  const n = m ? Number(m[1]) * (m[2] ? UNITS[m[2][0].toLowerCase()] : 1) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
 export function qty(n: number): string {
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 }).format(n);
 }

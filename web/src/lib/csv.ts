@@ -1,4 +1,4 @@
-import { toNumber } from "./format";
+import { amount } from "./format";
 import type { Field } from "./api";
 
 export interface Table {
@@ -8,9 +8,23 @@ export interface Table {
 
 function delimiter(text: string): string {
   const line = text.split(/\r?\n/).find((l) => l.trim() !== "") ?? "";
-  const counts = [",", "\t", ";", "|"].map((d) => [d, line.split(d).length] as const);
+  // A copied sheet is split by tabs, and its cells are free to hold commas: "Amount, INR" or 1,80,000.
+  if (line.includes("\t")) return "\t";
+  const counts = [",", ";", "|"].map((d) => [d, line.split(d).length] as const);
   counts.sort((a, b) => b[1] - a[1]);
   return counts[0][1] > 1 ? counts[0][0] : ",";
+}
+
+// A quote opens a quoted cell only if the cell also closes: a later quote followed by the end of the cell. A stray one, like the
+// inch mark in a pasted `"6 pipe`, is a letter; read as an opening, it would swallow every row after it into one cell.
+function closes(text: string, open: number, d: string): boolean {
+  for (let j = text.indexOf('"', open + 1); j >= 0; j = text.indexOf('"', j + 2)) {
+    if (text[j + 1] === '"') continue;
+    let k = j + 1;
+    while (text[k] === " ") k++;
+    return k >= text.length || text[k] === d || text[k] === "\n" || text[k] === "\r";
+  }
+  return false;
 }
 
 export function parseCSV(text: string): Table {
@@ -32,7 +46,7 @@ export function parseCSV(text: string): Table {
       }
       continue;
     }
-    if (c === '"' && cell.trim() === "") {
+    if (c === '"' && cell.trim() === "" && closes(text, i, d)) {
       quoted = true;
       cell = "";
     } else if (c === d) {
@@ -54,6 +68,13 @@ export function parseCSV(text: string): Table {
   const width = Math.max(...out.map((r) => r.length));
   const headers = out[0].map((h, i) => h.replace(/^﻿/, "") || `Column ${i + 1}`);
   while (headers.length < width) headers.push(`Column ${headers.length + 1}`);
+  // Rows are keyed by header further on, so a name used twice would leave only its last column readable.
+  const seen = new Map<string, number>();
+  headers.forEach((h, i) => {
+    const n = (seen.get(h) ?? 0) + 1;
+    seen.set(h, n);
+    if (n > 1) headers[i] = `${h} (${n})`;
+  });
   return { headers, rows: out.slice(1).map((r) => headers.map((_, i) => r[i] ?? "")) };
 }
 
@@ -103,7 +124,9 @@ const DATEISH = /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}|[a-z]{3}/i;
 function fits(field: Field, values: string[]): boolean {
   const seen = values.filter((v) => v.trim()).slice(0, 10);
   if (seen.length === 0) return true;
-  const ok = field.type === "date" ? (v: string) => DATEISH.test(v.trim()) : ["money", "number", "percent"].includes(field.type) ? (v: string) => toNumber(v) !== null : () => true;
+  // A figure counts however it is written: 1,450.50, ₹2,000, (45) or 7.1%.
+  const ok =
+    field.type === "date" ? (v: string) => DATEISH.test(v.trim()) : ["money", "number", "percent"].includes(field.type) ? (v: string) => amount(v.replace(/[%()+-]/g, "")) !== null : () => true;
   return seen.filter(ok).length * 2 > seen.length;
 }
 

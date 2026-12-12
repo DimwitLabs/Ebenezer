@@ -81,6 +81,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/users/{id}/invite", s.wrap(s.reinvite))
 
 	mux.HandleFunc("GET /api/kinds", s.wrap(s.kinds))
+	mux.HandleFunc("GET /api/metals", s.wrap(s.metalRates))
 	mux.HandleFunc("GET /api/securities", s.wrap(s.securities))
 	mux.HandleFunc("POST /api/funds/match", s.wrap(s.matchFunds))
 	mux.HandleFunc("GET /api/funds/houses", s.wrap(s.fundHouses))
@@ -159,6 +160,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/sections/{sid}", s.wrap(s.deleteSection))
 	mux.HandleFunc("GET /api/sections/{sid}/rows", s.wrap(s.rows))
 	mux.HandleFunc("POST /api/sections/{sid}/rows", s.wrap(s.addRow))
+	mux.HandleFunc("POST /api/sections/{sid}/rows/chat", s.wrap(s.rowChat))
 	mux.HandleFunc("PUT /api/sections/{sid}/rows/{rid}", s.wrap(s.updateRow))
 	mux.HandleFunc("DELETE /api/sections/{sid}/rows/{rid}", s.wrap(s.deleteRow))
 	mux.HandleFunc("GET /api/sections/{sid}/holdings", s.wrap(s.holdings))

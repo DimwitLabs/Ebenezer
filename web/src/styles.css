@@ -789,7 +789,8 @@ a.fold-t { text-decoration: none; color: inherit; }
 .source > .help { margin: 0; text-align: center; }
 .source-b { position: relative; width: 100%; min-height: 224px; display: grid; align-content: center; }
 .source-b > .seg.mini { position: absolute; top: 10px; right: 10px; z-index: 1; }
-.seg.mini button { padding: 4px 12px; font-size: 0.75rem; }
+.seg.mini { --seg-h: 28px; }
+.seg.mini button { padding: 0 12px; font-size: 0.75rem; }
 .source-b .fld.paste md-filled-text-field { --md-filled-field-top-space: 48px; min-height: 224px; }
 .source-b .dropzone { min-height: 224px; justify-content: center; }
 .found { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }

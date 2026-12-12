@@ -545,19 +545,27 @@ button.item { position: relative; width: calc(100% + 16px); margin-inline: -8px;
 .well > :last-child { margin-bottom: 0; }
 @media (max-width: 37.5em) { .well { padding: 16px 12px; } .well .tw { margin-inline: -12px; padding-inline: 12px; } }
 /* Each option is as wide as its own label, so a sort arrow or count on the picked one takes no room from the rest. */
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 2px; padding: 3px; border-radius: 20px; background: var(--surface); }
-.seg button { position: relative; display: inline-flex; align-items: center; gap: 2px; font: inherit; font-size: 0.8125rem; font-weight: 500; color: var(--text2); padding: 6px 14px; border-radius: 16px; --md-focus-ring-shape: 16px; }
-.seg button[aria-checked="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
-.seg .ms { font-size: 0.9375rem; }
-.seg svg { width: 18px; height: 18px; flex: none; margin-right: 4px; }
-.seg.tones { width: 100%; grid-auto-columns: 1fr; }
-.seg.tones button { justify-content: center; gap: 6px; padding-block: 8px; }
+/* A connected button group, as Material 3 Expressive draws it: round ends, tight inner corners, and the picked one goes fully round. */
+/* The end radius is half the button height, not 999px: a radius too big for the box makes the browser shrink every corner, the small ones to nothing. */
+.seg { --seg-h: 36px; --seg-end: calc(var(--seg-h) / 2); --seg-in: 8px; display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 2px; width: fit-content; max-width: 100%; }
+.seg button { position: relative; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--text2); padding: 0 16px; min-height: var(--seg-h); background: var(--surface); border-radius: var(--seg-in); --md-focus-ring-shape: var(--seg-in); transition: background 0.15s ease, color 0.15s ease, border-radius 0.2s cubic-bezier(0.2, 0, 0, 1); }
+.seg button:first-child { border-start-start-radius: var(--seg-end); border-end-start-radius: var(--seg-end); }
+.seg button:last-child { border-start-end-radius: var(--seg-end); border-end-end-radius: var(--seg-end); }
+.seg button:active { --seg-in: 4px; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-checked="true"] { background: var(--pc); color: var(--on-pc); border-radius: var(--seg-end); --md-focus-ring-shape: var(--seg-end); }
+.seg .ms { font-size: 1.125rem; }
+.seg svg { width: 18px; height: 18px; flex: none; }
+.seg.tones { --seg-h: 40px; width: 100%; grid-auto-columns: 1fr; }
+.seg.tones button { justify-content: center; gap: 6px; }
 .seg.tones .ms { font-size: 1.125rem; }
 @media (max-width: 37.5em) {
-  .seg.tones button { flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 0.75rem; }
+  .seg.tones { --seg-h: 52px; --seg-end: 20px; }
+  .seg.tones button { flex-direction: column; gap: 2px; padding: 8px 2px; font-size: 0.75rem; line-height: 1.15; text-align: center; min-width: 0; }
+  .seg.tones .ms { font-size: 1.25rem; }
 }
-.seg-n { font-style: normal; font-size: 0.6875rem; font-weight: 650; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--card); }
-.seg button[aria-checked="true"] .seg-n { background: var(--pc); color: var(--on-pc); }
+.seg-n { font-style: normal; font-size: 0.6875rem; font-weight: 650; padding: 1px 6px; border-radius: 6px; background: var(--card); }
+.seg button[aria-checked="true"] .seg-n { background: var(--card); color: var(--text); }
 
 .hlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
 .hrow { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 12px; text-align: left; font: inherit; color: inherit; --md-ripple-hover-opacity: 0.05; --md-focus-ring-shape: 12px; }

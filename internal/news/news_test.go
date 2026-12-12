@@ -132,17 +132,17 @@ func TestPortfoliosReadingOneScripAtOnceFetchItOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := f.Google(context.Background(), sc, 3, 6, time.Now()); err != nil {
+			if _, err := f.Bing(context.Background(), sc, 3, 6, time.Now()); err != nil {
 				t.Error(err)
 			}
 		}()
 	}
 	wg.Wait()
-	if _, err := f.Google(context.Background(), sc, 3, 2, time.Now()); err != nil {
+	if _, err := f.Bing(context.Background(), sc, 3, 2, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if got := tr.hits.Load(); got != 1 {
-		t.Fatalf("fetched %d times, want once", got)
+	if got := tr.hits.Load(); got != 2 {
+		t.Fatalf("fetched %d times, want each of the two searches once", got)
 	}
 }
 
@@ -171,5 +171,72 @@ func TestFilingsReadBSEFeedForOneScrip(t *testing.T) {
 	}
 	if got[0].Link != "https://www.bseindia.com/xml-data/corpfiling/AttachLive/a.pdf" || !strings.HasPrefix(got[0].Title, "Outcome of Board Meeting") || got[0].Published.Format("2006-01-02 15:04") != "2026-12-09 21:50" {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+type siteTransport map[string]string
+
+func (s siteTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	body, ok := s[r.URL.Host+r.URL.Path]
+	if !ok {
+		return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody, Header: http.Header{}, Request: r}, nil
+	}
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}, Request: r}, nil
+}
+
+func TestBingKeepsOnlyStoriesTheirOwnPageDatesInsideTheWindow(t *testing.T) {
+	item := func(title, path string) string {
+		return `<item><title>` + title + `</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fpaper.example%2f` + path + `&amp;c=1</link><description>What happened.</description><pubDate>Wed, 09 Dec 2026 16:05:35 GMT</pubDate><News:Source>Paper</News:Source></item>`
+	}
+	pages := siteTransport{
+		"www.bing.com/news/search": `<rss xmlns:News="https://www.bing.com/news"><channel>` + item("Fresh story", "fresh") + item("IPO to open on October 21", "october") +
+			item("Share price live", "quote") + item("Gone", "gone") + `</channel></rss>`,
+		"paper.example/fresh":   `<html><head><meta property="article:published_time" content="2026-12-09T10:00:00+05:30"></head></html>`,
+		"paper.example/october": `<script type="application/ld+json">{"datePublished": "2026-10-14T09:30:00+05:30"}</script>`,
+		"paper.example/quote":   `<html><body>₹1,234.50</body></html>`,
+	}
+	f := &Fetcher{HTTP: &http.Client{Transport: pages}}
+	now := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
+	got, err := f.Bing(context.Background(), Scrip{Code: "JIO", Name: "Jio Platforms Ltd"}, 7, 5, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Title != "Fresh story" || got[0].Link != "https://paper.example/fresh" || got[0].Source != "Paper" ||
+		got[0].Published.UTC().Format("2006-01-02 15:04") != "2026-12-09 04:30" {
+		t.Fatalf("want only the story its page dates this week, dated by the page: %+v", got)
+	}
+}
+
+func TestPageDateReadsTheFormsPublishersUse(t *testing.T) {
+	for page, want := range map[string]string{
+		`<meta property="article:published_time" content="2026-12-11T15:00:00Z">`:     "2026-12-11 15:00",
+		`<meta content="2026-12-11T15:00:00+0530" property="article:published_time">`: "2026-12-11 09:30",
+		`<meta itemprop="datePublished" content="Fri, 11 Dec 2026 15:00:00">`:         "2026-12-11 09:30",
+		`{"@type":"NewsArticle","datePublished":"2026-12-11T15:00:00.000"}`:           "2026-12-11 09:30",
+		`<time class="x" datetime="2026-12-11 15:00:00">11 Dec</time>`:                "2026-12-11 09:30",
+		`<meta property="article:published_time" content="yesterday">`:                "0001-01-01 00:00",
+		`<p>no date here</p>`: "0001-01-01 00:00",
+	} {
+		if got := PageDate([]byte(page)).UTC().Format("2006-01-02 15:04"); got != want {
+			t.Errorf("PageDate(%s) = %s, want %s", page, got, want)
+		}
+	}
+}
+
+func TestStoryPagesAreOnlyReadFromPublicHTTPSAddresses(t *testing.T) {
+	for link, want := range map[string]string{
+		"http://www.bing.com/news/apiclick.aspx?url=https%3a%2f%2fpaper.example%2fa%3fb%3d1&c=2": "https://paper.example/a?b=1",
+		"http://www.bing.com/news/apiclick.aspx?url=http%3a%2f%2fpaper.example%2fa":              "",
+		"http://www.bing.com/news/apiclick.aspx?c=2":                                             "",
+		"https://paper.example/a": "https://paper.example/a",
+	} {
+		if got := articleLink(link); got != want {
+			t.Errorf("articleLink(%q) = %q, want %q", link, got, want)
+		}
+	}
+	for address, public := range map[string]bool{"127.0.0.1:443": false, "10.0.0.5:443": false, "192.168.1.1:80": false, "169.254.169.254:80": false, "[::1]:443": false, "[::ffff:10.0.0.5]:443": false, "93.184.216.34:443": true} {
+		if err := publicOnly("tcp", address, nil); (err == nil) != public {
+			t.Errorf("publicOnly(%s) = %v", address, err)
+		}
 	}
 }

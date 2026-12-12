@@ -29,7 +29,7 @@ The **Health check** runs every day at 09:00 unless the owner changes **Check so
 | AMFI NAVs | More than 5,000 NAVs come back |
 | CoinGecko | Bitcoin has a price in rupees |
 | Bullion rates | Gold has a price per gram |
-| Google News | A search for ITC finds at least one story |
+| Bing News | A search for ITC finds at least one story |
 | BSE announcements | ITC has at least one filing in the last 30 days |
 | OpenRouter key | OpenRouter still accepts your key. Only checked once a key is saved. |
 

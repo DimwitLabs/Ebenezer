@@ -935,7 +935,7 @@ func (a *App) news(ctx context.Context, portfolioID string) (string, error) {
 	}
 	if len(rep.Failed) > 0 {
 		fact(ctx, "Sources failed", Count(len(rep.Failed)))
-		if rep.GoogleFailed == len(scrips) && err == nil {
+		if rep.NewsFailed == len(scrips) && err == nil {
 			err = errors.New(rep.Failed[0])
 		}
 	}

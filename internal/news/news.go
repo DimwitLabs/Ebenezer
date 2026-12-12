@@ -10,11 +10,14 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 	"unicode"
 
@@ -75,11 +78,14 @@ type Item struct {
 }
 
 type Fetcher struct {
-	HTTP  *http.Client
+	HTTP *http.Client
+	// Pages reads the stories themselves; nil reads them with HTTP.
+	Pages *http.Client
 	Pause time.Duration
 
 	mu    sync.Mutex
 	feeds map[string]*feed
+	dates map[string]dated
 }
 
 // feedFresh is how long a read feed is reused, so portfolios holding the same scrip on the same schedule read it once between them.
@@ -132,7 +138,8 @@ func (f *Fetcher) shared(ctx context.Context, u string) ([]byte, error) {
 }
 
 func NewFetcher() *Fetcher {
-	return &Fetcher{HTTP: &http.Client{Timeout: 30 * time.Second}, Pause: 300 * time.Millisecond}
+	pages := &http.Transport{DialContext: (&net.Dialer{Timeout: 10 * time.Second, Control: publicOnly}).DialContext}
+	return &Fetcher{HTTP: &http.Client{Timeout: 30 * time.Second}, Pages: &http.Client{Timeout: 15 * time.Second, Transport: pages}, Pause: 300 * time.Millisecond}
 }
 
 func (f *Fetcher) get(ctx context.Context, u string) ([]byte, error) {
@@ -216,7 +223,7 @@ type rss struct {
 		Link        string `xml:"link"`
 		PubDate     string `xml:"pubDate"`
 		Description string `xml:"description"`
-		Source      string `xml:"source"`
+		Source      string `xml:"Source"`
 	} `xml:"channel>item"`
 }
 
@@ -239,39 +246,174 @@ func latin(s string) bool {
 	return letters == 0 || float64(ascii)/float64(letters) > 0.8
 }
 
-func (f *Fetcher) Google(ctx context.Context, sc Scrip, windowDays, perScrip int, now time.Time) ([]Item, error) {
-	q := url.QueryEscape(fmt.Sprintf(`"%s" share when:%dd`, Query(sc.Name), windowDays))
-	body, err := f.shared(ctx, "https://news.google.com/rss/search?q="+q+"&hl=en-IN&gl=IN&ceid=IN:en")
+const bingFeed = "https://www.bing.com/news/search?format=rss&cc=IN&setlang=en-IN"
+
+// Bing keeps only stories whose own page states a date inside the window: a feed's date can be the day a page was crawled, not the day it was written.
+func (f *Fetcher) Bing(ctx context.Context, sc Scrip, windowDays, perScrip int, now time.Time) ([]Item, error) {
+	// Bing's own windows are a day, a week and a month.
+	interval := 9
+	if windowDays <= 1 {
+		interval = 7
+	} else if windowDays <= 7 {
+		interval = 8
+	}
+	name := Query(sc.Name)
+	cutoff := now.AddDate(0, 0, -windowDays)
+	out := []Item{}
+	seen := map[string]bool{}
+	var failed error
+	// The exact name first; a company the press calls by a shorter name is topped up from the loose search.
+	for _, q := range []string{`"` + name + `" share`, name + " share"} {
+		body, err := f.shared(ctx, fmt.Sprintf(`%s&qft=interval%%3d%%22%d%%22&q=%s`, bingFeed, interval, url.QueryEscape(q)))
+		if err != nil {
+			failed = err
+			continue
+		}
+		var feed rss
+		if err := xml.Unmarshal(body, &feed); err != nil {
+			failed = err
+			continue
+		}
+		for _, it := range feed.Items {
+			link := articleLink(it.Link)
+			title := clean(it.Title)
+			if link == "" || seen[link] || !latin(title) {
+				continue
+			}
+			seen[link] = true
+			if pub, _ := time.Parse(time.RFC1123, it.PubDate); !pub.IsZero() && pub.Before(cutoff) {
+				continue
+			}
+			written := f.written(ctx, link)
+			if written.IsZero() || written.Before(cutoff) {
+				continue
+			}
+			snippet := clean(it.Description)
+			if strings.HasPrefix(snippet, title) {
+				snippet = ""
+			}
+			out = append(out, Item{Scrips: []string{sc.Code}, Title: title, Source: clean(it.Source), Link: link, Snippet: Cut(snippet, 220), Published: written})
+			if len(out) == perScrip {
+				return out, nil
+			}
+		}
+	}
+	if len(out) == 0 {
+		return out, failed
+	}
+	return out, nil
+}
+
+// articleLink is the story's own address, which Bing's feed carries inside its click-through link.
+func articleLink(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return ""
+	}
+	if strings.HasSuffix(strings.ToLower(u.Hostname()), "bing.com") {
+		if u, err = url.Parse(u.Query().Get("url")); err != nil {
+			return ""
+		}
+	}
+	if u.Scheme != "https" || u.Host == "" {
+		return ""
+	}
+	return u.String()
+}
+
+type dated struct {
+	at      time.Time
+	written time.Time
+}
+
+// written reads the date a story's page gives for itself, zero when the page can't be read or states none. A date found is kept for the week the story can show; a miss is tried again after feedFresh.
+func (f *Fetcher) written(ctx context.Context, link string) time.Time {
+	f.mu.Lock()
+	if f.dates == nil {
+		f.dates = map[string]dated{}
+	}
+	for k, d := range f.dates {
+		if age := time.Since(d.at); age > 8*24*time.Hour || (d.written.IsZero() && age > feedFresh) {
+			delete(f.dates, k)
+		}
+	}
+	d, ok := f.dates[link]
+	f.mu.Unlock()
+	if ok {
+		return d.written
+	}
+	var written time.Time
+	if body, err := f.page(ctx, link); err == nil {
+		written = PageDate(body)
+	} else if ctx.Err() != nil {
+		return written
+	}
+	f.mu.Lock()
+	f.dates[link] = dated{at: time.Now(), written: written}
+	f.mu.Unlock()
+	return written
+}
+
+func (f *Fetcher) page(ctx context.Context, link string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return nil, err
 	}
-	var feed rss
-	if err := xml.Unmarshal(body, &feed); err != nil {
+	req.Header.Set("User-Agent", market.UserAgent)
+	client := f.Pages
+	if client == nil {
+		client = f.HTTP
+	}
+	resp, err := client.Do(req)
+	if err != nil {
 		return nil, err
 	}
-	cutoff := now.AddDate(0, 0, -windowDays)
-	out := []Item{}
-	for _, it := range feed.Items {
-		pub, _ := time.Parse(time.RFC1123, it.PubDate)
-		if !pub.IsZero() && pub.Before(cutoff) {
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s returned %s", req.URL.Host, resp.Status)
+	}
+	// Publishers put the date in the page's head or its structured data, which sits within the first megabyte.
+	return io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+}
+
+// publicOnly refuses a connection to this machine or its private network, since a story's address comes from a feed and its redirects from the publisher.
+func publicOnly(_, address string, _ syscall.RawConn) error {
+	ap, err := netip.ParseAddrPort(address)
+	if err != nil {
+		return err
+	}
+	if ip := ap.Addr().Unmap(); ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || ip.IsMulticast() {
+		return fmt.Errorf("%s is not a public address", ip)
+	}
+	return nil
+}
+
+// The published-date fields publishers use, most trusted first: Open Graph, schema.org, then the first time element.
+var pageDates = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)(?:article:published_time|datePublished)["'][^>]{0,40}?content=["']([^"']+)`),
+	regexp.MustCompile(`(?i)content=["']([^"']+)["'][^>]{0,60}?article:published_time`),
+	regexp.MustCompile(`(?i)"datePublished"\s*:\s*"([^"]+)"`),
+	regexp.MustCompile(`(?i)<time[^>]+datetime=["']([^"']+)`),
+}
+
+var dateLayouts = []string{time.RFC3339, "2006-01-02T15:04:05Z0700", "2006-01-02T15:04:05", "2006-01-02 15:04:05", time.RFC1123Z, time.RFC1123, "Mon, 02 Jan 2006 15:04:05", "2006-01-02"}
+
+// PageDate is the published date an article's HTML states, zero when it states none; a date with no zone is read as Indian time.
+func PageDate(page []byte) time.Time {
+	for _, re := range pageDates {
+		m := re.FindSubmatch(page)
+		if m == nil {
 			continue
 		}
-		title, source := clean(it.Title), clean(it.Source)
-		title = strings.TrimSuffix(title, " - "+source)
-		if !latin(title) {
-			continue
-		}
-		// Google's description is usually the headline and outlet again, which says nothing new.
-		snippet := clean(it.Description)
-		if strings.HasPrefix(snippet, title) {
-			snippet = ""
-		}
-		out = append(out, Item{Scrips: []string{sc.Code}, Title: title, Source: source, Link: it.Link, Snippet: Cut(snippet, 220), Published: pub})
-		if len(out) == perScrip {
-			break
+		for _, layout := range dateLayouts {
+			if t, err := time.ParseInLocation(layout, strings.TrimSpace(html.UnescapeString(string(m[1]))), market.IST); err == nil {
+				return t
+			}
 		}
 	}
-	return out, nil
+	return time.Time{}
 }
 
 func Cut(s string, n int) string {
@@ -597,10 +739,10 @@ type Options struct {
 }
 
 type Report struct {
-	Items        []Item
-	Fetched      int
-	Failed       []string
-	GoogleFailed int
+	Items      []Item
+	Fetched    int
+	Failed     []string
+	NewsFailed int
 }
 
 func (f *Fetcher) Collect(ctx context.Context, scrips []Scrip, opt Options, now time.Time) (Report, error) {
@@ -632,10 +774,10 @@ func (f *Fetcher) collect(ctx context.Context, group, scrips []Scrip, opt Option
 	var all []Item
 	routine := opt.Judge.Routine
 	for _, sc := range group {
-		items, err := f.Google(ctx, sc, opt.WindowDays, opt.PerScrip, now)
+		items, err := f.Bing(ctx, sc, opt.WindowDays, opt.PerScrip, now)
 		if err != nil {
 			rep.Failed = append(rep.Failed, sc.Code+" news: "+err.Error())
-			rep.GoogleFailed++
+			rep.NewsFailed++
 		}
 		all = append(all, items...)
 		filings, err := f.Filings(ctx, sc, opt.WindowDays, opt.PerScrip, now, routine)

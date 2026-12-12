@@ -13,7 +13,7 @@ News is kept for each portfolio, for the shares it holds today. Funds, bonds and
 
 For each company in a Stocks section, I look in two places:
 
-- **The news:** I search Google News by the company's full name, never a bare ticker. NSE and BSE tickers differ, and short ones like HAL match all manner of noise.
+- **The news:** I search Bing News by the company's full name, never a bare ticker. NSE and BSE tickers differ, and short ones like HAL match all manner of noise. I then open each story and read the date its own page gives. A story older than your window, or a page that states no date, is left out, which also drops live price pages.
 - **Its BSE filings:** Everything the company filed with BSE that day, when I know its BSE code. BSE lists only the current day's filings, so I look once more late in the evening to catch what was filed after the market closed.
 
 Stories with nearly the same headline are kept as one. Filings come with their PDF, which I fetch for you, since the exchanges turn away a browser that arrives from another site. To read one company's news at once, open the share on the Portfolio screen and fetch it there.

@@ -23,7 +23,8 @@ These are public files, and their owners change them without a word to anyone. I
 | Bullions India | Gold and silver rates per gram | Each price run, and once at first start | No |
 | MMTC-PAMP | Gold rate per gram, when Bullions India fails | Only then; it quotes no silver | No |
 | CoinGecko | Coin prices in rupees, matching tickers to coins, and the last month of history | Each price run, and Saturdays and Sundays at the price time | No |
-| Google News | Stories about each company you hold, searched by its full name | At each portfolio's news times | No |
+| Bing News | Stories about each company you hold, searched by its full name | At each portfolio's news times | No |
+| The publishers' own pages | Each new story's page, read once for the date it was published | At each portfolio's news times | No |
 | BSE announcements | Each company's filings, and the filing PDFs when you open one | At each portfolio's news times | Yes, BSE |
 | OpenRouter | The AI model for my notes, news judging, Ask, the report, reading the spends you tell me, tidying imports and categories, and looking up card terms; also the list of models to pick from | Whenever one of those runs, with your own key | Not a data source; a service you pay for |
 

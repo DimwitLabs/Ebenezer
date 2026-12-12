@@ -1,6 +1,6 @@
 {
   "name": "ebenezer-web",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && touch dist/.gitkeep",

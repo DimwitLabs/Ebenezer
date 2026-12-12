@@ -7,6 +7,7 @@ export interface RowCard {
   figure?: ReactNode;
   details: [string, ReactNode][];
   actions?: ReactNode;
+  pick?: { on: boolean; label: string; toggle: () => void };
 }
 
 // A table row on a phone: what tells rows apart stays in view, and the rest opens on a tap instead of scrolling sideways.
@@ -17,7 +18,8 @@ export function RowCards({ cards }: { cards: RowCard[] }) {
       {cards.map((c) => {
         const on = open === c.key;
         return (
-          <li key={c.key} className={on ? "open" : undefined}>
+          <li key={c.key} className={[on && "open", c.pick && "pick", c.pick?.on && "on"].filter(Boolean).join(" ") || undefined}>
+            {c.pick && <md-checkbox checked={c.pick.on} aria-label={c.pick.label} onChange={c.pick.toggle} />}
             <button type="button" className="rc-head" aria-expanded={on} onClick={() => setOpen(on ? null : c.key)}>
               <md-ripple />
               <span className="rc-main">

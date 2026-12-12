@@ -199,6 +199,7 @@ export interface Row {
   data: RowData;
   // A stand-in for trades a statement lacked; real trades for the same fund replace it on import.
   basis?: string;
+  importId?: string;
   createdAt: string;
 }
 
@@ -315,6 +316,7 @@ export interface Import {
   // Of the skipped rows, the ones that filled a blank in the row already there.
   filled?: number;
   createdAt: string;
+  undoneAt?: string;
 }
 
 // A row read from a line typed into Add by hand; ready once every required field is filled.

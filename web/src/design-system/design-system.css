@@ -319,7 +319,7 @@ md-dialog.small { width: min(440px, calc(100% - 32px)); max-width: none; --md-di
 .band { display: flex; gap: 12px; align-items: center; border-radius: 16px; background: var(--surface); color: var(--text); padding: 12px 12px 12px 16px; font-size: 0.8125rem; }
 .band.note { background: var(--note); color: var(--noteink); }
 /* A green tonal button clashes on the blue note, so there it is drawn in the note's own ink. */
-.band.note md-filled-tonal-button { --md-filled-tonal-button-container-color: var(--noteink); --md-filled-tonal-button-label-text-color: var(--note); --md-filled-tonal-button-hover-label-text-color: var(--note); --md-filled-tonal-button-focus-label-text-color: var(--note); --md-filled-tonal-button-pressed-label-text-color: var(--note); --md-filled-tonal-button-hover-state-layer-color: var(--note); --md-filled-tonal-button-pressed-state-layer-color: var(--note); }
+.band.note md-filled-tonal-button { --md-filled-tonal-button-container-color: var(--noteink); --md-filled-tonal-button-label-text-color: var(--note); --md-filled-tonal-button-hover-label-text-color: var(--note); --md-filled-tonal-button-focus-label-text-color: var(--note); --md-filled-tonal-button-pressed-label-text-color: var(--note); --md-filled-tonal-button-hover-state-layer-color: var(--note); --md-filled-tonal-button-pressed-state-layer-color: var(--note); --md-filled-tonal-button-icon-color: var(--note); --md-filled-tonal-button-hover-icon-color: var(--note); --md-filled-tonal-button-focus-icon-color: var(--note); --md-filled-tonal-button-pressed-icon-color: var(--note); }
 .band > .ms { font-size: 1.25rem; flex: none; }
 .band p { flex: 1; min-width: 0; }
 .band b { display: block; font-size: 0.875rem; font-weight: 650; }
@@ -661,6 +661,21 @@ kbd { font: 600 0.625rem/1 var(--sans); padding: 2px 5px; border-radius: 5px; ba
 .rc-fig b { font-weight: 600; }
 .rc-chev { font-size: 1.25rem; color: var(--text3); transition: rotate 0.2s; }
 .rowcards li.open .rc-chev { rotate: 180deg; }
+.rowcards li.pick { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; }
+.rowcards li.pick > .rc-body { grid-column: 1 / -1; }
+.rowcards li.on, .dt tbody tr.on td { background: color-mix(in srgb, var(--pc) 45%, transparent); }
+.dt th.ck, .dt td.ck { width: 40px; padding-right: 0; }
+.selbar { display: flex; align-items: center; gap: 8px; min-height: 56px; margin-bottom: 8px; padding: 4px 8px 4px 4px; border-radius: 16px; background: var(--pc); color: var(--on-pc); }
+.selbar b { font-weight: 650; }
+.selbar-a { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.selbar md-text-button { --md-text-button-label-text-color: var(--on-pc); --md-text-button-icon-color: var(--on-pc); --md-text-button-hover-label-text-color: var(--on-pc); --md-text-button-hover-icon-color: var(--on-pc); --md-text-button-focus-label-text-color: var(--on-pc); --md-text-button-focus-icon-color: var(--on-pc); --md-text-button-pressed-label-text-color: var(--on-pc); --md-text-button-pressed-icon-color: var(--on-pc); }
+.selbar md-icon-button { --md-icon-button-icon-color: var(--on-pc); --md-icon-button-hover-icon-color: var(--on-pc); }
+@media (max-width: 37.5em) {
+  /* The bar moves below its rows so it can stick to the bottom of the screen while they scroll; 96px clears the bottom navigation. */
+  .card:has(> .selbar) { display: flex; flex-direction: column; }
+  .selbar { order: 1; position: sticky; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 2; margin: 8px 0 0; flex-wrap: wrap; box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
+  .selbar-a { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; padding: 0 4px 4px 8px; }
+}
 .rc-body { padding: 6px 0 12px; }
 .rc-body dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; padding: 12px 8px; border-radius: 12px; background: color-mix(in srgb, var(--text) 4%, transparent); }
 .rc-body dt { font-size: 0.75rem; color: var(--text3); }

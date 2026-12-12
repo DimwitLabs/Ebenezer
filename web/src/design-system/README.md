@@ -8,6 +8,7 @@ The building blocks every screen is made from. Look here first before writing a 
 - `Adder.tsx`: an "Add …" text button that opens an inline form in its place. Pass `open` and `onOpenChange` to control it, and `onSubmit` to make the opened box a form.
 - `Amount.tsx`: a short money figure that shows the full amount in a `Tip`.
 - `Badge.tsx`: `Badge`, a small text pill with an optional icon and tone (`ok`, `bad`, `new`, `on`, `warn`), a link when given `href` and otherwise a button when given `onClick`; and `IconBadge`, a toned icon chip in five sizes, square or round, or on a colour of its own.
+- `SelectionBar.tsx`: stands in for a card's head while rows are picked, with the count, Select all and the actions; it sticks to the bottom of the screen on a phone. Rows are picked with `md-checkbox` in a `ck` cell of a `dt` table, or `pick` on a `RowCards` card.
 - `Band.tsx`: a tinted strip with an icon, a bold line, a sentence and an optional action; `note` tone for a note from Ebenezer. On a phone the action drops under the text at full width.
 - `CardHead.tsx`: a card's heading, with optional help below it and actions on the right.
 - `Chart.tsx`: an ECharts canvas that follows the theme's series colours.

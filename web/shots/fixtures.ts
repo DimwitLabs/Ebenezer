@@ -130,6 +130,7 @@ export const portfolio: Portfolio = {
     morningCount: "07:30",
     news: { enabled: true, times: ["07:00", "18:30"], windowDays: 3, perScrip: 6, aiJudge: true },
     voice: { personality: "accountant", custom: "", tone: "dry", instructions: "", model: "" },
+    ai: "all",
     report: { enabled: true, time: "08:00", days: ["Mon", "Wed", "Fri"], to: ["asha@example.com"], sections: ["summary", "note", "sections", "movers", "news", "health"] },
     moves: {},
   },

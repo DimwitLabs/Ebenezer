@@ -23,6 +23,8 @@ import { merged, toOverride, toText, type Judge, type JudgeText } from "./settin
 import ReportCard from "./settings/ReportCard";
 import { modelOptions } from "../components/InstanceSetup";
 import { useConfirm } from "../design-system/Confirm";
+import { LevelFeatures, LevelPicker, VoiceUse } from "../components/AIPicker";
+import { Part } from "../design-system/Part";
 import VoicePicker from "../components/VoicePicker";
 import InviteForm, { type InviteBody } from "../components/Invite";
 
@@ -253,6 +255,7 @@ function VoiceCard() {
   const { replace } = useSession();
   const say = useSnack();
   const [v, setV] = useState(p.settings.voice);
+  const [level, setLevel] = useState(p.settings.ai);
   const [busy, setBusy] = useState(false);
   const ledger = useLoad<{ defaultInstructions: string }>(`/portfolios/${p.id}/ledger`);
   const fallback = ledger.data?.defaultInstructions ?? "";
@@ -264,9 +267,11 @@ function VoiceCard() {
     setBusy(true);
     try {
       replace(
-        await patch<Portfolio>(`/portfolios/${p.id}`, { settings: { ...p.settings, voice: { ...v, custom: v.custom.trim(), instructions: v.instructions.trim(), model: (v.model ?? "").trim() } } }),
+        await patch<Portfolio>(`/portfolios/${p.id}`, {
+          settings: { ...p.settings, ai: level, voice: { ...v, custom: v.custom.trim(), instructions: v.instructions.trim(), model: (v.model ?? "").trim() } },
+        }),
       );
-      say("Ebenezer's voice saved");
+      say("Saved");
     } catch (e) {
       say((e as Error).message, true);
     } finally {
@@ -275,9 +280,16 @@ function VoiceCard() {
   };
 
   return (
-    <Fold id="ebenezer" icon="record_voice_over" title="Ebenezer" summary="Personality, tone, model and what to look for">
-      <p className="help">How I speak about {p.name}. This shapes my note on Today, the report, the reasons I give for news and my answers.</p>
-      <VoicePicker value={v} onChange={(x) => setV({ ...v, ...x })} />
+    <Fold id="ebenezer" icon="record_voice_over" title="Ebenezer" summary="How much AI, personality, tone, model and what to look for">
+      <p className="help">How far the AI reaches into {p.name}, and how I speak about it.</p>
+      <LevelPicker value={level} onChange={setLevel} />
+      <LevelFeatures level={level} />
+      <Part icon="record_voice_over" title="How I Sound">
+        <VoiceUse level={level} />
+        <div className={level === "none" ? "voiceoff" : undefined} inert={level === "none"}>
+          <VoicePicker value={v} onChange={(x) => setV({ ...v, ...x })} about={level === "all" ? "notes" : "answers"} />
+        </div>
+      </Part>
       {models.error ? (
         <TextField
           label="Model"

@@ -134,6 +134,9 @@ export interface ReportSettings {
   sections: string[];
 }
 
+// How far the model reaches: nowhere, only chats and imports the user starts, or also the notes and the news read.
+export type AILevel = "none" | "ask" | "all";
+
 export interface PortfolioSettings {
   benchmark: string;
   inflation: number;
@@ -141,6 +144,7 @@ export interface PortfolioSettings {
   morningCount: string;
   news: NewsSettings;
   voice: Voice;
+  ai: AILevel;
   report: ReportSettings;
   moves: Record<string, string>;
   palette?: Record<string, string>;

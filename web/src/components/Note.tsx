@@ -74,7 +74,7 @@ export function EbenezerNote({
         </ul>
       )}
       {signoff && <p className="note-foot">{signoff}</p>}
-      {seeing && <SeesDialog help="The plain text sent to the model to write this note, along with your instructions from Settings." text={sees ?? null} onClose={() => setSeeing(false)} />}
+      {seeing && <SeesDialog help="The plain text sent to the model to write this note, along with your instructions from Settings." text={sees ?? null} written onClose={() => setSeeing(false)} />}
     </div>
   );
 }

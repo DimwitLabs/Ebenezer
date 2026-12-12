@@ -47,7 +47,8 @@ const ALL = [...new Set([...Object.values(SAMPLES).flatMap((t) => Object.values(
 
 type Picked = Pick<Voice, "personality" | "custom" | "tone">;
 
-export default function VoicePicker({ value, onChange }: { value: Picked; onChange: (v: Picked) => void }) {
+/** `about` names what the voice will speak in, so the caption stays true when the notes are written from fixed rules. */
+export default function VoicePicker({ value, onChange, about = "notes" }: { value: Picked; onChange: (v: Picked) => void; about?: "notes" | "answers" }) {
   const [typed, setTyped] = useState(preset(value.tone) ? "" : value.tone);
   const [picked, setPicked] = useState(false);
   const mine = !preset(value.tone);
@@ -114,7 +115,7 @@ export default function VoicePicker({ value, onChange }: { value: Picked; onChan
             </p>
           ))}
         </div>
-        <span className="s">An example line. My notes will be about your own money.</span>
+        <span className="s">An example line. My {about} will be about your own money.</span>
       </div>
     </div>
   );

@@ -1,9 +1,25 @@
+import { useNavigate } from "react-router-dom";
+
+import { usePortfolio } from "../lib/session";
 import Dialog from "../design-system/Dialog";
+import { Empty } from "../design-system/Empty";
 import Spinner from "../design-system/Spinner";
 
-export default function SeesDialog({ help, text, error, onClose }: { help: string; text: string | null; error?: string | null; onClose: () => void }) {
+/** `written` says the model writes this text; when the portfolio's level keeps the model out of it, the dialog says nothing was sent. */
+export default function SeesDialog({ help, text, error, written, onClose }: { help: string; text: string | null; error?: string | null; written?: boolean; onClose: () => void }) {
+  const p = usePortfolio();
+  const navigate = useNavigate();
+  if (written && p.settings.ai !== "all") {
+    return (
+      <Dialog title="What Ebenezer Sees" icon="visibility" narrow onClose={onClose}>
+        <Empty icon="cloud_off" title="Nothing Left This Ebenezer" line="I wrote this note myself from fixed rules. No model saw your figures.">
+          <md-text-button onClick={() => navigate(`/p/${p.slug}/settings#ebenezer`)}>Change how much AI I use</md-text-button>
+        </Empty>
+      </Dialog>
+    );
+  }
   return (
-    <Dialog title="What Ebenezer sees" icon="visibility" onClose={onClose}>
+    <Dialog title="What Ebenezer Sees" icon="visibility" onClose={onClose}>
       <p className="help">{help}</p>
       {error && (
         <p className="error" role="alert">

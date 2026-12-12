@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS {s}.imports (
 	user_id    uuid REFERENCES {s}.users (id) ON DELETE SET NULL,
 	created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE {s}.imports ADD COLUMN IF NOT EXISTS undone_at timestamptz;
 CREATE INDEX IF NOT EXISTS imports_section_idx ON {s}.imports (section_id);
 
 CREATE TABLE IF NOT EXISTS {s}.rows (

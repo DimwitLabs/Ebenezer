@@ -151,6 +151,7 @@ type Row struct {
 	ID        string          `json:"id"`
 	Data      json.RawMessage `json:"data"`
 	Basis     string          `json:"basis,omitempty"`
+	ImportID  *string         `json:"importId,omitempty"`
 	CreatedAt time.Time       `json:"createdAt"`
 }
 
@@ -158,7 +159,7 @@ func (s *Store) Rows(ctx context.Context, sectionID string) ([]Row, error) {
 	if _, _, ok := SplitGroupSection(sectionID); ok {
 		return s.groupRows(ctx, sectionID)
 	}
-	rows, err := s.pool.Query(ctx, s.q(`SELECT id::text, data, basis, created_at FROM {s}.rows WHERE section_id = $1 ORDER BY created_at, id`), sectionID)
+	rows, err := s.pool.Query(ctx, s.q(`SELECT id::text, data, basis, import_id::text, created_at FROM {s}.rows WHERE section_id = $1 ORDER BY created_at, id`), sectionID)
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +168,7 @@ func (s *Store) Rows(ctx context.Context, sectionID string) ([]Row, error) {
 	for rows.Next() {
 		var r Row
 		var data []byte
-		if err := rows.Scan(&r.ID, &data, &r.Basis, &r.CreatedAt); err != nil {
+		if err := rows.Scan(&r.ID, &data, &r.Basis, &r.ImportID, &r.CreatedAt); err != nil {
 			return nil, err
 		}
 		r.Data = data
@@ -230,27 +231,74 @@ func (s *Store) AddRow(ctx context.Context, sectionID string, data map[string]an
 }
 
 func (s *Store) UpdateRow(ctx context.Context, sectionID, rowID string, data map[string]any) error {
-	hash, b, err := rowHash(data)
-	if err != nil {
-		return err
-	}
-	tag, err := s.pool.Exec(ctx, s.q(`UPDATE {s}.rows SET data = $3, row_hash = $4 WHERE id = $2 AND section_id = $1`), sectionID, rowID, string(b), hash)
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-		return ErrConflict
-	}
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return s.UpdateRows(ctx, sectionID, map[string]map[string]any{rowID: data})
 }
 
 func (s *Store) DeleteRow(ctx context.Context, sectionID, rowID string) error {
 	_, err := s.pool.Exec(ctx, s.q(`DELETE FROM {s}.rows WHERE id = $2 AND section_id = $1`), sectionID, rowID)
 	return err
+}
+
+// UpdateRows saves every row or none, ErrNotFound when one is not in the section. A row that comes to match another exactly takes a numbered hash, as a repeat in a file does.
+func (s *Store) UpdateRows(ctx context.Context, sectionID string, rows map[string]map[string]any) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	for id, data := range rows {
+		base, b, err := rowHash(data)
+		if err != nil {
+			return err
+		}
+		hash := base
+		for n := 1; ; n++ {
+			var taken bool
+			if err := tx.QueryRow(ctx, s.q(`SELECT EXISTS (SELECT 1 FROM {s}.rows WHERE section_id = $1 AND row_hash = $3 AND id::text <> $2)`), sectionID, id, hash).Scan(&taken); err != nil {
+				return err
+			}
+			if !taken {
+				break
+			}
+			sum := sha256.Sum256(fmt.Appendf(nil, "%s#%d", base, n))
+			hash = hex.EncodeToString(sum[:])
+		}
+		tag, err := tx.Exec(ctx, s.q(`UPDATE {s}.rows SET data = $3, row_hash = $4 WHERE id = $2 AND section_id = $1`), sectionID, id, string(b), hash)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Store) DeleteRows(ctx context.Context, sectionID string, rowIDs []string) (int, error) {
+	tag, err := s.pool.Exec(ctx, s.q(`DELETE FROM {s}.rows WHERE section_id = $1 AND id::text = ANY($2)`), sectionID, rowIDs)
+	return int(tag.RowsAffected()), err
+}
+
+// UndoImport removes the rows an import added and still holds, and returns their section. Blanks it filled in older rows stay, and rows it replaced do not come back.
+func (s *Store) UndoImport(ctx context.Context, portfolioID, importID string) (string, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback(ctx)
+	var sectionID string
+	err = tx.QueryRow(ctx, s.q(`UPDATE {s}.imports i SET undone_at = now() FROM {s}.sections s
+		WHERE i.id = $2 AND s.id = i.section_id AND s.portfolio_id = $1 AND i.undone_at IS NULL RETURNING i.section_id::text`), portfolioID, importID).Scan(&sectionID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(ctx, s.q(`DELETE FROM {s}.rows WHERE import_id = $1`), importID); err != nil {
+		return "", err
+	}
+	return sectionID, tx.Commit(ctx)
 }
 
 type Holding struct {
@@ -295,8 +343,9 @@ type Import struct {
 	Skipped     int    `json:"skipped"`
 	Replaced    int    `json:"replaced,omitempty"`
 	// Filled counts the skipped rows that filled a blank in the row already there.
-	Filled    int       `json:"filled,omitempty"`
-	CreatedAt time.Time `json:"createdAt"`
+	Filled    int        `json:"filled,omitempty"`
+	CreatedAt time.Time  `json:"createdAt"`
+	UndoneAt  *time.Time `json:"undoneAt,omitempty"`
 }
 
 type ImportBatch struct {
@@ -432,7 +481,7 @@ func fillSaved(ctx context.Context, tx pgx.Tx, s *Store, sectionID string, b Imp
 }
 
 func (s *Store) Imports(ctx context.Context, portfolioID string, limit int) ([]Import, error) {
-	rows, err := s.pool.Query(ctx, s.q(`SELECT i.id::text, i.section_id::text, s.name, i.source, i.added, i.skipped, i.created_at
+	rows, err := s.pool.Query(ctx, s.q(`SELECT i.id::text, i.section_id::text, s.name, i.source, i.added, i.skipped, i.created_at, i.undone_at
 		FROM {s}.imports i JOIN {s}.sections s ON s.id = i.section_id
 		WHERE s.portfolio_id = $1 ORDER BY i.created_at DESC LIMIT $2`), portfolioID, limit)
 	if err != nil {
@@ -442,7 +491,7 @@ func (s *Store) Imports(ctx context.Context, portfolioID string, limit int) ([]I
 	out := []Import{}
 	for rows.Next() {
 		var i Import
-		if err := rows.Scan(&i.ID, &i.SectionID, &i.SectionName, &i.Source, &i.Added, &i.Skipped, &i.CreatedAt); err != nil {
+		if err := rows.Scan(&i.ID, &i.SectionID, &i.SectionName, &i.Source, &i.Added, &i.Skipped, &i.CreatedAt, &i.UndoneAt); err != nil {
 			return nil, err
 		}
 		out = append(out, i)

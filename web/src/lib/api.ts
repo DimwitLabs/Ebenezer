@@ -665,3 +665,23 @@ export interface Trend {
   fetching: boolean;
   left: string[];
 }
+
+export interface ApiToken {
+  id: string;
+  name: string;
+  // tail is the token's last four characters; the token itself is only ever sent once, when it is made.
+  tail: string;
+  portfolios: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface ApiAccess {
+  enabled: boolean;
+  tokens: ApiToken[];
+}
+
+export interface NewApiToken extends ApiToken {
+  token: string;
+}

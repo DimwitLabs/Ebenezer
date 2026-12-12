@@ -16,6 +16,7 @@ import { ago } from "../lib/format";
 import { useInterval, useLoad } from "../lib/hooks";
 import { usePortfolio, useSession, useTo } from "../lib/session";
 import SetupList from "../components/SetupList";
+import ApiAccessCard from "./settings/ApiAccess";
 import InstanceCards from "./settings/InstanceCards";
 import { useConfirm } from "../design-system/Confirm";
 import InviteForm, { type InviteBody } from "../components/Invite";
@@ -315,6 +316,7 @@ export default function AdminScreen() {
       <div className="folds">
         <AccountCard />
         <Fold to="/admin/export" icon="download" title="Export your data" summary="Every portfolio you can see, as CSV files you can bring back in" />
+        <ApiAccessCard />
         {owner && <OwnerCards />}
       </div>
       <div className="card about">

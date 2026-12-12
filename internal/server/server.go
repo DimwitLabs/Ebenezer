@@ -33,12 +33,14 @@ type Server struct {
 	askByUser    *limiter
 	// Manual report runs send mail through the owner's server, so they are capped per portfolio.
 	reportByPortfolio *limiter
+	apiByToken        *limiter
 }
 
 // New makes a Server with login limits by address and by email; behind a reverse proxy every visitor shares one address, so the per-email limit does the real work.
 func New(a *app.App, cfg Config, static fs.FS) *Server {
 	return &Server{app: a, store: a.Store, cfg: cfg, static: static, loginByIP: newLimiter(100, 15*time.Minute), loginByEmail: newLimiter(10, 15*time.Minute),
-		askByUser: newLimiter(60, time.Hour), reportByPortfolio: newLimiter(6, time.Hour)}
+		askByUser: newLimiter(60, time.Hour), reportByPortfolio: newLimiter(6, time.Hour),
+		apiByToken: newLimiter(120, time.Minute)}
 }
 
 func (s *Server) Janitor(ctx context.Context) {
@@ -56,6 +58,7 @@ func (s *Server) Janitor(ctx context.Context) {
 			s.loginByEmail.sweep()
 			s.askByUser.sweep()
 			s.reportByPortfolio.sweep()
+			s.apiByToken.sweep()
 		}
 	}
 }
@@ -161,6 +164,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/sections/{sid}/holdings", s.wrap(s.holdings))
 	mux.HandleFunc("POST /api/sections/{sid}/import", s.wrap(s.importRows))
 
+	// No method in these patterns, so v1 itself answers anything but GET with a 405.
+	mux.HandleFunc("/api/v1/portfolios", s.v1(s.v1Portfolios))
+	mux.HandleFunc("/api/v1/portfolios/{slug}/summary", s.v1(s.v1Summary))
+	mux.HandleFunc("/api/v1/portfolios/{slug}/holdings", s.v1(s.v1Holdings))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no such endpoint"})
 	})
@@ -209,7 +216,8 @@ func isSandbox(p string) bool {
 
 func csrfGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/") && r.Method != http.MethodGet && r.Method != http.MethodHead &&
+		// A browser never sends a token on its own, so /api/v1 needs no header and can answer a write with its own 405.
+		if strings.HasPrefix(r.URL.Path, "/api/") && !strings.HasPrefix(r.URL.Path, "/api/v1/") && r.Method != http.MethodGet && r.Method != http.MethodHead &&
 			r.Header.Get("X-Ebenezer-Request") != "1" {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "missing X-Ebenezer-Request header"})
 			return

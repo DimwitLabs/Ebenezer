@@ -5,6 +5,35 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Read And Read Later:** Mark a news story read or save it for later, each person for themselves. News opens on what is unread, opening a story marks it read, and Mark All Read clears the filter in view, with an undo.
+- **Ebenezer's Read:** After each news run, a short paragraph on what the stories worth reading mean for your holdings, on News and Today, with what the model was sent one tap away. Written only when AI is allowed everywhere.
+- **How Much AI:** Each portfolio picks one of three levels under Settings, Ebenezer: No AI, Only When I Ask, or Everywhere. A list shows what each part of the app does at that level, and What Ebenezer Sees says when nothing was sent.
+- **Private By Design:** A chip above your name opens the four ways your data is kept and the one thing I can't protect you from. A new portfolio's setup shows them before it asks how I should talk.
+- **Version:** The version shows under the name in the side rail and at the foot of your account page, with a link to what changed.
+- **API Access:** Read your net worth, holdings, spends, news and my note from your own scripts and dashboards. It is off until you turn it on under your name, with read-only tokens that reach only the portfolios you pick. Changing your password revokes every token. See the API reference in the docs.
+- **Tell Me A Row:** Add by hand opens on a chat. Say the thing in a line, see the row I'd add, and add it in one tap or change it with another line; the form is one tap away. It needs an AI model, and without one the form opens as before.
+- **Bullion, What You Paid:** The form says what the metal alone is worth today as you type, and why a piece that cost more than its metal shows a loss. If you don't know what you paid, give the metal's rate that day and I work out the metal's cost.
+
+### Changed
+
+- **Grouped Portfolios:** A new group asks how much AI it may use, starting at the most private level among its portfolios.
+- **Pickers:** Segmented pickers are now connected buttons: the chosen one is a full pill, the rest keep small inner corners. On a phone the icon pickers put each icon over its label, all one width.
+- **Dialogs:** A single form opens in a narrower dialog. The card form previews the card as you type and groups billing and where it stands. Report A Bug has two footer buttons in place of two wide boxes.
+- **Phones:** A lone button fills its row, and a dialog's two buttons share one.
+- **Tidy Up:** The model now writes its script from made-up rows shaped like yours, with every name and number swapped, so no real row leaves your browser. The step shows what it saw, what it wrote and what ran here, with the script a tap away.
+- **Section Tiles:** Each says how its rows got there: imported, and when, or added by hand.
+
+### Fixed
+
+- **Imports:** A row that repeats one already there, with a field blank in one copy and filled in the other, fills the saved row in rather than being saved twice; a blank never wipes a value. Going back to match a column differently tidies the rows again.
+- **Pasted Tables:** A copied sheet is read by its tabs whatever commas its cells hold, a stray quote no longer swallows the rows after it, two columns with one name both survive, and figures written like 1,450.50 match their field.
+- **Report A Bug:** Open An Issue went to a repository address that does not exist; it now opens the right one.
+- **Amounts As You Say Them:** 1.8L, 2 crore and 45k are read as numbers, and a figure I can't read is turned away when you save it, rather than counted as a cost nobody knows.
+
 ## [0.2.1] - 2026-12-09
 
 ### Fixed

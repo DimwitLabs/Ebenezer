@@ -19,10 +19,10 @@ Straight after, I walk the owner through a short setup. The first part sets up t
 
 - **The AI model:** I reach models through OpenRouter, so you choose the model and pay only for what I use. No key yet? Make one at openrouter.ai/keys and add a few dollars of credit. More in [AI Model](/docs/self-hosting/ai-model).
 - **The mail server:** Any SMTP service works, including your own mailbox's, and you can send yourself a test before moving on. More in [Mail](/docs/self-hosting/mail).
-- **Your first portfolio:** Name it, tick the kinds of holding you have (each becomes a section), and choose how I talk to you. Kinds of your own, a car or a chit fund, can be added later. See [Portfolios and Sections](/docs/using/portfolios-and-sections) and [Voice](/docs/using/voice).
+- **Your first portfolio:** Name it and tick the kinds of holding you have (each becomes a section). I then show you how I keep your data, and you choose how much the AI is involved and how I talk to you. Kinds of your own, a car or a chit fund, can be added later. See [Portfolios and Sections](/docs/using/portfolios-and-sections) and [Voice](/docs/using/voice).
 - **Bringing it in:** A statement from CAMS, KFintech, NSDL or CDSL is the quickest start. See [Importing](/docs/using/importing).
 
-You can skip the AI model and the mail. Until both are done, the owner sees a card at the top of Today that opens the same forms. Every later portfolio goes through the same naming, holdings and voice steps.
+You can skip the AI model and the mail. Until both are done, the owner sees a card at the top of Today that opens the same forms. Every later portfolio goes through the same steps.
 
 ## Without An AI Model Or Mail
 

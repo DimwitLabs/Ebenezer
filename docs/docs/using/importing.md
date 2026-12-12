@@ -19,7 +19,7 @@ At the end you can choose to **Replace what is there**. Left off, rows already i
 
 Broker exports are rarely tidy. Dates come in three formats, actions say "B" and "S", and numbers carry commas and brackets. If any rows fail to fit the section's fields, I ask the AI model to write a small script that repairs them.
 
-- **What the model sees:** The column names and three sample rows, with the problems I found in them. Every other row stays in your browser.
+- **What the model sees:** The column names and three made-up rows shaped like yours, with the problems I found in the real ones. Names become other letters, digits other digits and dates other dates; only labels that repeat down a column, such as Buy and Sell, stay as they are. No real row leaves your browser.
 - **What the script may do:** Put dates into one format, read numbers, map "B" or "Purchase" to the nearest choice, and drop rows that are not data at all, such as totals or repeated headers. It is told never to merge or invent rows.
 - **Where it runs:** In your browser, in a worker that is forbidden any network access. It cannot send your rows anywhere.
 

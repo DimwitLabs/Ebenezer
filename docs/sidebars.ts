@@ -44,6 +44,7 @@ const sidebars: SidebarsConfig = {
       items: [
         "reference/configuration",
         "reference/data-sources",
+        "reference/api",
         {
           type: "link",
           label: "Changelog",

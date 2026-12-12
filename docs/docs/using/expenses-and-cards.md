@@ -46,7 +46,7 @@ Big means over your median spend for the range. Play the timeline to watch categ
 
 ## Importing Expenses
 
-**Import** brings in a CSV from the app you used before, or rows pasted from a spreadsheet. Date, What and Amount are needed; Category, Paid from and Note are welcome. It works the same way as [Importing](/docs/using/importing): the AI model sees only the column names and three sample rows, and every other row is read in your browser.
+**Import** brings in a CSV from the app you used before, or rows pasted from a spreadsheet. Date, What and Amount are needed; Category, Paid from and Note are welcome. It works the same way as [Importing](/docs/using/importing): the AI model sees only the column names and three made-up rows shaped like yours, and every real row is read in your browser.
 
 Paid from is matched to your cards, accounts and Cash, and anything I cannot place is left for you to choose. New categories come in as they are; Tidy can join them later. Spends already in the ledger are skipped. Each import can be taken back out in one go from the ledger's filter.
 

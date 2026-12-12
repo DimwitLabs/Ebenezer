@@ -5,11 +5,25 @@ title: Voice
 
 # Voice
 
-You choose how I talk to you: my personality, my tone, the model that writes for me, and standing instructions on what to look for. I will follow them, though I may grumble. It all lives under **Settings**, then **Ebenezer**.
+You choose how far the AI reaches into a portfolio and how I talk to you: my personality, my tone, the model that writes for me, and standing instructions on what to look for. I will follow them, though I may grumble. It all lives under **Settings**, then **Ebenezer**.
+
+## How Much AI
+
+Each portfolio has one of three levels. **Everywhere** is the default.
+
+| Level | What the AI is given | What it does |
+| --- | --- | --- |
+| No AI | Nothing. No key is used, even if one is set | Notes come from the phrasebook. Ask, the spend chat, tidying an import, learning a new statement, judging news and looking up a card's terms are all off |
+| Only When I Ask | What you type in a chat, made-up rows for an import, disguised lines of a statement, and news headlines with company names. Ask reads your ledger to answer that one question | Everything above works. Notes still come from the phrasebook |
+| Everywhere | All of that, and the ledger each time I write a note or the news read | Notes and the news read are written by the model, in your voice |
+
+Under the picker, **What Each Part Of The App Does** lists every part at the level you have chosen.
+
+A grouped portfolio has its own level, chosen when you make it. It starts at the most private level among the portfolios in it. Set it higher and those portfolios' holdings are sent to the model from the grouped view, whatever their own level says.
 
 ## What The Voice Covers
 
-The voice belongs to the portfolio, not to you. Each portfolio keeps its own, and everyone it is shared with hears the same one. It shapes everything I write for that portfolio: my notes on Today and the Portfolio screen, the morning report, my reasons for marking news signal or humbug, and my answers in Ask and the spend chat.
+The voice belongs to the portfolio, not to you. Each portfolio keeps its own, and everyone it is shared with hears the same one. At **Everywhere** it shapes everything I write for that portfolio: my notes on Today and the Portfolio screen, the morning report, my reasons for marking news signal or humbug, and my answers in Ask and the spend chat. At **Only When I Ask** it covers the answers and the news reasons, and the notes stay plain. At **No AI** no voice is used.
 
 The figures underneath are the same whatever you choose. Only the way I say them changes.
 
@@ -40,8 +54,8 @@ Ask follows these instructions in full. My notes keep to their own screen: the n
 
 ## How The Notes Are Written
 
-With an AI model connected, I write each note from that screen's own ledger, in your voice. I write it again only when something it reads has changed: new prices, new news, new rows, or a change to your voice, model or instructions.
+With an AI model connected and the level at **Everywhere**, I write each note from that screen's own ledger, in your voice. I write it again only when something it reads has changed: new prices, new news, new rows, or a change to your voice, model or instructions.
 
-Every figure I write must appear in the ledger I was shown. A line with a number or a name that does not is thrown out. If none survive, or there is no model, or it fails to answer, the notes come from a phrasebook in your chosen tone, which says the same facts.
+Every figure I write must appear in the ledger I was shown. A line with a number or a name that does not is thrown out. If none survive, or there is no model, or the level keeps it out, or it fails to answer, the notes come from a phrasebook in your chosen tone, which says the same facts.
 
-**What Ebenezer sees**, the eye button on any note, shows the plain text I was given to write it, along with your instructions.
+**What Ebenezer sees**, the eye button on any note, shows the plain text I was given to write it, along with your instructions. When the model did not write the note, it says that nothing was sent.

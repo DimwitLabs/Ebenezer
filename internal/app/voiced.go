@@ -102,6 +102,9 @@ func (a *App) savedNotes(ctx context.Context, portfolioID string) (map[string]wr
 func (a *App) VoicedNotes(ctx context.Context, p *store.Portfolio, sum *PortfolioSummary, items []store.NewsItem) (note Note, tabs TabNotes, pending bool) {
 	v := p.Settings.Voice
 	note, tabs = a.Note(sum, items, v), a.TabNotes(sum, v.Tone)
+	if !p.AllowsAI(store.AIAll) {
+		return note, tabs, false
+	}
 	sl, err := a.slices(ctx, p, sum, items)
 	if err != nil {
 		slog.Error("[notes/ledger]: building note ledgers failed", "portfolio", p.ID, "err", err)
@@ -200,9 +203,9 @@ func (a *App) writeNotes(ctx context.Context, portfolioID string) (msg string, e
 	if err != nil {
 		return "", err
 	}
-	key := a.Secret(ctx, OpenRouterKey)
+	key := a.aiKey(ctx, p, store.AIAll)
 	if key == "" {
-		return "no OpenRouter key, so the phrasebook speaks", nil
+		return "no model to write with, so the phrasebook speaks", nil
 	}
 	sum, err := a.Summary(ctx, p)
 	if err != nil {

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -14,6 +15,9 @@ import (
 const DefaultInstructions = `Look at the whole picture across sections, not just shares. Compare against the benchmark and inflation when it helps. Point out idle cash, money concentrated in one holding or section, and what frequent trading has cost. Be honest when results are poor, and say plainly when they are good.`
 
 var ErrNoAI = errors.New("no AI model is connected")
+
+// ErrAIOff is ErrNoAI for a portfolio whose level keeps the model out of the feature, so the reply can say where to change it.
+var ErrAIOff = fmt.Errorf("%w: turned off for this portfolio", ErrNoAI)
 
 const rules = `Answer only from the ledger below; if it cannot answer the question, say what is missing.
 Write money the Indian way (lakh and crore) and losses in brackets, as the ledger does.
@@ -67,9 +71,9 @@ func cutWords(s string, n int) string {
 
 // Ask answers a question about the portfolio; history is kept by the browser and only the last few turns are sent.
 func (a *App) Ask(ctx context.Context, p *store.Portfolio, question string, history []openrouter.Message) (string, []string, error) {
-	key := a.Secret(ctx, OpenRouterKey)
+	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
-		return "", nil, ErrNoAI
+		return "", nil, noAI(p, store.AIAsk)
 	}
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {

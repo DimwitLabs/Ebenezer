@@ -271,6 +271,9 @@ func validSettings(ps *store.PortfolioSettings) error {
 	if n.PerScrip < 1 || n.PerScrip > 20 {
 		return fail(http.StatusBadRequest, "fetch between 1 and 20 stories per scrip")
 	}
+	if ps.AI != store.AIOff && ps.AI != store.AIAsk && ps.AI != store.AIAll {
+		return fail(http.StatusBadRequest, "pick how much AI to use")
+	}
 	v := &ps.Voice
 	if _, ok := app.Personalities[v.Personality]; !ok && v.Personality != "custom" {
 		return fail(http.StatusBadRequest, "pick one of the personalities")

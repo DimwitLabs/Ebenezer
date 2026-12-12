@@ -116,9 +116,9 @@ func cleanSpends(raw []chatSpend, e *Expenses, today time.Time) ([]store.Spend, 
 }
 
 func (a *App) SpendChat(ctx context.Context, p *store.Portfolio, message string, history []ChatTurn) (*ChatResult, error) {
-	key := a.Secret(ctx, OpenRouterKey)
+	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
-		return nil, ErrNoAI
+		return nil, noAI(p, store.AIAsk)
 	}
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {
@@ -259,9 +259,9 @@ Reply with JSON only:
 Use category names and items exactly as written. Each category may appear in at most one join or rename.`
 
 func (a *App) TidyCategories(ctx context.Context, p *store.Portfolio, feedback string, previous []TidyChange) (TidyProposal, error) {
-	key := a.Secret(ctx, OpenRouterKey)
+	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
-		return TidyProposal{}, ErrNoAI
+		return TidyProposal{}, noAI(p, store.AIAsk)
 	}
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {
@@ -417,9 +417,9 @@ the terms came from, as a bare domain. Never guess.`
 
 // LookUpTerms asks the model for a card's terms; ":online" lets it read the issuer's site, and models without web search answer from what they know.
 func (a *App) LookUpTerms(ctx context.Context, p *store.Portfolio, bank, card string) (CardTerms, error) {
-	key := a.Secret(ctx, OpenRouterKey)
+	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
-		return CardTerms{}, ErrNoAI
+		return CardTerms{}, noAI(p, store.AIAsk)
 	}
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {

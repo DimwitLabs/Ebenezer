@@ -67,14 +67,20 @@ column holds the house, gets the house in front, so "Blue Chip Fund" from "Pickw
 are ones that are not data at all, such as totals, headers repeated mid-file, or blank lines.
 Never merge or invent rows. When nothing needs doing, return rows as they are.
 
+The sample rows are made up, for privacy. Each has the shape of a real row, but its names are other
+letters, its digits other digits and its dates other dates, in the same format. Only the words that
+lay a file out are real: a field's own choices, a one- or two-letter code, common statement words
+like Buy or Sell and a totals row's "Total". The script runs on the real rows, so go by
+the column, the layout and the shape of a value, never by a made-up name or number.
+
 summary: one plain sentence, under 30 words, saying what the script does to these rows.
 steps: one short sentence per decision the script makes, naming the columns it reads, such as
 "Charges adds Brokerage, Transaction Charges and Stamp Duty." Leave out fields taken as they are.`
 
 func (a *App) TidyScript(ctx context.Context, p *store.Portfolio, ask TidyAsk) (Tidy, error) {
-	key := a.Secret(ctx, OpenRouterKey)
+	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
-		return Tidy{}, ErrNoAI
+		return Tidy{}, noAI(p, store.AIAsk)
 	}
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {
@@ -91,7 +97,7 @@ func (a *App) TidyScript(ctx context.Context, p *store.Portfolio, ask TidyAsk) (
 	if err != nil {
 		return Tidy{}, err
 	}
-	user := fmt.Sprintf("Fields: %s\nThe file's columns: %s\nColumns matched to no field: %s\nSample rows, matched to fields, each with its original row: %s",
+	user := fmt.Sprintf("Fields: %s\nThe file's columns: %s\nColumns matched to no field: %s\nMade-up sample rows, matched to fields, each with its original row: %s",
 		fields, strings.Join(ask.Columns, ", "), strings.Join(ask.Unused, ", "), rows)
 	if ask.Holdings {
 		user += "\n\nThe file lists what is held now, one row per holding, not trades. Each row becomes one purchase: the amount is the total put in (not a SIP or instalment), the quantity or units is what is held, and the date is when the list was true."
@@ -186,9 +192,9 @@ above each folio." Under 8 steps.`
 
 // StatementScript writes a reader for a statement's text; like TidyScript, the reader runs only in the browser's sandbox.
 func (a *App) StatementScript(ctx context.Context, p *store.Portfolio, ask StatementAsk) (Tidy, error) {
-	key := a.Secret(ctx, OpenRouterKey)
+	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
-		return Tidy{}, ErrNoAI
+		return Tidy{}, noAI(p, store.AIAsk)
 	}
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {

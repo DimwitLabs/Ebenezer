@@ -33,6 +33,9 @@ func (s *Server) aiFailure(r *http.Request, u *store.User, err error, to, meanwh
 	if !errors.Is(err, app.ErrNoAI) {
 		return fail(http.StatusBadGateway, "I couldn't get an answer just now: %v", err)
 	}
+	if errors.Is(err, app.ErrAIOff) {
+		return &apiError{status: http.StatusConflict, code: "ai_off", message: strings.TrimSpace(fmt.Sprintf("AI is turned off for this portfolio. Change How Much AI under Settings and I can %s. %s", to, meanwhile))}
+	}
 	if u.IsOwner {
 		return &apiError{status: http.StatusConflict, code: "no_ai", message: strings.TrimSpace(fmt.Sprintf("Connect an AI model in Admin and I can %s. %s", to, meanwhile))}
 	}

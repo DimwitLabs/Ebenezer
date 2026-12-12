@@ -945,7 +945,7 @@ func (a *App) news(ctx context.Context, portfolioID string) (string, error) {
 var ErrTooSoon = errors.New("checked a moment ago")
 
 func (a *App) newsAI(ctx context.Context, p *store.Portfolio) (*news.AI, error) {
-	key := a.Secret(ctx, OpenRouterKey)
+	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
 		return nil, nil
 	}
@@ -967,7 +967,7 @@ func (a *App) JudgeOne(ctx context.Context, p *store.Portfolio, id int64) (store
 		return it, err
 	}
 	if ai == nil {
-		return it, ErrNoAI
+		return it, noAI(p, store.AIAsk)
 	}
 	judge, err := news.LoadJudge(p.Settings.News.Judge)
 	if err != nil {

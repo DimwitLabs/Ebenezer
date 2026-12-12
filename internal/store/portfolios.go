@@ -34,6 +34,34 @@ type NewsSettings struct {
 	Judge      json.RawMessage `json:"judge,omitempty"`
 }
 
+const (
+	AIOff = "none"
+	AIAsk = "ask"
+	AIAll = "all"
+)
+
+// AllowsAI reports whether the portfolio's level reaches a feature that needs the given one.
+func (p *Portfolio) AllowsAI(need string) bool {
+	switch p.Settings.AI {
+	case AIOff:
+		return false
+	case AIAsk:
+		return need == AIAsk
+	}
+	return true
+}
+
+// LowestAI is the most private of the levels given; a level never saved counts as AIAll, as it does for its portfolio.
+func LowestAI(levels []string) string {
+	low := AIAll
+	for _, l := range levels {
+		if l == AIOff || (l == AIAsk && low == AIAll) {
+			low = l
+		}
+	}
+	return low
+}
+
 type Voice struct {
 	Personality  string `json:"personality"`
 	Custom       string `json:"custom"`
@@ -52,14 +80,16 @@ type ReportSettings struct {
 }
 
 type PortfolioSettings struct {
-	Benchmark    string            `json:"benchmark"`
-	Inflation    float64           `json:"inflation"`
-	XIRRMinDays  int               `json:"xirrMinDays"`
-	MorningCount string            `json:"morningCount"`
-	News         NewsSettings      `json:"news"`
-	Voice        Voice             `json:"voice"`
-	Report       ReportSettings    `json:"report"`
-	Moves        map[string]string `json:"moves"`
+	Benchmark    string       `json:"benchmark"`
+	Inflation    float64      `json:"inflation"`
+	XIRRMinDays  int          `json:"xirrMinDays"`
+	MorningCount string       `json:"morningCount"`
+	News         NewsSettings `json:"news"`
+	Voice        Voice        `json:"voice"`
+	// AI is how far the model reaches: AIOff, AIAsk (chats and imports the user starts) or AIAll (also the notes and the news read).
+	AI     string            `json:"ai"`
+	Report ReportSettings    `json:"report"`
+	Moves  map[string]string `json:"moves"`
 	// Parts makes this a grouped portfolio: the portfolios it merges, read-only, in place of sections of its own.
 	Parts []string `json:"parts,omitempty"`
 	// derived by the app, where the colour rules live, and saved whenever the colour changes
@@ -74,6 +104,7 @@ func DefaultPortfolioSettings() PortfolioSettings {
 		MorningCount: "07:30",
 		News:         NewsSettings{Enabled: true, Times: []string{"07:00", "18:30", "23:30"}, WindowDays: 3, PerScrip: 6, AIJudge: true},
 		Voice:        Voice{Personality: "accountant", Tone: "dry"},
+		AI:           AIAll,
 		Report: ReportSettings{Time: "08:00", To: []string{}, Days: []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
 			Sections: []string{"summary", "note", "sections", "movers", "news", "health"}},
 		Moves: map[string]string{},

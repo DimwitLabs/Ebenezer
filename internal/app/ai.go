@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/DimwitLabs/ebenezer/internal/openrouter"
+	"github.com/DimwitLabs/ebenezer/internal/store"
 	"net/http"
 	"sort"
 	"strconv"
@@ -98,6 +99,22 @@ const echoTest = "Nifty 50 against Parag Parikh Flexi Cap Fund at HDFC Bank"
 
 func Redacted(text string) bool {
 	return placeholder.MatchString(text)
+}
+
+// aiKey is the OpenRouter key when the portfolio's level allows the feature, and empty otherwise, which every caller already treats as no model.
+func (a *App) aiKey(ctx context.Context, p *store.Portfolio, need string) string {
+	if !p.AllowsAI(need) {
+		return ""
+	}
+	return a.Secret(ctx, OpenRouterKey)
+}
+
+// noAI is the error for an empty aiKey: the level's doing, or no key at all.
+func noAI(p *store.Portfolio, need string) error {
+	if !p.AllowsAI(need) {
+		return ErrAIOff
+	}
+	return ErrNoAI
 }
 
 func (a *App) ai(key string) openrouter.Client {

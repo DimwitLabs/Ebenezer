@@ -188,6 +188,26 @@ CREATE TABLE IF NOT EXISTS {s}.news (
 );
 CREATE INDEX IF NOT EXISTS news_portfolio_idx ON {s}.news (portfolio_id, published_at DESC);
 
+-- Read and saved-for-later are each person's own, as a portfolio can have several people on it.
+CREATE TABLE IF NOT EXISTS {s}.news_marks (
+	user_id  uuid NOT NULL REFERENCES {s}.users (id) ON DELETE CASCADE,
+	news_id  bigint NOT NULL REFERENCES {s}.news (id) ON DELETE CASCADE,
+	read_at  timestamptz,
+	saved_at timestamptz,
+	PRIMARY KEY (user_id, news_id)
+);
+CREATE INDEX IF NOT EXISTS news_marks_news_idx ON {s}.news_marks (news_id);
+
+-- Ebenezer's read of the signal stories, one per portfolio, written after a news run; sees is what the model was sent.
+CREATE TABLE IF NOT EXISTS {s}.news_digests (
+	portfolio_id uuid PRIMARY KEY REFERENCES {s}.portfolios (id) ON DELETE CASCADE,
+	body         text NOT NULL,
+	sees         text NOT NULL DEFAULT '',
+	signal       int NOT NULL DEFAULT 0,
+	noise        int NOT NULL DEFAULT 0,
+	generated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- Ebenezer's notes as the model wrote them, keyed by the plain fact each one says, so a fact that
 -- has not changed keeps its wording and only new facts go back to the model.
 CREATE TABLE IF NOT EXISTS {s}.voiced_notes (

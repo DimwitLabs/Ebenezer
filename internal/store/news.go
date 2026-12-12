@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -20,6 +21,70 @@ type NewsItem struct {
 	Category    string     `json:"category"`
 	Reason      string     `json:"reason"`
 	Also        int        `json:"also"`
+	// Read and Saved are one person's own marks, filled by MarkedNews and false everywhere else.
+	Read  bool `json:"read"`
+	Saved bool `json:"saved"`
+}
+
+// NewsDigest is Ebenezer's read of a portfolio's signal stories; Sees is what the model was sent to write it.
+type NewsDigest struct {
+	Text        string    `json:"text"`
+	Sees        string    `json:"sees"`
+	Signal      int       `json:"signal"`
+	Noise       int       `json:"noise"`
+	GeneratedAt time.Time `json:"generatedAt"`
+}
+
+// MarkedNews sets Read and Saved on items in place, from one person's marks.
+func (s *Store) MarkedNews(ctx context.Context, userID string, items []NewsItem) error {
+	at := map[int64]int{}
+	ids := make([]int64, len(items))
+	for i, it := range items {
+		at[it.ID], ids[i] = i, it.ID
+	}
+	rows, err := s.pool.Query(ctx, s.q(`SELECT news_id, read_at IS NOT NULL, saved_at IS NOT NULL FROM {s}.news_marks WHERE user_id = $1 AND news_id = ANY($2)`), userID, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var read, saved bool
+		if err := rows.Scan(&id, &read, &saved); err != nil {
+			return err
+		}
+		items[at[id]].Read, items[at[id]].Saved = read, saved
+	}
+	return rows.Err()
+}
+
+// MarkNews sets one person's read or saved mark on stories of this portfolio; a nil mark is left as it was, and a story of another portfolio is passed over.
+func (s *Store) MarkNews(ctx context.Context, userID, portfolioID string, ids []int64, read, saved *bool) error {
+	_, err := s.pool.Exec(ctx, s.q(`INSERT INTO {s}.news_marks AS m (user_id, news_id, read_at, saved_at)
+		SELECT $1, id, CASE WHEN $4::boolean THEN now() END, CASE WHEN $5::boolean THEN now() END FROM {s}.news WHERE portfolio_id = $2 AND id = ANY($3)
+		ON CONFLICT (user_id, news_id) DO UPDATE SET
+			read_at = CASE WHEN $4::boolean IS NULL THEN m.read_at WHEN $4::boolean THEN coalesce(m.read_at, now()) END,
+			saved_at = CASE WHEN $5::boolean IS NULL THEN m.saved_at WHEN $5::boolean THEN coalesce(m.saved_at, now()) END`),
+		userID, portfolioID, ids, read, saved)
+	return err
+}
+
+// NewsDigest returns the portfolio's stored read, or nil when none has been written.
+func (s *Store) NewsDigest(ctx context.Context, portfolioID string) (*NewsDigest, error) {
+	var d NewsDigest
+	err := s.pool.QueryRow(ctx, s.q(`SELECT body, sees, signal, noise, generated_at FROM {s}.news_digests WHERE portfolio_id = $1`), portfolioID).
+		Scan(&d.Text, &d.Sees, &d.Signal, &d.Noise, &d.GeneratedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &d, err
+}
+
+func (s *Store) SaveNewsDigest(ctx context.Context, portfolioID string, d NewsDigest) error {
+	_, err := s.pool.Exec(ctx, s.q(`INSERT INTO {s}.news_digests (portfolio_id, body, sees, signal, noise) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (portfolio_id) DO UPDATE SET body = EXCLUDED.body, sees = EXCLUDED.sees, signal = EXCLUDED.signal, noise = EXCLUDED.noise, generated_at = now()`),
+		portfolioID, d.Text, d.Sees, d.Signal, d.Noise)
+	return err
 }
 
 // SaveNews stores stories; one already judged keeps its first verdict, so a later run never flips what the reader saw.

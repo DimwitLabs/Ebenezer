@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pasted Tables:** A copied sheet is read by its tabs whatever commas its cells hold, a stray quote no longer swallows the rows after it, two columns with one name both survive, and figures written like 1,450.50 match their field.
 - **Report A Bug:** Open An Issue went to a repository address that does not exist; it now opens the right one.
 - **Amounts As You Say Them:** 1.8L, 2 crore and 45k are read as numbers, and a figure I can't read is turned away when you save it, rather than counted as a cost nobody knows.
+- **Security:** Built with Go 1.27.5, past new advisories in its standard library.
 
 ## [0.2.1] - 2026-12-09
 

@@ -266,6 +266,7 @@ export interface NoteLine {
 export interface Note {
   lead: string;
   sees?: string;
+  writing?: boolean;
   lines: NoteLine[];
   signoff: string;
 }
@@ -295,7 +296,7 @@ export interface Summary {
   benchmark: string;
   cardsOwed: number;
   note: Note;
-  tabNotes: Record<string, { lines: NoteLine[]; quiet?: string; sees?: string }>;
+  tabNotes: Record<string, { lines: NoteLine[]; quiet?: string; sees?: string; writing?: boolean }>;
   notesPending: boolean;
 }
 

@@ -127,9 +127,10 @@ var tabbook = map[string]tabPhrases{
 }
 
 type TabNote struct {
-	Lines []NoteLine `json:"lines"`
-	Quiet string     `json:"quiet,omitempty"`
-	Sees  string     `json:"sees,omitempty"`
+	Lines   []NoteLine `json:"lines"`
+	Quiet   string     `json:"quiet,omitempty"`
+	Sees    string     `json:"sees,omitempty"`
+	Writing bool       `json:"writing,omitempty"`
 }
 
 // TabNotes are keyed "overview" or by section id.

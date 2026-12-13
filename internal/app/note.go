@@ -19,6 +19,8 @@ type Note struct {
 	Lines   []NoteLine `json:"lines"`
 	Signoff string     `json:"signoff"`
 	Sees    string     `json:"sees,omitempty"`
+	// Set only for a note the model is rewriting now; the page waits on it instead of showing Lead and Lines.
+	Writing bool `json:"writing,omitempty"`
 }
 
 var Personalities = map[string]string{

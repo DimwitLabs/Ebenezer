@@ -124,12 +124,12 @@ func (a *App) VoicedNotes(ctx context.Context, p *store.Portfolio, sum *Portfoli
 		slog.Error("[notes/settings]: reading settings failed", "err", err)
 		return note, tabs, false
 	}
-	stale := false
+	var stale []string
 	for _, s := range sl {
 		w, ok := saved[s.id]
 		fresh := ok && w.Key == s.key(v, ModelFor(is, p))
 		if !fresh {
-			stale = true
+			stale = append(stale, s.id)
 		}
 		if s.id == "today" {
 			note.Sees = s.ledger
@@ -150,11 +150,23 @@ func (a *App) VoicedNotes(ctx context.Context, p *store.Portfolio, sum *Portfoli
 		}
 		tabs[s.id] = t
 	}
-	if stale && a.mayVoice(ctx, p.ID) {
+	if len(stale) > 0 && a.mayVoice(ctx, p.ID) {
 		a.startQuietly("notes", p.ID)
 		pending = true
 	}
-	return note, tabs, pending || a.Running("notes", p.ID)
+	pending = pending || a.Running("notes", p.ID)
+	if pending {
+		for _, id := range stale {
+			if id == "today" {
+				note.Writing = true
+				continue
+			}
+			t := tabs[id]
+			t.Writing = true
+			tabs[id] = t
+		}
+	}
+	return note, tabs, pending
 }
 
 func toneOr(tone string) string {

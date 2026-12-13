@@ -26,6 +26,7 @@ export function EbenezerNote({
   action,
   lines,
   sees,
+  writing,
   signoff,
   meta,
   className = "",
@@ -35,6 +36,7 @@ export function EbenezerNote({
   action?: Note["action"];
   lines: Note[];
   sees?: string;
+  writing?: boolean;
   signoff?: string;
   meta: string;
   className?: string;
@@ -52,7 +54,9 @@ export function EbenezerNote({
           <md-icon>visibility</md-icon>
         </md-icon-button>
       </div>
-      {quiet ? (
+      {writing ? (
+        <Empty icon="edit_note" title="Writing This Note" line="I'm reading your ledger. My note appears here in a moment." />
+      ) : quiet ? (
         <Empty icon="done_all" title={quiet} />
       ) : (
         <div className="note-lead">
@@ -60,7 +64,7 @@ export function EbenezerNote({
           <Go action={action} />
         </div>
       )}
-      {lines.length > 0 && (
+      {!writing && lines.length > 0 && (
         <ul className="note-list">
           {lines.map((l) => (
             <li key={l.text}>
@@ -73,7 +77,7 @@ export function EbenezerNote({
           ))}
         </ul>
       )}
-      {signoff && <p className="note-foot">{signoff}</p>}
+      {!writing && signoff && <p className="note-foot">{signoff}</p>}
       {seeing && <SeesDialog help="The plain text sent to the model to write this note, along with your instructions from Settings." text={sees ?? null} written onClose={() => setSeeing(false)} />}
     </div>
   );
@@ -102,6 +106,7 @@ export function Notes({ id, summary, onOpen }: { id: string; summary: Summary; o
       action={first?.action}
       lines={rest}
       sees={tab.sees}
+      writing={tab.writing}
       meta={priced ? (summary.pricedOn ? `Prices from ${date(summary.pricedOn)}` : "No prices fetched yet") : "From your rows"}
     />
   );

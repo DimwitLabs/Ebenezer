@@ -216,12 +216,12 @@ function Future({ summary }: { summary: Summary }) {
 }
 
 function Note({ summary, onOpen }: { summary: Summary; onOpen: (tab: string) => void }) {
-  const { lead, sees, lines = [], signoff } = summary.note;
+  const { lead, sees, writing, lines = [], signoff } = summary.note;
   const notes = lines.map((l) => {
     const s = l.section ? summary.sectionList.find((x) => x.id === l.section) : undefined;
     return { icon: l.icon, text: l.text, action: s ? { label: `Open ${s.name}`, onClick: () => onOpen(tabOf(s)) } : undefined };
   });
-  return <EbenezerNote className="s4" lead={lead} lines={notes} sees={sees} signoff={signoff} meta={summary.pricedOn ? `Prices from ${date(summary.pricedOn)}` : "No prices fetched yet"} />;
+  return <EbenezerNote className="s4" lead={lead} lines={notes} sees={sees} writing={writing} signoff={signoff} meta={summary.pricedOn ? `Prices from ${date(summary.pricedOn)}` : "No prices fetched yet"} />;
 }
 
 function WealthTiles({ summary, minDays }: { summary: Summary; minDays: number }) {

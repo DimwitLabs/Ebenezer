@@ -5,6 +5,20 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.5] - 2026-12-13
+
+### Changed
+
+- **The Site's Front Page:** Rebuilt as a walk through the app on sample screens that change as you scroll.
+- **Notes Being Written:** While the model writes a note, its card says so and waits, where it used to show the phrasebook note and then swap it.
+- **Private By Design:** The four promises are now four tiles.
+
+### Fixed
+
+- **Lengths Of Time:** My notes and answers say how long in years, months and days, where they used to give a bare count of days.
+- **Stock Names:** A stock listed on both exchanges now always carries its NSE name and ticker, whatever your broker or BSE calls it. News is searched by that name too, so it is about the Indian company.
+- **Lakh And Crore:** Amounts are written without a space, as in ₹9L and ₹1.19Cr.
+
 ## [0.2.4] - 2026-12-12
 
 ### Added

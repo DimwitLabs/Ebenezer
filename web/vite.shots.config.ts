@@ -7,7 +7,7 @@ import pkg from "./package.json" with { type: "json" };
 
 const web = fileURLToPath(new URL(".", import.meta.url));
 
-// The site's screenshots come from the real app on sample data; this serves it for shots/capture.mjs and is never deployed.
+// The real app on sample data, for looking at screens without a server. It is never deployed.
 export default defineConfig({
   root: `${web}shots`,
   publicDir: `${web}public`,

@@ -1,53 +1,15 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
 import "../../css/landing.css";
 
-import sizes from "./sizes.json";
-
-const SIZES: Record<string, number[]> = sizes;
-
-// Screenshots with a phone-width capture of the app's own phone layout.
-const PHONE = new Set(["today-past", "today-future", "money-sits", "against-index"]);
-
-const shot = (name: string) => `/img/shots/${name}.webp`;
-const box = (name: string) => ({ width: SIZES[name]?.[0], height: SIZES[name]?.[1] });
-
-// Both themes are in the page and CSS shows the one matching the site's toggle; a hidden lazy image is never fetched.
-export function Pic({ name, alt, phone = PHONE.has(name) }: { name: string; alt: string; phone?: boolean }) {
+// Scroll-snap targets, one per stage, so the page settles on a stage instead of gliding past it.
+export function Snaps({ stages }: { stages: number }) {
   return (
     <>
-      {(["light", "dark"] as const).map((t) => (
-        <picture key={t} className={`only-${t}`}>
-          {phone && <source srcSet={shot(`${name}-phone-${t}`)} media="(max-width: 37.5em)" {...box(`${name}-phone`)} />}
-          <img src={shot(`${name}-${t}`)} alt={alt} loading="lazy" {...box(name)} />
-        </picture>
+      {Array.from({ length: stages }, (_, i) => (
+        <span key={i} className="snap" style={{ "--i": i } as CSSProperties} />
       ))}
     </>
-  );
-}
-
-// The hero is the page's largest paint, so it is one picture fetched first; it follows the system theme, which the site's toggle matches unless set by hand.
-export function Hero({ alt }: { alt: string }) {
-  return (
-    <picture>
-      <source media="(max-width: 37.5em) and (prefers-color-scheme: dark)" srcSet={shot("today-phone-dark")} {...box("today-phone")} />
-      <source media="(max-width: 37.5em)" srcSet={shot("today-phone-light")} {...box("today-phone")} />
-      <source media="(prefers-color-scheme: dark)" srcSet={shot("today-dark")} {...box("today")} />
-      <img src={shot("today-light")} alt={alt} fetchPriority="high" {...box("today")} />
-    </picture>
-  );
-}
-
-const EYES = { past: [8, 12.8], present: [9.6, 14.4], future: [11.2, 16] } as const;
-
-export function Ghost({ when }: { when: keyof typeof EYES }) {
-  const [a, b] = EYES[when];
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-      <path d="M5 19.5V11a7 7 0 0 1 14 0v8.5a2.33 2.33 0 0 1-4.67 0 2.33 2.33 0 0 1-4.66 0A2.33 2.33 0 0 1 5 19.5Z" />
-      <ellipse cx={a} cy="11" rx="1.2" ry="1.7" fill="currentColor" stroke="none" />
-      <ellipse cx={b} cy="11" rx="1.2" ry="1.7" fill="currentColor" stroke="none" />
-    </svg>
   );
 }
 
@@ -81,5 +43,55 @@ export function Copy({ text }: { text: string }) {
         {said}
       </span>
     </div>
+  );
+}
+
+export type Line = (string | [figure: string, colour: "up" | "down"])[];
+
+const text = (p: Line[number]) => (typeof p === "string" ? p : p[0]);
+const lengthOf = (line: Line) => line.reduce((n, p) => n + text(p).length, 0);
+
+function upTo(line: Line, n: number): ReactNode[] {
+  const out: ReactNode[] = [];
+  let left = n;
+  for (const [i, p] of line.entries()) {
+    if (left <= 0) break;
+    const part = text(p).slice(0, left);
+    left -= part.length;
+    out.push(
+      typeof p === "string" ? (
+        part
+      ) : (
+        <b key={i} className={p[1]}>
+          {part}
+        </b>
+      ),
+    );
+  }
+  return out;
+}
+
+// Every line also sits unseen in the same cell, so the box keeps the height of the longest and nothing below it moves.
+export function Typed({ lines }: { lines: Line[] }) {
+  const [at, setAt] = useState({ line: 0, n: lengthOf(lines[0]) });
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const done = at.n >= lengthOf(lines[at.line]);
+    const t = setTimeout(() => setAt(done ? { line: (at.line + 1) % lines.length, n: 0 } : { line: at.line, n: at.n + 1 }), done ? 3200 : 38);
+    return () => clearTimeout(t);
+  }, [at, lines]);
+  return (
+    <p className="verdict">
+      {lines.map((l, i) => (
+        <span key={i} className="vsize" aria-hidden="true">
+          {upTo(l, Infinity)}
+        </span>
+      ))}
+      <span aria-hidden="true">
+        {upTo(lines[at.line], at.n)}
+        <span className="caret" />
+      </span>
+      <span className="sr">{lines[0].map(text).join("")}</span>
+    </p>
   );
 }

@@ -98,8 +98,8 @@ func TestCoverNotesUseTheirNumbers(t *testing.T) {
 		got = append(got, l.Text)
 	}
 	want := []string{
-		"No health cover is listed, so a hospital bill would come out of your ₹3.25 L in savings and deposits.",
-		"Your ₹1.00 Cr of life cover clears what you owe 33× over and leaves ₹97.00 L for your family.",
+		"No health cover is listed, so a hospital bill would come out of your ₹3.25L in savings and deposits.",
+		"Your ₹1.00Cr of life cover clears what you owe 33× over and leaves ₹97.00L for your family.",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("notes =\n%q\nwant\n%q", got, want)

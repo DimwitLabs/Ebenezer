@@ -10,7 +10,7 @@ import (
 	"github.com/DimwitLabs/ebenezer/internal/openrouter"
 )
 
-const testLedger = `Section "Stocks" (stocks): value ₹69,366, put in ₹1.10 L, XIRR (25.8%) a year, against (3.3%) for the same money in Nifty 50, over 646 days.
+const testLedger = `Section "Stocks" (stocks): value ₹69,366, put in ₹1.10L, XIRR (25.8%) a year, against (3.3%) for the same money in Nifty 50, over 646 days.
   Reliance Industries Ltd: XIRR (10.9%).
   ITC Ltd: value ₹26,600, cost ₹45,020, XIRR (25.7%); loss ₹18,420, 40.9%, 38.3% of the section, FMCG.
   Parag Parikh Flexi Cap Fund - Direct Plan - Growth: value ₹61,359.`

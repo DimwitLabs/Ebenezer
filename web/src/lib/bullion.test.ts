@@ -30,7 +30,7 @@ describe("metalSays", () => {
   it("explains a loss only when more was paid than the metal is worth", () => {
     const paid = metalSays({ ...band, cost: "1,80,000" }, rates);
     expect(paid.worth?.title).toBe("The metal alone is worth ₹48,895 today");
-    expect(paid.worth?.line).toBe("5 g of 18K at ₹9,779 a gram. I count the metal, so the ₹1.31 L of making charges and stones shows as a loss.");
+    expect(paid.worth?.line).toBe("5 g of 18K at ₹9,779 a gram. I count the metal, so the ₹1.31L of making charges and stones shows as a loss.");
     expect(paid.then).toBeUndefined();
     expect(metalSays({ ...band, cost: "30000" }, rates).worth?.line).toBe("5 g of 18K at ₹9,779 a gram.");
     expect(metalSays(band, rates).worth?.line).toBe("5 g of 18K at ₹9,779 a gram.");

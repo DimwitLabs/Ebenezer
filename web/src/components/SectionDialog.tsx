@@ -18,7 +18,7 @@ const NOTE_HINT: Record<string, string> = {
   bonds: "SGBs held to maturity for the tax-free gain.",
   crypto: "A small bet, never more than 5% of what I own.",
   gold: "Only the coins are savings; the jewellery stays in the family.",
-  loans: "Home loan. Prepaying ₹1 L each March.",
+  loans: "Home loan. Prepaying ₹1L each March.",
   property: "The flat we live in. Not for sale.",
   insurance: "Term plan for me; health cover through work too.",
 };

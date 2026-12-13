@@ -193,8 +193,8 @@ The note shown on Today, one line of text per entry.
   "portfolio": "household",
   "asOf": "2026-12-11T19:40:12+05:30",
   "lines": [
-    "What you own is worth 1.00 Cr against 76.37 L put in.",
-    "You owe 31.20 L, 31% of what you own."
+    "What you own is worth 1.00Cr against 76.37L put in.",
+    "You owe 31.20L, 31% of what you own."
   ],
   "signoff": "Ebenezer is a sceptical accountant, not a licensed adviser. Check before you act."
 }

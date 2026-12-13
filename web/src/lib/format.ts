@@ -15,8 +15,8 @@ export function price(n: number): string {
 
 export function short(n: number): string {
   const a = Math.abs(n);
-  if (a >= 1e7) return bracket(n < 0, `₹${(a / 1e7).toFixed(a >= 1e9 ? 0 : 2)}\u202FCr`);
-  if (a >= 1e5) return bracket(n < 0, `₹${(a / 1e5).toFixed(2)}\u202FL`);
+  if (a >= 1e7) return bracket(n < 0, `₹${(a / 1e7).toFixed(a >= 1e9 ? 0 : 2)}Cr`);
+  if (a >= 1e5) return bracket(n < 0, `₹${(a / 1e5).toFixed(2)}L`);
   return bracket(Math.round(a) > 0 && n < 0, `₹${inr.format(Math.round(a))}`);
 }
 

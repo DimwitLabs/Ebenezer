@@ -406,7 +406,7 @@ func TestReportPreview(t *testing.T) {
 	}
 	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
-	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), "Family") || !strings.Contains(string(body), "₹1.00\u202fL") {
+	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), "Family") || !strings.Contains(string(body), "₹1.00L") {
 		t.Fatalf("report %d: %.400s", res.StatusCode, body)
 	}
 }

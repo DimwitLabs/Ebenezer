@@ -21,11 +21,43 @@ func Short(n float64) string {
 		if a >= 1e9 {
 			digits = 0
 		}
-		return bracket(n < 0, fmt.Sprintf("₹%.*f\u202fCr", digits, a/1e7))
+		return bracket(n < 0, fmt.Sprintf("₹%.*fCr", digits, a/1e7))
 	case a >= 1e5:
-		return bracket(n < 0, fmt.Sprintf("₹%.2f\u202fL", a/1e5))
+		return bracket(n < 0, fmt.Sprintf("₹%.2fL", a/1e5))
 	}
 	return Rupees(n)
+}
+
+// Span counts back from today on the calendar, so the same number of days can read a day differently across a leap year or a short month.
+func Span(days int) string {
+	to := Today()
+	from := to.AddDate(0, 0, -days)
+	y, m, d := to.Year()-from.Year(), int(to.Month())-int(from.Month()), to.Day()-from.Day()
+	if d < 0 {
+		m--
+		d += to.AddDate(0, 0, -to.Day()).Day()
+	}
+	if m < 0 {
+		y--
+		m += 12
+	}
+	var parts []string
+	for _, p := range []struct {
+		n    int
+		one  string
+		many string
+	}{{y, "year", "years"}, {m, "month", "months"}, {d, "day", "days"}} {
+		if p.n > 0 {
+			parts = append(parts, plural(p.n, p.one, p.many))
+		}
+	}
+	switch len(parts) {
+	case 0:
+		return "0 days"
+	case 1:
+		return parts[0]
+	}
+	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
 }
 
 // Compact shows thousands as k, then lakh and crore, so a note says "₹2k" rather than "₹2,046".

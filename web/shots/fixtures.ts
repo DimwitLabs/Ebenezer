@@ -1061,7 +1061,7 @@ export const jobs: Job[] = [
     description: "Records today's net worth for the Past chart",
     portfolio: true,
     running: false,
-    lastRun: run(9004, "snapshot", weekday, 18, 48, "Net worth ₹48.60 L", [["Net worth", "₹48.60 L"]], PID, 2),
+    lastRun: run(9004, "snapshot", weekday, 18, 48, "Net worth ₹48.60L", [["Net worth", "₹48.60L"]], PID, 2),
     next: "After prices and crypto",
   },
   {

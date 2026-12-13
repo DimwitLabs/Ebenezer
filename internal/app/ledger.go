@@ -100,7 +100,7 @@ func (l *ledger) ret(r value.Returns) string {
 		return "not measurable (no dated money in or out)"
 	}
 	if !r.Eligible {
-		return fmt.Sprintf("not shown yet (money in for %d days; XIRR waits for %d)", r.Days, l.p.Settings.XIRRMinDays)
+		return fmt.Sprintf("not shown yet (money in for %s; XIRR waits for %d days)", Span(r.Days), l.p.Settings.XIRRMinDays)
 	}
 	s := "unknown"
 	if r.XIRR != nil {
@@ -109,7 +109,7 @@ func (l *ledger) ret(r value.Returns) string {
 	if r.Benchmark != nil {
 		s += fmt.Sprintf(", against %s for the same money in %s", Pct(*r.Benchmark), l.sum.Benchmark)
 	}
-	return s + fmt.Sprintf(", over %d days", r.Days)
+	return s + ", over " + Span(r.Days)
 }
 
 func (l *ledger) head() {
@@ -243,7 +243,7 @@ func (l *ledger) positions(sec store.Section, r value.Result, detail bool) {
 			more = append(more, pos.Group)
 		}
 		if pos.Days > 0 {
-			more = append(more, fmt.Sprintf("held %d days", pos.Days))
+			more = append(more, "held "+Span(pos.Days))
 		}
 		if pos.Stale {
 			more = append(more, "no price yet")
@@ -578,7 +578,7 @@ func (l *ledger) overTime() error {
 		}
 	}
 	if first := firstFlow(flows); !first.IsZero() {
-		l.line("Money first went in on %s, %d days ago.", first.Format("2 Jan 2006"), int(today.Sub(first).Hours()/24))
+		l.line("Money first went in on %s, %s ago.", first.Format("2 Jan 2006"), Span(int(today.Sub(first).Hours()/24)))
 	}
 	l.byYear("Money in and out by year", flows)
 	snaps, err := l.a.Store.Snapshots(l.ctx, l.p.ID)
@@ -674,7 +674,7 @@ func (a *App) habits(ctx context.Context, sec *store.Section) (string, error) {
 	}
 	fmt.Fprintf(&b, "  Trading: %d buys and %d sells across %d scrips; realised %s on sales %s.\n", buys, sells, len(list), word, Compact(math.Abs(realised)))
 	if held > 0 {
-		fmt.Fprintf(&b, "  Current holdings were first bought %.0f days ago on average.\n", days/float64(held))
+		fmt.Fprintf(&b, "  Current holdings were first bought %s ago on average.\n", Span(int(math.Round(days/float64(held)))))
 	}
 	cf := value.NeverSold(sec.Kind, rows, prices, Today())
 	if cf.XIRR != nil && sells > 0 {

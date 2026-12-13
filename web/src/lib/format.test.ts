@@ -6,7 +6,7 @@ describe("money", () => {
   it("shows a loss in brackets", () => {
     expect(money(-1234)).toBe("(₹1,234)");
     expect(money(123456)).toBe("₹1,23,456");
-    expect(short(-480000)).toBe("(₹4.80\u202FL)");
+    expect(short(-480000)).toBe("(₹4.80L)");
     expect(signed(-4847)).toBe("(₹4,847)");
     expect(signed(4847)).toBe("+₹4,847");
     expect(pct(-0.371)).toBe("(37.1%)");

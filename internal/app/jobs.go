@@ -219,15 +219,16 @@ func (a *App) lastTradingDay(ctx context.Context) (time.Time, []market.Quote, er
 	return time.Time{}, nil, errors.New("no NSE bhavcopy in the last week")
 }
 
-func toStore(qs []market.Quote, skipSymbol map[string]bool) ([]store.Security, []store.Price) {
+// toStore leaves out the ticker and name of every ISIN in onNSE, so a scrip listed on both exchanges keeps what NSE calls it.
+func toStore(qs []market.Quote, onNSE map[string]bool) ([]store.Security, []store.Price) {
 	secs := make([]store.Security, 0, len(qs))
 	prices := make([]store.Price, 0, len(qs))
 	for _, q := range qs {
-		sym := q.Symbol
-		if skipSymbol[q.ISIN] {
-			sym = ""
+		sym, name := q.Symbol, q.Name
+		if onNSE[q.ISIN] {
+			sym, name = "", ""
 		}
-		secs = append(secs, store.Security{ISIN: q.ISIN, Symbol: sym, BSECode: q.BSECode, Name: q.Name, Kind: q.Kind, Category: q.Category, House: q.House})
+		secs = append(secs, store.Security{ISIN: q.ISIN, Symbol: sym, BSECode: q.BSECode, Name: name, Kind: q.Kind, Category: q.Category, House: q.House})
 		prices = append(prices, store.Price{ISIN: q.ISIN, Day: q.Day, Close: q.Close})
 	}
 	return secs, prices
@@ -247,7 +248,6 @@ func (a *App) saveExchanges(ctx context.Context, day time.Time, nse []market.Quo
 	if bseErr != nil {
 		return 0, bseErr, nil
 	}
-	// NSE's ticker is the one people know, so BSE only fills the symbol for BSE-only scrips.
 	secs, prices = toStore(quotes, onNSE)
 	return len(quotes), nil, a.Store.SavePrices(ctx, "bse", secs, prices)
 }

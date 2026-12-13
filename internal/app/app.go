@@ -113,8 +113,10 @@ func (a *App) RebuildHoldings(ctx context.Context, sec *store.Section) error {
 	for _, d := range derived {
 		h := store.Holding{Key: d.Key, ISIN: d.ISIN, Symbol: d.Symbol, Name: d.Name, Quantity: d.Quantity, Cost: d.Cost, Realised: d.Realised, CostUnknown: d.CostUnknown}
 		if sec, ok := known[h.ISIN]; ok {
-			h.Name = sec.Name
-			if h.Symbol == "" || h.Symbol == h.ISIN {
+			if sec.Name != "" {
+				h.Name = sec.Name
+			}
+			if sec.Symbol != "" {
 				h.Symbol = sec.Symbol
 			}
 		}

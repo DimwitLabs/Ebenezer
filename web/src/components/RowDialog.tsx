@@ -56,14 +56,29 @@ function Input({ field, value, onChange }: { field: Field; value: string; onChan
 function shown(field: Field, v: string): string {
   const n = amount(v);
   if (field.type === "date") return date(v);
+  // A card's choices are stored in lower case ("credit", "visa").
+  if (field.type === "choice") return v.charAt(0).toUpperCase() + v.slice(1);
   if (n === null) return v;
   return field.type === "money" ? money(n) : field.type === "percent" ? `${qty(n)}%` : field.type === "number" ? qty(n) : v;
 }
 
 type Entry = { kind: "me"; text: string } | { kind: "eb"; read: RowRead; added?: boolean } | { kind: "err"; text: string };
 
-/** Add a row by saying it: each line is read into a row for the section, shown before anything is saved, and changed by the next line. */
-function TellRow({ section, onAdded, onForm, onNoAI }: { section: Section; onAdded: () => void; onForm: (row: Values) => void; onNoAI: (why: string) => void }) {
+interface TellProps {
+  /** Where a line is posted to be read. */
+  chat: string;
+  fields: Field[];
+  /** What is shown before adding, as in "the row for Stocks" or "the card". */
+  what: string;
+  added: string;
+  /** Saves the row that was read; what it throws is shown, and the row stays open to change. */
+  add: (row: Values) => Promise<void>;
+  onForm: (row: Values) => void;
+  onNoAI: (why: string) => void;
+}
+
+/** Add something by saying it: each line is read into a row, shown before anything is saved, and changed by the next line. */
+export function TellRow({ chat, fields, what, added, add: save, onForm, onNoAI }: TellProps) {
   const say = useSnack();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [draft, setDraft] = useState("");
@@ -71,7 +86,7 @@ function TellRow({ section, onAdded, onForm, onNoAI }: { section: Section; onAdd
   const last = [...entries].reverse().find((x): x is Extract<Entry, { kind: "eb" }> => x.kind === "eb");
   // Only a row not yet added is still open to change; after that the next line starts a new one.
   const pending = last && !last.added ? last.read.row : undefined;
-  const choice = section.fields.find((f) => f.choices?.length);
+  const choice = fields.find((f) => f.choices?.length);
   const other = choice?.choices?.find((c) => c !== pending?.[choice.key]);
 
   const send = async (text: string) => {
@@ -79,7 +94,7 @@ function TellRow({ section, onAdded, onForm, onNoAI }: { section: Section; onAdd
     setDraft("");
     setBusy(true);
     try {
-      const read = await post<RowRead>(`/sections/${section.id}/rows/chat`, { message: text, row: pending });
+      const read = await post<RowRead>(chat, { message: text, row: pending });
       setEntries((xs) => [...xs, { kind: "eb", read }]);
     } catch (err) {
       if (isNoAI(err)) return onNoAI((err as Error).message);
@@ -93,9 +108,8 @@ function TellRow({ section, onAdded, onForm, onNoAI }: { section: Section; onAdd
   const add = async (i: number, row: Values) => {
     setBusy(true);
     try {
-      await post(`/sections/${section.id}/rows`, row);
+      await save(row);
       setEntries((xs) => xs.map((x, j) => (j === i && x.kind === "eb" ? { ...x, added: true } : x)));
-      onAdded();
     } catch (err) {
       say((err as Error).message, true);
     } finally {
@@ -108,14 +122,7 @@ function TellRow({ section, onAdded, onForm, onNoAI }: { section: Section; onAdd
       className="rowchat"
       fresh="Nothing is added until you say so."
       started={entries.length > 0}
-      stage={
-        <Stage
-          heading="What are you adding?"
-          text={`Say it in a line, the way you would to a friend. I'll show you the row for ${section.name} before anything is added.`}
-          starters={[]}
-          onStarter={setDraft}
-        />
-      }
+      stage={<Stage heading="What are you adding?" text={`Say it in a line, the way you would to a friend. I'll show you ${what} before anything is added.`} starters={[]} onStarter={setDraft} />}
       placeholder={entries.length === 0 ? "Describe it in a line" : pending && other ? `A change, like “make it ${other}”` : other ? `Another one, or “make it ${other}”` : "Another one"}
       draft={draft}
       setDraft={setDraft}
@@ -126,7 +133,7 @@ function TellRow({ section, onAdded, onForm, onNoAI }: { section: Section; onAdd
       {entries.map((x, i) => {
         if (x.kind === "me") return <Mine key={i} text={x.text} />;
         if (x.kind === "err") return <ChatError key={i} text={x.text} />;
-        const filled = section.fields.filter((f) => x.read.row[f.key]);
+        const filled = fields.filter((f) => x.read.row[f.key]);
         const live = x === last && !x.added && !busy;
         return (
           <Theirs
@@ -138,7 +145,7 @@ function TellRow({ section, onAdded, onForm, onNoAI }: { section: Section; onAdd
                   <span className="ms" aria-hidden="true">
                     check_circle
                   </span>
-                  Added to {section.name}
+                  {added}
                 </p>
               ) : (
                 live &&
@@ -228,7 +235,19 @@ export default function RowDialog({ section, row, onClose, onDone, onAdded }: Pr
         />
       )}
       {telling ? (
-        <TellRow section={section} onAdded={() => (say("Row added"), (onAdded ?? onDone)())} onForm={(read) => (setValues((s) => ({ ...s, ...read })), setHow("form"))} onNoAI={setNoAI} />
+        <TellRow
+          chat={`/sections/${section.id}/rows/chat`}
+          fields={section.fields}
+          what={`the row for ${section.name}`}
+          added={`Added to ${section.name}`}
+          add={async (read) => {
+            await post(`/sections/${section.id}/rows`, read);
+            say("Row added");
+            (onAdded ?? onDone)();
+          }}
+          onForm={(read) => (setValues((s) => ({ ...s, ...read })), setHow("form"))}
+          onNoAI={setNoAI}
+        />
       ) : (
         <form ref={form} className="rowform" onSubmit={submit}>
           {noAI && <p className="help">{sentence(noAI)}</p>}

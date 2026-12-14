@@ -60,6 +60,8 @@ export function TextField({ value, onChange, onKeyDown, autoFocus, label, classN
   const ref = useRef<MdFilledTextField>(null);
   const [invalid, setInvalid] = useState("");
   useEffect(() => {
+    // A dialog that is still opening takes focus after this field mounts, and hands it to the element marked autofocus.
+    ref.current?.toggleAttribute("autofocus", !!autoFocus);
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
   // The field would print the browser's message inside its own ring; cancelling the event lets it show below, like every other error.

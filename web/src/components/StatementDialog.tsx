@@ -8,11 +8,11 @@ import type { Page } from "../lib/cas";
 import { mask } from "../lib/mask";
 import { runScript } from "../lib/sandbox";
 import { asOf, fromReader, readStatement, reviewCams, reviewDemat, selfCheck, type Item, type Parsed } from "../lib/statement";
+import StatementFile from "./StatementFile";
 import type { Tidied } from "./TidyStep";
 import { Badge, IconBadge } from "../design-system/Badge";
 import Dialog from "../design-system/Dialog";
 import { DialogActions } from "../design-system/DialogActions";
-import { DropZone } from "../design-system/DropZone";
 import { Recipe, Step } from "../design-system/Recipe";
 import { TextField } from "../design-system/Fields";
 import Spinner from "../design-system/Spinner";
@@ -53,8 +53,6 @@ interface Review {
 export default function StatementDialog({ portfolioId, onClose, onDone }: Props) {
   const say = useSnack();
   const [file, setFile] = useState<File | null>(null);
-  const [password, setPassword] = useState("");
-  const [needsPassword, setNeedsPassword] = useState(false);
   const [reading, setReading] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
@@ -77,37 +75,17 @@ export default function StatementDialog({ portfolioId, onClose, onDone }: Props)
       .map((l) => `${l.page}: ${mask(l.text)}`);
   }, [unknown]);
 
-  const open = async (f: File, pw?: string) => {
+  const read = async (pages: Page[]) => {
     const n = ++reads.current;
-    setReading(true);
-    setError(null);
+    let parsed: Parsed;
     try {
-      const { readPages } = await import("../lib/pdf");
-      const pages = await readPages(await f.arrayBuffer(), pw);
-      setNeedsPassword(false);
-      setPassword("");
-      let parsed: Parsed;
-      try {
-        parsed = readStatement(pages);
-      } catch {
-        if (n !== reads.current) return;
-        setAll(false);
-        setUnknown(pages);
-        return;
-      }
-      await build(parsed, n);
-    } catch (e) {
-      if (n !== reads.current) return;
-      const err = e as { name?: string; wrong?: boolean; message: string };
-      if (err.name === "PasswordNeeded") {
-        setNeedsPassword(true);
-        if (err.wrong) setError(err.message);
-      } else {
-        setError(err.message);
-      }
-    } finally {
-      if (n === reads.current) setReading(false);
+      parsed = readStatement(pages);
+    } catch {
+      setAll(false);
+      setUnknown(pages);
+      return;
     }
+    await build(parsed, n);
   };
 
   const build = async (parsed: Parsed, n: number, reader?: Tidied) => {
@@ -169,13 +147,6 @@ export default function StatementDialog({ portfolioId, onClose, onDone }: Props)
         setChecking(false);
       }
     }
-  };
-
-  const pick = (f: File) => {
-    setFile(f);
-    setUnknown(null);
-    setNeedsPassword(false);
-    void open(f);
   };
 
   // Back from a reader's review returns to the description, so it can be said better; otherwise to choosing a file.
@@ -267,29 +238,17 @@ export default function StatementDialog({ portfolioId, onClose, onDone }: Props)
               </Recipe>
             </>
           )}
-          <DropZone
-            icon="picture_as_pdf"
-            title={file ? file.name : "Drop the PDF here or choose it"}
+          <StatementFile
+            file={file}
+            onFile={(f) => {
+              setFile(f);
+              setUnknown(null);
+            }}
+            onPages={read}
+            onError={setError}
             hint={unknown ? "Not this one? Drop another." : "A PDF, locked or not"}
-            accept="application/pdf"
             busy={reading}
-            onFile={pick}
           />
-          {needsPassword && file && (
-            <form
-              className="pwrow"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void open(file, password);
-              }}
-            >
-              <TextField label="Statement password" type="password" value={password} onChange={setPassword} autoFocus autocomplete="off" />
-              <md-filled-tonal-button type="submit" disabled={!password || reading}>
-                <md-icon slot="icon">lock_open</md-icon>
-                Open
-              </md-filled-tonal-button>
-            </form>
-          )}
           {unknown && (
             <>
               <div className="tidy-said">

@@ -195,6 +195,8 @@ export default function Chat({ className = "", fresh, started, stage, children, 
   }, [draft]);
 
   useEffect(() => {
+    // A dialog that is still opening takes focus after this mounts, and hands it to the element marked autofocus.
+    field.current?.toggleAttribute("autofocus", !!focus);
     if (focus) field.current?.focus();
   }, [focus]);
 

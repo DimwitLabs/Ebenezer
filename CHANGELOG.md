@@ -5,6 +5,17 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Card Statements:** Upload a statement on Credit Cards takes a card's statement as a PDF and fills the card in from it: bank, card, statement date, total, due days and limit. The file is read on your device. A switch on the card form brings its spends in too, opening the Expenses import with them ready.
+- **Matching Many At Once:** When several values in an import still need a match, one row at the top sets all of them, including to blank.
+
+### Fixed
+
+- **Card Terms Lookup:** A model that used up its room thinking now gets one more try with more room, where it used to fail with "ran out before it finished".
+
 ## [0.2.5] - 2026-12-13
 
 ### Changed

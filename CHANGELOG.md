@@ -5,6 +5,22 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Tell Me, For Cards:** Add a card now opens with the same "Tell me / Fill a form" switch as adding a row. Say the card in a line, see what I read, then add it or carry it into the form.
+
+### Changed
+
+- **Calmer Card Tiles:** Each card on Credit Cards now leads with the one thing to act on: the bill and its date with a Mark paid button, or "All paid" when nothing is due. Under the bar, "This cycle" and "Terms" are two rows that open for the rest. Opening a row moves only that card.
+
+### Fixed
+
+- **Card Terms Lookup:** The lookup failed with "I couldn't read the model's answer" whenever the model wrapped its answer in words or wrote "3.5% per month" for a number. It now reads those, leaves blank what it cannot be sure of, and asks once more without the web search before giving up.
+- **Dialogs Without Buttons:** A dialog with no buttons at the bottom, like Upload a statement, has its bottom padding back.
+- **Typing Straight Away:** The "Tell me" line has the cursor in it as soon as the dialog opens.
+
 ## [0.2.6] - 2026-12-15
 
 ### Added

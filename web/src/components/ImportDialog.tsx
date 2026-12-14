@@ -88,6 +88,7 @@ function MatchTable({
 }) {
   const label = { auto: "Matched", need: "Needed", ign: "Empty", new: "New" };
   const tone = { auto: "ok", need: "bad", ign: undefined, new: "new" } as const;
+  const open = values.filter(([v]) => !picked[v]);
   return (
     <div>
       <p className="label">{title}</p>
@@ -102,6 +103,24 @@ function MatchTable({
             </tr>
           </thead>
           <tbody>
+            {open.length > 1 && (
+              <tr>
+                <td className="l">
+                  <b>All {open.length} still needed</b>
+                </td>
+                <td className="num">{open.reduce((a, [, n]) => a + n, 0)}</td>
+                <td className="l">
+                  <Select
+                    className="compact"
+                    aria-label={`What all ${open.length} still needed become`}
+                    value=""
+                    onChange={(to) => to && open.forEach(([v]) => onPick(v, to))}
+                    options={[{ value: "", label: "Choose for all" }, ...choices("")]}
+                  />
+                </td>
+                <td />
+              </tr>
+            )}
             {values.map(([v, n]) => (
               <tr key={v}>
                 <td className="l">{v || <span className="faint">Nothing written</span>}</td>
@@ -251,9 +270,7 @@ function BringStep({
               </span>
               What the AI sees
             </b>
-            <p>
-              Only your column names and three made-up rows shaped like yours, with every name and number swapped, when rows need tidying or some columns go unmatched. No real row leaves this page.
-            </p>
+            <p>Only your column names and three made-up rows shaped like yours. No real row leaves this page.</p>
           </div>
           <div>
             <b>

@@ -1,7 +1,10 @@
 package openrouter
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -27,5 +30,26 @@ func TestParseFailsOnlyWhereACutReplyIsUseless(t *testing.T) {
 		if (err != nil) != c.wantErr || got != c.want {
 			t.Errorf("%s: got %q, %v", c.name, got, err)
 		}
+	}
+}
+
+func TestChatTriesOnceMoreWhenThinkingUsedTheRoom(t *testing.T) {
+	var asked []float64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			MaxTokens float64 `json:"max_tokens"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		asked = append(asked, body.MaxTokens)
+		if len(asked) == 1 {
+			_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"length","message":{"content":""}}],"usage":{"completion_tokens":600,"completion_tokens_details":{"reasoning_tokens":600}}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"stop","message":{"content":"{}"}}]}`))
+	}))
+	defer srv.Close()
+	got, err := Client{Key: "k", URL: srv.URL, HTTP: srv.Client()}.Chat(context.Background(), Request{Model: "m", MaxTokens: 600, JSON: true})
+	if err != nil || got != "{}" || len(asked) != 2 || asked[1] != 2400 {
+		t.Errorf("got %q, %v, asked %v", got, err, asked)
 	}
 }

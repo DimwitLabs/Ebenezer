@@ -32,6 +32,8 @@ type Request struct {
 	// Think caps the tokens a reasoning model may spend thinking, which count against MaxTokens; 0 leaves it to the model.
 	Think int
 	JSON  bool
+	// retried marks the one second try Chat makes itself, with more room, when thinking used up the first.
+	retried bool
 }
 
 // Chat sends a request and returns the reply, stripping the code fences some models wrap a JSON reply in even when asked for a JSON object.
@@ -63,8 +65,17 @@ func (c Client) Chat(ctx context.Context, r Request) (string, error) {
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	return parse(resp, raw, r)
+	text, err := parse(resp, raw, r)
+	if _, ok := err.(thoughtOut); ok && !r.retried {
+		r.retried, r.MaxTokens = true, r.MaxTokens*4
+		return c.Chat(ctx, r)
+	}
+	return text, err
 }
+
+type thoughtOut struct{ msg string }
+
+func (e thoughtOut) Error() string { return e.msg }
 
 func parse(resp *http.Response, raw []byte, r Request) (string, error) {
 	var out struct {
@@ -111,18 +122,18 @@ func parse(resp *http.Response, raw []byte, r Request) (string, error) {
 		slog.Error("[openrouter/chat]: no choices in reply", "model", r.Model)
 		return "", fmt.Errorf("openrouter: no reply")
 	}
-	c := out.Choices[0]
-	text := strings.TrimSpace(c.Message.Content)
-	slog.Info("[openrouter/chat]: replied", "model", r.Model, "finish", c.FinishReason, "chars", len(text), "prompt_tokens", out.Usage.Prompt, "reply_tokens", out.Usage.Completion, "thinking_tokens", out.Usage.Details.Reasoning, "max_tokens", r.MaxTokens)
+	choice := out.Choices[0]
+	text := strings.TrimSpace(choice.Message.Content)
+	slog.Info("[openrouter/chat]: replied", "model", r.Model, "finish", choice.FinishReason, "chars", len(text), "prompt_tokens", out.Usage.Prompt, "reply_tokens", out.Usage.Completion, "thinking_tokens", out.Usage.Details.Reasoning, "max_tokens", r.MaxTokens)
 	// Cut-off JSON can't be read at all; cut-off prose is still an answer, so only a JSON reply fails here.
-	if c.FinishReason == "length" && r.JSON {
-		if out.Usage.Details.Reasoning > out.Usage.Completion/2 {
-			return "", fmt.Errorf("the model spent %d of its %d tokens thinking and ran out before it finished; try again", out.Usage.Details.Reasoning, out.Usage.Completion)
+	if choice.FinishReason == "length" && r.JSON {
+		if out.Usage.Details.Reasoning > out.Usage.Completion/2 && !r.retried {
+			return "", thoughtOut{fmt.Sprintf("the model spent %d of its %d tokens thinking and ran out before it finished; try again", out.Usage.Details.Reasoning, out.Usage.Completion)}
 		}
 		return "", fmt.Errorf("the model ran out of room after %d tokens before it finished", out.Usage.Completion)
 	}
 	if text == "" {
-		return "", fmt.Errorf("the model sent back an empty reply (it stopped with %q)", c.FinishReason)
+		return "", fmt.Errorf("the model sent back an empty reply (it stopped with %q)", choice.FinishReason)
 	}
 	if r.JSON {
 		text = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(text, "```json"), "```"), "```"))

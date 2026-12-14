@@ -426,7 +426,7 @@ func (a *App) LookUpTerms(ctx context.Context, p *store.Portfolio, bank, card st
 		return CardTerms{}, err
 	}
 	model := ModelFor(is, p)
-	req := openrouter.Request{Temperature: 0, MaxTokens: 600, JSON: true,
+	req := openrouter.Request{Temperature: 0, MaxTokens: 2000, Think: 500, JSON: true,
 		Messages: []openrouter.Message{{Role: "system", Content: termsPrompt}, {Role: "user", Content: bank + " " + card}}}
 	req.Model = model + ":online"
 	text, err := a.ai(key).Chat(ctx, req)

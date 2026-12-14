@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { del, post, put, type Card, type CardKind, type CardTerms, type Expenses } from "../lib/api";
 import { money } from "../lib/format";
-import { usePortfolio } from "../lib/session";
+import { spendsCsv, type CardStatement } from "../lib/cardStatement";
+import { usePortfolio, useTo } from "../lib/session";
 import { isoDay, todayISO, toTime } from "../lib/spends";
 import { CardFace, COLOURS, faceBackground, NETWORKS } from "./CardFace";
 import { Band } from "../design-system/Band";
@@ -37,28 +39,35 @@ function lastStatementOn(day: number): string {
   return todayISO();
 }
 
-export default function CardDialog({ card, onClose, onSaved }: { card: Card | null; onClose: () => void; onSaved: (e: Expenses) => void }) {
+/** `statement` is one just read from a PDF: what it gives is filled in over the card's own figures, and its spends get a bar that saves the card and opens the Expenses import. */
+export default function CardDialog({ card, statement, onClose, onSaved }: { card: Card | null; statement?: CardStatement; onClose: () => void; onSaved: (e: Expenses) => void }) {
   const p = usePortfolio();
   const say = useSnack();
   const [confirm, confirming] = useConfirm();
   const [kind, setKind] = useState<CardKind>(card?.kind ?? "credit");
-  const [bank, setBank] = useState(card?.bank ?? "");
-  const [name, setName] = useState(card?.name ?? "");
+  const st = statement;
+  // A newer statement's total already holds what was paid and spent against the one before it.
+  const newer = !!st?.on && (!card || st.on > card.statementOn.slice(0, 10));
+  const navigate = useNavigate();
+  const to = useTo();
+  const [bank, setBank] = useState(card?.bank ?? st?.bank ?? "");
+  const [name, setName] = useState(card?.name ?? st?.name ?? "");
   const [nickname, setNickname] = useState(card?.nickname ?? "");
-  const [network, setNetwork] = useState(card?.network || "visa");
+  const [network, setNetwork] = useState(card?.network || st?.network || "visa");
   const [color, setColor] = useState(card?.color ?? COLOURS[0]);
-  const [day, setDay] = useState(text(card?.statementDay));
-  const [due, setDue] = useState(text(card?.dueDays ?? 20));
-  const [limit, setLimit] = useState(text(card?.limit));
+  const [day, setDay] = useState(st?.on ? String(Number(st.on.slice(8))) : text(card?.statementDay));
+  const [due, setDue] = useState(text(st?.on && st.due ? Math.round((toTime(st.due) - toTime(st.on)) / 86400000) : (card?.dueDays ?? 20)));
+  const [limit, setLimit] = useState(text(st?.limit ?? card?.limit));
   const [interest, setInterest] = useState(text(card?.interest));
   const [fee, setFee] = useState(text(card?.annualFee));
-  const [balance, setBalance] = useState(text(card?.statementBalance ?? 0));
-  const [paid, setPaid] = useState(text(card?.paid ?? 0));
-  const [before, setBefore] = useState(text(card?.spentBefore ?? 0));
-  const [on, setOn] = useState(card ? card.statementOn.slice(0, 10) : "");
+  const [balance, setBalance] = useState(text(st?.balance ?? card?.statementBalance ?? 0));
+  const [paid, setPaid] = useState(text(newer ? 0 : (card?.paid ?? 0)));
+  const [before, setBefore] = useState(text(newer ? 0 : (card?.spentBefore ?? 0)));
+  const [on, setOn] = useState(st?.on ?? (card ? card.statementOn.slice(0, 10) : ""));
   const [terms, setTerms] = useState<CardTerms | null>(null);
   const [looking, setLooking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [withSpends, setWithSpends] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const statementDay = num(day);
@@ -105,8 +114,15 @@ export default function CardDialog({ card, onClose, onSaved }: { card: Card | nu
         paid: num(paid) ?? 0,
         spentBefore: num(before) ?? 0,
       };
-      onSaved(card ? await put<Expenses>(`/portfolios/${p.id}/cards/${card.id}`, body) : await post<Expenses>(`/portfolios/${p.id}/cards`, body));
+      const e = card ? await put<Expenses>(`/portfolios/${p.id}/cards/${card.id}`, body) : await post<Expenses>(`/portfolios/${p.id}/cards`, body);
+      onSaved(e);
       say(card ? "Card saved" : `${name} added`);
+      if (statement && withSpends) {
+        const id = card?.id ?? e.cards.filter((c) => c.bank === bank && c.name === name).at(-1)?.id;
+        const paidFrom = e.methods.find((m) => m.key === `card:${id}`)?.name ?? (nickname || name);
+        navigate(to("/expenses"), { state: { show: "led", statement: { name: `${name} statement.csv`, text: spendsCsv(statement, paidFrom) } } });
+        return;
+      }
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -125,6 +141,9 @@ export default function CardDialog({ card, onClose, onSaved }: { card: Card | nu
     }
   };
 
+  const unready = busy || !bank.trim() || !name.trim() || !statementDay || (kind === "credit" && !num(limit));
+  const spends = statement?.spends.length ?? 0;
+
   return (
     <Dialog
       title={card ? `Edit ${card.name}` : "Add a card"}
@@ -137,7 +156,7 @@ export default function CardDialog({ card, onClose, onSaved }: { card: Card | nu
           onCancel={onClose}
           label={card ? "Save" : "Add card"}
           onClick={() => void save()}
-          disabled={busy || !bank.trim() || !name.trim() || !statementDay || (kind === "credit" && !num(limit))}
+          disabled={unready}
         />
       }
     >
@@ -257,6 +276,16 @@ export default function CardDialog({ card, onClose, onSaved }: { card: Card | nu
           />
         </div>
       </Part>
+      {spends > 0 && (
+        <Band
+          icon="receipt_long"
+          tone="note"
+          title={`Bring in its ${spends} spend${spends === 1 ? "" : "s"} too?`}
+          action={<md-switch aria-label="Bring in the statement's spends after saving" selected={withSpends} onChange={(e) => setWithSpends(e.currentTarget.selected)} />}
+        >
+          After saving, I'll open the Expenses import with them ready for you to check.
+        </Band>
+      )}
       {confirming}
     </Dialog>
   );

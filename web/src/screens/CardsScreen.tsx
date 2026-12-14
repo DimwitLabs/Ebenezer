@@ -5,7 +5,9 @@ import Amount from "../design-system/Amount";
 import CardDialog from "../components/CardDialog";
 import { CardFace } from "../components/CardFace";
 import ImportDialog from "../components/ImportDialog";
+import StatementFile from "../components/StatementFile";
 import { Badge } from "../design-system/Badge";
+import Dialog from "../design-system/Dialog";
 import { Hero } from "../design-system/Hero";
 import { PageHead } from "../design-system/PageHead";
 import { Stats } from "../design-system/Stat";
@@ -13,6 +15,7 @@ import { Tile } from "../design-system/Tile";
 import { useSnack } from "../design-system/Snack";
 import Spinner from "../design-system/Spinner";
 import { post, type CardState, type Expenses } from "../lib/api";
+import { readCardStatement, type CardStatement } from "../lib/cardStatement";
 import { daysTo, money, plainPct } from "../lib/format";
 import { useLoad } from "../lib/hooks";
 import { useGrouped, usePortfolio, useTo } from "../lib/session";
@@ -97,6 +100,32 @@ function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () 
   );
 }
 
+function StatementUpload({ onStatement, onClose }: { onStatement: (st: CardStatement) => void; onClose: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Dialog title="Upload a statement" icon="upload_file" narrow onClose={onClose}>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <StatementFile
+        file={file}
+        onFile={setFile}
+        onError={setError}
+        hint="A card's latest statement, locked or not"
+        onPages={(pages) => {
+          const st = readCardStatement(pages);
+          if (!st.on && st.balance === undefined && st.limit === undefined) throw new Error("I couldn't find that statement's date or total. Add the card by hand.");
+          onStatement(st);
+        }}
+      />
+      <p className="help">The file and its password never leave this tab. It fills the card in for you to check, and can bring in its spends.</p>
+    </Dialog>
+  );
+}
+
 export default function CardsScreen() {
   const p = usePortfolio();
   const grouped = useGrouped();
@@ -105,8 +134,8 @@ export default function CardsScreen() {
   const say = useSnack();
   const { hash } = useLocation();
   const { data: e, error, setData } = useLoad<Expenses>(`/portfolios/${p.id}/expenses`);
-  const [editing, setEditing] = useState<CardState | "new" | null>(null);
-  const [importing, setImporting] = useState(false);
+  const [editing, setEditing] = useState<{ card: CardState | null; statement?: CardStatement } | null>(null);
+  const [importing, setImporting] = useState<"statement" | "csv" | null>(null);
 
   useEffect(() => {
     if (e && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -136,16 +165,33 @@ export default function CardsScreen() {
     }
   };
 
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+  const fromStatement = (st: CardStatement) => {
+    const ofBank = e.cards.filter((c) => st.bank && same(c.bank, st.bank));
+    // The name is a guess, so a bank's only card takes its statement whatever name was read.
+    const card = ofBank.find((c) => st.name && same(c.name, st.name)) ?? (ofBank.length === 1 ? ofBank[0] : null);
+    // An older statement's figures would wind the card back, so only its spends are kept.
+    const older = !!card && !!st.on && st.on < card.statementOn.slice(0, 10);
+    setImporting(null);
+    setEditing({ card, statement: older ? { spends: st.spends } : st });
+    say(older ? "That statement is older than this card's, so I kept the card's figures." : "Filled in from your statement. Check the figures.");
+  };
+
   return (
     <>
       <PageHead className="exhead" title="Credit Cards" status={grouped ? "Everyone's cards together. Change them in your own portfolio." : "Statements, dues and what each card has spent"}>
         {!grouped && (
           <>
-            <md-outlined-button onClick={() => setImporting(true)}>
+            <md-outlined-button onClick={() => setImporting("statement")}>
+              <md-icon slot="icon">upload_file</md-icon>
+              Upload a statement
+            </md-outlined-button>
+            <md-outlined-button onClick={() => setImporting("csv")}>
               <md-icon slot="icon">move_to_inbox</md-icon>
               Import
             </md-outlined-button>
-            <md-filled-tonal-button onClick={() => setEditing("new")}>
+            <md-filled-tonal-button onClick={() => setEditing({ card: null })}>
               <md-icon slot="icon">add_card</md-icon>
               Add a card
             </md-filled-tonal-button>
@@ -184,13 +230,14 @@ export default function CardsScreen() {
             c={c}
             onSpends={() => navigate(to("/expenses"), { state: { show: "led", filter: { kind: "method", key: `card:${c.id}` } } })}
             onPaid={grouped ? undefined : () => void paid(c)}
-            onEdit={grouped ? undefined : () => setEditing(c)}
+            onEdit={grouped ? undefined : () => setEditing({ card: c })}
           />
         ))}
-        {!grouped && <Tile add icon="add_card" title="Add a card" hint="Its statements and dues, counted from here on" onClick={() => setEditing("new")} />}
+        {!grouped && <Tile add icon="add_card" title="Add a card" hint="Its statements and dues, counted from here on" onClick={() => setEditing({ card: null })} />}
       </div>
-      {importing && <ImportDialog target={{ kind: "cards", onSaved: setData }} onClose={() => setImporting(false)} onDone={() => setImporting(false)} />}
-      {editing && <CardDialog card={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={setData} />}
+      {importing === "statement" && <StatementUpload onStatement={fromStatement} onClose={() => setImporting(null)} />}
+      {importing === "csv" && <ImportDialog target={{ kind: "cards", onSaved: setData }} onClose={() => setImporting(null)} onDone={() => setImporting(null)} />}
+      {editing && <CardDialog card={editing.card} statement={editing.statement} onClose={() => setEditing(null)} onSaved={setData} />}
     </>
   );
 }

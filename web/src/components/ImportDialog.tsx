@@ -21,7 +21,9 @@ import FundMatch from "./FundMatch";
 import TidyStep, { type Tidied } from "./TidyStep";
 
 export type ImportTarget =
-  { kind: "section"; section: Section; undo?: (imp: Import) => void } | { kind: "expenses"; expenses: Expenses; onSaved: (e: Expenses) => void } | { kind: "cards"; onSaved: (e: Expenses) => void };
+  | { kind: "section"; section: Section; undo?: (imp: Import) => void }
+  | { kind: "expenses"; expenses: Expenses; onSaved: (e: Expenses) => void; file?: File }
+  | { kind: "cards"; onSaved: (e: Expenses) => void };
 
 interface Props {
   target: ImportTarget;
@@ -674,6 +676,11 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
     const t = read(body);
     setFile(t ? { name: f.name, text: body, rows: t.rows.length } : null);
   };
+
+  const given = target.kind === "expenses" ? target.file : undefined;
+  useEffect(() => {
+    if (given) void take(given);
+  }, [given]);
 
   const next = () => {
     const t = read(file?.text ?? text);

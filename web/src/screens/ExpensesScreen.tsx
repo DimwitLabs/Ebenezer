@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import Amount from "../design-system/Amount";
@@ -316,14 +316,20 @@ export default function ExpensesScreen() {
   const navigate = useNavigate();
   const to = useTo();
   const { data: e, error, setData } = useLoad<Expenses>(`/portfolios/${p.id}/expenses`);
-  const arrived = (useLocation().state ?? {}) as { show?: Show; filter?: LedgerFilter };
+  const { pathname, state } = useLocation();
+  const arrived = (state ?? {}) as { show?: Show; filter?: LedgerFilter; statement?: { name: string; text: string } };
   const [chosen, setShow] = useState<Show>(arrived.show ?? "chat");
   // Switching portfolio keeps this screen mounted, so a grouped one, which has no chat, falls back to the overview here.
   const show = grouped && chosen === "chat" ? "ov" : chosen;
   const [filter, setFilter] = useState<LedgerFilter>(arrived.filter ?? { kind: "all" });
   const [tidy, setTidy] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState(!!arrived.statement);
+  const [handed] = useState(() => (arrived.statement ? new File([arrived.statement.text], arrived.statement.name, { type: "text/csv" }) : undefined));
   const ledger = useRef<HTMLDivElement>(null);
+  // The handed-over statement is taken once; left in history, a reload would open the import again.
+  useEffect(() => {
+    if (arrived.statement) navigate(pathname, { replace: true, state: { show: arrived.show } });
+  }, [arrived.statement, arrived.show, pathname, navigate]);
 
   if (error)
     return (
@@ -375,7 +381,7 @@ export default function ExpensesScreen() {
         <Trends spends={e.spends} categories={e.categories} />
       </div>
       {tidy && <CategoryTidy onClose={() => setTidy(false)} onDone={setData} />}
-      {importing && <ImportDialog target={{ kind: "expenses", expenses: e, onSaved: setData }} onClose={() => setImporting(false)} onDone={() => setImporting(false)} />}
+      {importing && <ImportDialog target={{ kind: "expenses", expenses: e, onSaved: setData, file: handed }} onClose={() => setImporting(false)} onDone={() => setImporting(false)} />}
     </>
   );
 }

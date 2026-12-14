@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -428,37 +431,83 @@ func (a *App) LookUpTerms(ctx context.Context, p *store.Portfolio, bank, card st
 	model := ModelFor(is, p)
 	req := openrouter.Request{Temperature: 0, MaxTokens: 2000, Think: 500, JSON: true,
 		Messages: []openrouter.Message{{Role: "system", Content: termsPrompt}, {Role: "user", Content: bank + " " + card}}}
-	req.Model = model + ":online"
-	text, err := a.ai(key).Chat(ctx, req)
-	if err != nil {
-		req.Model = model
+	// A model that searched may answer in prose, or fail outright; the plain model then answers from what it knows.
+	var text string
+	for _, m := range []string{model + ":online", model} {
+		req.Model = m
 		if text, err = a.ai(key).Chat(ctx, req); err != nil {
-			return CardTerms{}, err
+			continue
 		}
+		if t, ok := readTerms(text); ok {
+			return t, nil
+		}
+		slog.Warn("[app/terms]: unreadable reply", "model", m, "reply", news.Cut(text, 300))
 	}
-	var got struct {
-		Found     bool     `json:"found"`
-		Interest  *float64 `json:"interest"`
-		AnnualFee *float64 `json:"annual_fee"`
-		DueDays   *int     `json:"due_days"`
-		LateFee   string   `json:"late_fee"`
-		Source    string   `json:"source"`
+	if err != nil {
+		return CardTerms{}, err
 	}
-	if err := json.Unmarshal([]byte(text), &got); err != nil {
-		return CardTerms{}, fmt.Errorf("I couldn't read the model's answer; try again")
+	return CardTerms{}, fmt.Errorf("I couldn't read the model's answer; try again")
+}
+
+// A leading amount such as "3.75% a month" or "₹2,500 + GST"; "1st year free" has none, as its digits run into letters.
+var leadingAmount = regexp.MustCompile(`(?i)^\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)(?:[^\w.]|$)`)
+
+var amountRange = regexp.MustCompile(`(?i)^[\s%a-z]*?\s*(?:-|–|\bto\b)\s*(?:₹|rs\.?|inr)?\s*\d`)
+
+// looseNumber reads a bare number, or the amount a quoted phrase opens with; a model that searched the web often quotes the page.
+func looseNumber(raw json.RawMessage) *float64 {
+	var p *float64
+	if json.Unmarshal(raw, &p) == nil {
+		return p
 	}
-	t := CardTerms{Found: got.Found, LateFee: strings.TrimSpace(got.LateFee), Source: strings.TrimSpace(got.Source)}
-	if got.Interest != nil && *got.Interest > 0 && *got.Interest < 10 {
-		t.Interest = got.Interest
+	var s string
+	if json.Unmarshal(raw, &s) != nil || strings.Contains(strings.ToLower(s), "lakh") || strings.Contains(strings.ToLower(s), "crore") {
+		return nil
 	}
-	if got.AnnualFee != nil && *got.AnnualFee >= 0 && *got.AnnualFee < 1e6 {
-		t.AnnualFee = got.AnnualFee
+	m := leadingAmount.FindStringSubmatch(s)
+	// Half of "3.25% to 3.75%" or "18-50 days" would be a guess.
+	if m == nil || amountRange.MatchString(s[len(m[0]):]) || strings.HasSuffix(m[0], "-") || strings.HasSuffix(m[0], "–") {
+		return nil
 	}
-	if got.DueDays != nil && *got.DueDays >= 1 && *got.DueDays <= 60 {
-		t.DueDays = got.DueDays
+	f, err := strconv.ParseFloat(strings.ReplaceAll(m[1], ",", ""), 64)
+	if err != nil {
+		return nil
 	}
-	t.Found = t.Found && (t.Interest != nil || t.AnnualFee != nil || t.DueDays != nil)
-	return t, nil
+	return &f
+}
+
+func looseText(raw json.RawMessage) string {
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return strings.TrimSpace(s)
+	}
+	var f float64
+	if json.Unmarshal(raw, &f) == nil {
+		return Rupees(f)
+	}
+	return ""
+}
+
+// readTerms finds the JSON object in a reply that may carry prose or citations around it, and reads each field however the model typed it.
+func readTerms(text string) (CardTerms, bool) {
+	from, to := strings.Index(text, "{"), strings.LastIndex(text, "}")
+	var got map[string]json.RawMessage
+	if from < 0 || to < from || json.Unmarshal([]byte(text[from:to+1]), &got) != nil {
+		return CardTerms{}, false
+	}
+	t := CardTerms{LateFee: looseText(got["late_fee"]), Source: looseText(got["source"])}
+	if v := looseNumber(got["interest"]); v != nil && *v > 0 && *v < 10 {
+		t.Interest = v
+	}
+	if v := looseNumber(got["annual_fee"]); v != nil && *v >= 0 && *v < 1e6 {
+		t.AnnualFee = v
+	}
+	if v := looseNumber(got["due_days"]); v != nil && *v >= 1 && *v <= 60 {
+		d := int(*v)
+		t.DueDays = &d
+	}
+	t.Found = string(got["found"]) != "false" && (t.Interest != nil || t.AnnualFee != nil || t.DueDays != nil)
+	return t, true
 }
 
 var iconWords = []struct {

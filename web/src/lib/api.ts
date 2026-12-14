@@ -589,7 +589,6 @@ export interface CardState extends Card {
   cycle: number;
   owed: number;
   unpaid: number;
-  peak: number;
   spends: number;
 }
 

@@ -17,7 +17,6 @@ type CardState struct {
 	Cycle         float64   `json:"cycle"`
 	Owed          float64   `json:"owed"`
 	Unpaid        float64   `json:"unpaid"`
-	Peak          float64   `json:"peak"`
 	Spends        int       `json:"spends"`
 }
 
@@ -49,9 +48,6 @@ func nextStatement(after time.Time, day int) time.Time {
 func StateOf(c store.Card, spends []store.Spend, today time.Time) CardState {
 	key := "card:" + c.ID
 	st := CardState{Card: c, LastStatement: c.StatementOn, Billed: c.StatementBalance, PaidOff: c.Paid}
-	if c.StatementOn.Year() == today.Year() {
-		st.Peak = c.StatementBalance
-	}
 	var mine []store.Spend
 	for _, sp := range spends {
 		if sp.PaidWith == key && sp.Day.After(c.StatementOn) {
@@ -69,9 +65,6 @@ func StateOf(c store.Card, spends []store.Spend, today time.Time) CardState {
 		st.PaidOff = 0
 		st.LastStatement = s
 		cycle = 0
-		if s.Year() == today.Year() {
-			st.Peak = max(st.Peak, st.Billed)
-		}
 	}
 	for _, sp := range mine {
 		if sp.Day.After(st.LastStatement) {

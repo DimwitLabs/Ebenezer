@@ -7,16 +7,16 @@ import { CardFace } from "../components/CardFace";
 import ImportDialog from "../components/ImportDialog";
 import StatementFile from "../components/StatementFile";
 import { Badge } from "../design-system/Badge";
+import { Details } from "../design-system/Details";
 import Dialog from "../design-system/Dialog";
 import { Hero } from "../design-system/Hero";
 import { PageHead } from "../design-system/PageHead";
-import { Stats } from "../design-system/Stat";
 import { Tile } from "../design-system/Tile";
 import { useSnack } from "../design-system/Snack";
 import Spinner from "../design-system/Spinner";
 import { post, type CardState, type Expenses } from "../lib/api";
 import { readCardStatement, type CardStatement } from "../lib/cardStatement";
-import { daysTo, money, plainPct } from "../lib/format";
+import { daysTo, money, plainPct, plural, short } from "../lib/format";
 import { useLoad } from "../lib/hooks";
 import { useGrouped, usePortfolio, useTo } from "../lib/session";
 import { shortDay, toTime } from "../lib/spends";
@@ -41,60 +41,83 @@ function DueBadge({ c }: { c: CardState }) {
 
 function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () => void; onPaid?: () => void; onEdit?: () => void }) {
   const owe = c.unpaid;
-  const scale = c.limit ?? Math.max(c.peak, c.owed, 1);
-  const width = (v: number) => `${Math.min(100, (Math.max(0, v) / scale) * 100)}%`;
-  const was = owe <= 0 ? ", paid" : daysTo(c.due) < 0 ? `, was due ${shortDay(c.due)}` : `, due ${c.kind === "charge" ? "in full " : ""}${shortDay(c.due)}`;
+  const days = daysTo(c.due);
+  const charge = c.kind === "charge";
+  const width = (v: number) => `${Math.min(100, (Math.max(0, v) / (c.limit ?? 1)) * 100)}%`;
+  const when = days < 0 ? `was due ${shortDay(c.due)}` : days === 0 ? "due today" : `due ${shortDay(c.due)}, in ${plural(days, "day")}`;
+  const next = daysTo(c.nextStatement);
+  const used = c.limit !== null ? `${plainPct(c.owed / c.limit, 0)} of ${short(c.limit)} used` : "No preset limit";
+  const terms = charge ? "Paid in full" : c.interest !== null ? `${c.interest}% a month` : "Not set";
+  const facts: [icon: string, label: string, text: string][] = [
+    ["account_balance_wallet", "Left to spend", c.limit !== null ? `${short(Math.max(0, c.limit - c.owed))} left` : "No preset limit"],
+    ["event_repeat", "Statement on", `Bills on the ${ordinal(c.statementDay)}`],
+    ["payments", "Annual fee", c.annualFee !== null ? `${short(c.annualFee)} a year` : "Fee not set"],
+  ];
   return (
     <div className="card cc" id={c.id}>
       <CardFace color={c.color} bank={c.bank} name={c.name} nickname={c.nickname} network={c.network} badge={<DueBadge c={c} />} />
-      <div className="use">
-        <div className="use-h">
+      {/* The one thing to act on leads; a card with nothing due says so in the same place. */}
+      <div className={`cnext${owe > 0 && days < 0 ? " late" : ""}`}>
+        {owe > 0 ? (
           <span>
-            <b>{money(c.owed)}</b> {c.limit !== null ? `of ${money(c.limit)} used` : "owed"}
+            <b className="num">{money(owe)}</b>
+            <small>
+              {when}
+              {charge && ", in full"}
+            </small>
           </span>
-          <span>{c.limit !== null ? plainPct(c.owed / c.limit, 0) : `Biggest statement this year, ${money(scale)}`}</span>
-        </div>
-        <div className="meter" role="img" aria-label={`${money(c.owed)} ${c.limit !== null ? `of ${money(c.limit)} used` : "owed"}`}>
+        ) : (
+          <span>
+            <b className="ok">
+              <span className="ms" aria-hidden="true">
+                check_circle
+              </span>
+              {c.billed > 0 ? "All paid" : "Nothing due"}
+            </b>
+            <small>{next === 0 ? "statement today" : `next statement in ${plural(next, "day")}`}</small>
+          </span>
+        )}
+        {owe > 0 && onPaid && (
+          <md-filled-tonal-button onClick={onPaid}>
+            <md-icon slot="icon">task_alt</md-icon>Mark paid
+          </md-filled-tonal-button>
+        )}
+      </div>
+      <div className="use">
+        <div className={`meter${c.limit === null ? " none" : ""}`} role="img" aria-label={used}>
           {owe > 0 && <i className="prev" style={{ width: width(owe) }} />}
           {c.cycle > 0 && <i style={{ width: width(c.cycle) }} />}
           <i className="rest" />
         </div>
-        <div className="lg">
-          <span>
-            <i className="prev" />
-            Last statement {money(c.billed)}
-            {was}
-          </span>
-          <span>
-            <i />
-            This cycle {money(c.cycle)}
-          </span>
-        </div>
+        <div className="lg">{used}</div>
       </div>
-      <Stats
-        look="plain"
-        className="cstats"
-        items={[
-          { label: c.limit !== null ? "Left to spend" : "Limit", value: c.limit !== null ? money(Math.max(0, c.limit - c.owed)) : "No preset limit" },
-          { label: "Statement on", value: `${ordinal(c.statementDay)} of the month` },
-          { label: c.kind === "charge" ? "Repayment" : "Interest", value: c.kind === "charge" ? "In full each month" : c.interest !== null ? `${c.interest}% a month` : "—" },
-          { label: "Annual fee", value: c.annualFee !== null ? money(c.annualFee) : "—" },
-        ]}
-      />
-      <div className="cact">
-        <md-text-button onClick={onSpends}>
-          <md-icon slot="icon">receipt_long</md-icon>Spends
-        </md-text-button>
-        {owe > 0 && onPaid && (
-          <md-text-button onClick={onPaid}>
-            <md-icon slot="icon">task_alt</md-icon>Mark paid
+      <div className="cfold">
+        <Details icon="receipt_long" title="This cycle" summary={short(c.cycle)}>
+          <p>
+            {c.billed > 0 && `Billed ${money(c.billed)} on ${shortDay(c.lastStatement)}${owe <= 0 ? ", paid" : ""}. `}
+            {money(c.cycle)} spent since{c.billed > 0 ? "." : ` ${shortDay(c.lastStatement)}.`}
+          </p>
+          <md-text-button onClick={onSpends}>
+            <md-icon slot="icon">receipt_long</md-icon>See its spends
           </md-text-button>
-        )}
-        {onEdit && (
-          <md-text-button onClick={onEdit}>
-            <md-icon slot="icon">edit</md-icon>Edit
-          </md-text-button>
-        )}
+        </Details>
+        <Details icon="percent" title="Terms" summary={terms}>
+          <ul className="cfacts">
+            {facts.map(([icon, label, text]) => (
+              <li key={label} title={label}>
+                <span className="ms" aria-hidden="true">
+                  {icon}
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+          {onEdit && (
+            <md-text-button onClick={onEdit}>
+              <md-icon slot="icon">edit</md-icon>Edit this card
+            </md-text-button>
+          )}
+        </Details>
       </div>
     </div>
   );

@@ -84,6 +84,9 @@ const rowRead = (sid: string, b: Body) => {
   return { reply: missing.length > 0 ? `I need ${missing.join(" and ")} before I can add that.` : "Here is the row I'd add.", row, ready: missing.length === 0 };
 };
 
+// A stand-in for the model reading a card: the same card whatever is typed, so the panel can be seen without one.
+const cardRead = () => ({ reply: "Here is the card I'd add.", ready: true, row: { bank: "HDFC Bank", name: "Regalia Gold", kind: "credit", network: "visa", statement_day: "12", limit: "300000" } });
+
 const state = {
   portfolio: structuredClone(F.portfolio) as Portfolio,
   instance: structuredClone(F.instance),
@@ -284,7 +287,6 @@ function stateOf(c: Card, spends: Spend[], today: Date): CardState {
   let last = statementOn;
   let billed = c.statementBalance;
   let paidOff = c.paid;
-  let peak = statementOn.getUTCFullYear() === today.getUTCFullYear() ? c.statementBalance : 0;
   const mine = spends.filter((s) => s.paidWith === key && utc(s.day) > statementOn);
   let cycle = c.spentBefore;
   for (let s = nextStatement(statementOn, c.statementDay); s <= today; s = nextStatement(s, c.statementDay)) {
@@ -293,7 +295,6 @@ function stateOf(c: Card, spends: Spend[], today: Date): CardState {
     paidOff = 0;
     last = s;
     cycle = 0;
-    if (s.getUTCFullYear() === today.getUTCFullYear()) peak = Math.max(peak, billed);
   }
   let count = 0;
   for (const sp of mine)
@@ -303,7 +304,7 @@ function stateOf(c: Card, spends: Spend[], today: Date): CardState {
     }
   const unpaid = Math.max(0, billed - paidOff);
   const due = new Date(last.getTime() + c.dueDays * 86_400_000);
-  return { ...c, lastStatement: iso(last), nextStatement: iso(nextStatement(last, c.statementDay)), due: iso(due), billed, paidOff, cycle, owed: unpaid + cycle, unpaid, peak, spends: count };
+  return { ...c, lastStatement: iso(last), nextStatement: iso(nextStatement(last, c.statementDay)), due: iso(due), billed, paidOff, cycle, owed: unpaid + cycle, unpaid, spends: count };
 }
 
 const median = (xs: number[]) => {
@@ -1006,6 +1007,7 @@ return out;`,
   ["POST", "/portfolios/:pid/cards", refuse],
   ["POST", "/portfolios/:pid/cards/import", refuse],
   ["POST", "/portfolios/:pid/cards/terms", refuse],
+  ["POST", "/portfolios/:pid/cards/chat", cardRead],
   ["PUT", "/portfolios/:pid/cards/:id", refuse],
   ["DELETE", "/portfolios/:pid/cards/:id", refuse],
   ["POST", "/portfolios/:pid/cards/:id/paid", (p) => cardPaid(p.id)],

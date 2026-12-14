@@ -590,7 +590,9 @@ md-text-button.alt { margin-top: 8px; }
 
 .ptabs { display: none; }
 
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); grid-auto-rows: 1fr; gap: 16px; margin-top: 16px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-top: 16px; }
+/* A tile whose fold is open grows alone; its neighbours keep their height, and only the Add tile fills its row. */
+.cards > .cc { align-self: start; }
 .cc { padding: 16px; display: flex; flex-direction: column; gap: 14px; scroll-margin: 24px; }
 .face { position: relative; aspect-ratio: 1.586; border-radius: 18px; padding: 18px 20px; color: #fff; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 6px 18px rgb(0 0 0 / 18%); }
 .face::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 22%), transparent 55%), radial-gradient(80% 60% at 0% 100%, rgb(0 0 0 / 25%), transparent 70%); }
@@ -606,19 +608,32 @@ md-text-button.alt { margin-top: 8px; }
 .face.light { color: #22262b; }
 .face.light::after { background: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 55%), transparent 55%), radial-gradient(80% 60% at 0% 100%, rgb(0 0 0 / 12%), transparent 70%); }
 .face.light .soon { background: rgb(0 0 0 / 10%); }
+.cnext { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; min-height: 48px; }
+.cnext b { display: flex; align-items: center; gap: 6px; font-family: var(--brand); font-weight: var(--brand-weight); font-size: 1.5rem; line-height: 1.75rem; }
+.cnext b.ok { font-size: 1.25rem; color: var(--accent); }
+.cnext small { font-size: 0.8125rem; color: var(--text2); }
+.cnext.late small { color: var(--md-sys-color-error); font-weight: 650; }
+.cnext md-filled-tonal-button { flex: none; }
 .use { padding: 0 4px; }
-.use-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 0.8125rem; color: var(--text2); margin-bottom: 8px; }
-.use-h b { font-size: 1rem; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
-.use-h > span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .meter { display: flex; gap: 4px; height: 10px; }
 .meter i { display: block; height: 100%; min-width: 6px; border-radius: 5px; background: var(--accent); flex: 0 1 auto; }
 .meter i.rest { flex: 1; min-width: 0; background: var(--sc); }
-.meter i.prev, .use .lg i.prev { background: var(--seg3); }
-.use .lg { display: flex; gap: 4px 14px; font-size: 0.75rem; color: var(--text2); margin-top: 8px; flex-wrap: wrap; }
-.use .lg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--accent); }
-.cstats { --cols: 2; padding: 0 4px; }
-.cstats .stat-v { font-size: 1rem; font-weight: 600; white-space: normal; }
-.cact { margin: auto -16px -16px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-top: 1px solid var(--edge); }
+.meter i.prev { background: var(--seg3); }
+.meter.none { visibility: hidden; }
+.use .lg { font-size: 0.75rem; color: var(--text2); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfacts { list-style: none; margin: 0; padding: 0 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; font-size: 0.875rem; font-weight: 500; }
+.cfacts li { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.cfacts .ms { font-size: 1.25rem; color: var(--accent); flex: none; }
+/* The tile's two folds run edge to edge, one row each: title on the left, its figure on the right. */
+.cfold { margin: auto -16px -16px; border-top: 1px solid var(--edge); }
+.cfold .acc { background: none; border-radius: 0; }
+.cfold .acc + .acc { border-top: 1px solid var(--edge); }
+.cfold summary { padding: 12px 20px; border-radius: 0; }
+.cfold summary .ms:first-child { color: var(--accent); }
+.cfold .acc-t { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cfold .acc-b { border-top: 0; padding: 0 20px 8px; font-size: 0.8125rem; color: var(--text2); }
+.cfold .acc-b .cfacts { padding: 0; color: var(--text); margin-bottom: 4px; }
+.cfold .acc-b md-text-button { margin-left: -12px; }
 .cards .ptile.add { box-shadow: none; border: 2px dashed var(--line); border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; color: var(--text2); --md-focus-ring-shape: 28px; }
 .cards .ptile.add .ms.big { background: none; color: var(--accent); font-size: 2rem; }
 .cards .ptile.add b { font-weight: 500; font-size: 0.875rem; }

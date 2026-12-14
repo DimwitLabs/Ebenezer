@@ -54,5 +54,4 @@ func TestStatementsCarryUntilPaid(t *testing.T) {
 	near(t, "owed after paying", again.Owed, 20)
 	later := StateOf(paid, spends, day("2026-11-05"))
 	near(t, "next statement", later.Billed, 20)
-	near(t, "peak", later.Peak, 250)
 }

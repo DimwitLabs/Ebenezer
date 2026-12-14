@@ -33,9 +33,9 @@ one to what was said ("18k gold" is "Gold 18K").
 When a row so far is given, the line changes it: return the whole row with only what the line says changed.
 ask: empty, unless the line is not about a row for this section at all; then one short sentence saying what to tell you.`
 
-// RowFromLine asks the model to read a line as a row of the section. It is sent the line, the section's field names and
-// choices, and the row so far, which came from earlier lines; nothing else of the portfolio.
-func (a *App) RowFromLine(ctx context.Context, p *store.Portfolio, sec *store.Section, line string, pending map[string]string) (RowReply, error) {
+// RowFromLine asks the model to read a line as a row of the given fields, called what ("row", "card") in the reply. It is sent
+// the line, the field names and choices, and the row so far, which came from earlier lines; nothing else of the portfolio.
+func (a *App) RowFromLine(ctx context.Context, p *store.Portfolio, sec []kinds.Field, what, line string, pending map[string]string) (RowReply, error) {
 	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
 		return RowReply{}, noAI(p, store.AIAsk)
@@ -51,8 +51,8 @@ func (a *App) RowFromLine(ctx context.Context, p *store.Portfolio, sec *store.Se
 		Required bool     `json:"required,omitempty"`
 		Choices  []string `json:"choices,omitempty"`
 	}
-	fields := make([]field, 0, len(sec.Fields))
-	for _, f := range sec.Fields {
+	fields := make([]field, 0, len(sec))
+	for _, f := range sec {
 		fields = append(fields, field{f.Key, f.Label, f.Type, f.Required, f.Choices})
 	}
 	described, err := json.Marshal(fields)
@@ -60,7 +60,7 @@ func (a *App) RowFromLine(ctx context.Context, p *store.Portfolio, sec *store.Se
 		return RowReply{}, err
 	}
 	user := fmt.Sprintf("Fields: %s\nToday is %s.", described, Today().Format("2006-01-02"))
-	if so, _ := RowFromReply(sec.Fields, pending); len(so) > 0 {
+	if so, _ := RowFromReply(sec, pending); len(so) > 0 {
 		was, err := json.Marshal(so)
 		if err != nil {
 			return RowReply{}, err
@@ -88,18 +88,18 @@ func (a *App) RowFromLine(ctx context.Context, p *store.Portfolio, sec *store.Se
 	for k, v := range got.Row {
 		merged[k] = v
 	}
-	row, missing := RowFromReply(sec.Fields, merged)
+	row, missing := RowFromReply(sec, merged)
 	switch {
 	case len(row) == 0 || (len(got.Row) == 0 && strings.TrimSpace(got.Ask) != ""):
 		reply := news.Cut(strings.TrimSpace(got.Ask), 240)
 		if reply == "" {
-			reply = "I couldn't make a row of that. Tell me what it is in a line."
+			reply = "I couldn't make a " + what + " of that. Tell me what it is in a line."
 		}
 		return RowReply{Reply: reply, Row: row, Ready: len(row) > 0 && len(missing) == 0}, nil
 	case len(missing) > 0:
 		return RowReply{Reply: "I need " + strings.ToLower(andWords(missing)) + " before I can add that.", Row: row}, nil
 	}
-	return RowReply{Reply: "Here is the row I'd add.", Row: row, Ready: true}, nil
+	return RowReply{Reply: "Here is the " + what + " I'd add.", Row: row, Ready: true}, nil
 }
 
 // RowFromReply keeps what a model's row holds that the section can take: known fields only, numbers as digits, dates as

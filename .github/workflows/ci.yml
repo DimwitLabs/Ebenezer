@@ -75,7 +75,11 @@ jobs:
       - name: Check Version
         run: |
           changelog=$(grep -o '^## \[[0-9]*\.[0-9]*\.[0-9]*\]' CHANGELOG.md | head -1 | tr -d '#[] ')
-          app=$(grep -o '"version": "[0-9.]*"' web/package.json | head -1 | grep -o '[0-9][0-9.]*')
+          app=$(grep -o '"version": "[^"]*"' web/package.json | head -1 | cut -d'"' -f4)
+          if [ "$GITHUB_REF" = refs/heads/development ] && [ "${app%-development}" != "$app" ]; then
+            echo "the development branch is on its way to ${app%-development}"
+            exit 0
+          fi
           if [ -z "$changelog" ]; then
             echo "no release in the changelog yet"
             exit 0

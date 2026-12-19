@@ -22,6 +22,9 @@ type CardState struct {
 
 func (c CardState) unpaid() float64 { return max(0, c.Billed-c.PaidOff) }
 
+// unbilled is what the next statement adds, once anything paid ahead has come off what was spent.
+func (c CardState) unbilled() float64 { return c.Owed - c.Unpaid }
+
 // statementOn returns a month's statement date; months without the day, like 31 in February, close on their last day.
 func statementOn(year int, month time.Month, day int) time.Time {
 	last := time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC).Day()
@@ -61,8 +64,9 @@ func StateOf(c store.Card, spends []store.Spend, today time.Time) CardState {
 				cycle += sp.Amount
 			}
 		}
-		st.Billed = st.unpaid() + cycle
-		st.PaidOff = 0
+		// What was paid ahead comes off the new statement, and any of it still left over stays paid ahead.
+		next := st.Billed - st.PaidOff + cycle
+		st.Billed, st.PaidOff = max(0, next), max(0, -next)
 		st.LastStatement = s
 		cycle = 0
 	}
@@ -74,7 +78,7 @@ func StateOf(c store.Card, spends []store.Spend, today time.Time) CardState {
 	}
 	st.Cycle = cycle
 	st.Unpaid = st.unpaid()
-	st.Owed = st.Unpaid + st.Cycle
+	st.Owed = max(0, st.Billed-st.PaidOff+st.Cycle)
 	st.NextStatement = nextStatement(st.LastStatement, c.StatementDay)
 	st.Due = st.LastStatement.AddDate(0, 0, c.DueDays)
 	return st
@@ -86,7 +90,7 @@ func MarkPaid(st CardState) store.Card {
 	if !st.LastStatement.Equal(c.StatementOn) {
 		c.SpentBefore = 0
 	}
-	c.StatementOn, c.StatementBalance, c.Paid = st.LastStatement, st.Billed, st.Billed
+	c.StatementOn, c.StatementBalance, c.Paid = st.LastStatement, st.Billed, max(st.Billed, st.PaidOff)
 	return c
 }
 

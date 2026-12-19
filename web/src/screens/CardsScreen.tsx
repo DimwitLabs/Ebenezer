@@ -86,7 +86,7 @@ function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () 
       <div className="use">
         <div className={`meter${c.limit === null ? " none" : ""}`} role="img" aria-label={used}>
           {owe > 0 && <i className="prev" style={{ width: width(owe) }} />}
-          {c.cycle > 0 && <i style={{ width: width(c.cycle) }} />}
+          {c.owed > owe && <i style={{ width: width(c.owed - owe) }} />}
           <i className="rest" />
         </div>
         <div className="lg">{used}</div>

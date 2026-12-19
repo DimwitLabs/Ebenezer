@@ -356,7 +356,7 @@ export const catalogue: Catalogue = {
     { key: "annual_fee", label: "Annual fee", type: "money", example: "2500" },
     { key: "statement_on", label: "Last statement on", type: "date", example: "2026-09-17" },
     { key: "statement_balance", label: "Last statement balance", type: "money", example: "22410" },
-    { key: "paid", label: "Paid towards it", type: "money", example: "0" },
+    { key: "paid", label: "Paid since that statement", type: "money", example: "0" },
     { key: "spent_before", label: "Spent since that statement", type: "money", example: "0" },
     { key: "color", label: "Colour", type: "text", example: "#1d2b4f" },
   ],

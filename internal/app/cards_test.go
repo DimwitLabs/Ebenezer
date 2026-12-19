@@ -2,6 +2,7 @@ package app
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -39,6 +40,19 @@ func TestStateWithinFirstCycle(t *testing.T) {
 	}
 }
 
+func TestPayingMoreThanTheStatementComesOffWhatWasSpentSince(t *testing.T) {
+	c := store.Card{ID: "c", StatementDay: 11, DueDays: 20, StatementOn: day("2026-12-11"), StatementBalance: 96301.64, Paid: 108352, SpentBefore: 27948.84}
+	st := StateOf(c, nil, day("2026-12-15"))
+	near(t, "unpaid", st.Unpaid, 0)
+	near(t, "cycle", st.Cycle, 27948.84)
+	near(t, "owed", st.Owed, 15898.48)
+	near(t, "next statement", StateOf(c, nil, day("2027-01-12")).Billed, 15898.48)
+	c.Paid = 200000
+	later := StateOf(c, nil, day("2027-01-12"))
+	near(t, "nothing billed while in credit", later.Billed, 0)
+	near(t, "nothing owed while in credit", later.Owed, 0)
+}
+
 func TestStatementsCarryUntilPaid(t *testing.T) {
 	c := store.Card{ID: "c", StatementDay: 31, DueDays: 15, StatementOn: day("2026-08-31"), StatementBalance: 100, Paid: 100}
 	spends := []store.Spend{spend("2026-09-05", 200, "card:c"), spend("2026-09-30", 50, "card:c"), spend("2026-10-01", 30, "card:c"), spend("2026-10-02", -10, "card:c")}
@@ -54,4 +68,19 @@ func TestStatementsCarryUntilPaid(t *testing.T) {
 	near(t, "owed after paying", again.Owed, 20)
 	later := StateOf(paid, spends, day("2026-11-05"))
 	near(t, "next statement", later.Billed, 20)
+}
+
+func TestWhatIsPaidAheadComesOffTheNextStatement(t *testing.T) {
+	c := store.Card{ID: "a", Name: "Ace", Kind: "credit", StatementDay: 5, DueDays: 20, StatementOn: day("2026-12-05"), StatementBalance: 10000, Paid: 15000}
+	st := StateOf(c, []store.Spend{spend("2026-12-10", 8000, "card:a")}, day("2026-12-31"))
+	near(t, "unbilled", st.unbilled(), 3000)
+	if line := closingLine(st, day("2026-12-31")); !strings.Contains(line, "₹3,000") {
+		t.Errorf("the note says %q", line)
+	}
+	near(t, "on cards", overview(nil, []CardState{st}, day("2026-12-31")).OnCards, 3000)
+	near(t, "paid after marking it paid", MarkPaid(st).Paid, 15000)
+	c.Paid = 20000
+	if soonestClosing([]CardState{StateOf(c, []store.Spend{spend("2026-12-10", 8000, "card:a")}, day("2026-12-31"))}, day("2026-12-31"), 7) != nil {
+		t.Error("a statement already covered is announced")
+	}
 }

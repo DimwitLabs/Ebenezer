@@ -221,7 +221,7 @@ func overview(spends []store.Spend, cards []CardState, today time.Time) ExpenseO
 	}
 	sort.Strings(o.Bills)
 	for _, c := range cards {
-		o.OnCards += c.Cycle
+		o.OnCards += c.unbilled()
 	}
 	return o
 }
@@ -408,7 +408,7 @@ func soonestClosing(cards []CardState, today time.Time, within int) *CardState {
 	var best *CardState
 	for i := range cards {
 		c := &cards[i]
-		if d := days(today, c.NextStatement); d <= within && c.Cycle > 0 && (best == nil || c.NextStatement.Before(best.NextStatement)) {
+		if d := days(today, c.NextStatement); d <= within && c.unbilled() > 0 && (best == nil || c.NextStatement.Before(best.NextStatement)) {
 			best = c
 		}
 	}
@@ -416,7 +416,7 @@ func soonestClosing(cards []CardState, today time.Time, within int) *CardState {
 }
 
 func closingLine(c CardState, today time.Time) string {
-	s := fmt.Sprintf("%s's statement closes %s at %s", c.Name, inDays(days(today, c.NextStatement)), Rupees(c.Cycle))
+	s := fmt.Sprintf("%s's statement closes %s at %s", c.Name, inDays(days(today, c.NextStatement)), Rupees(c.unbilled()))
 	if c.Limit != nil && *c.Limit > 0 {
 		return s + fmt.Sprintf(", with %s of its limit used.", PlainPct(c.Owed / *c.Limit, 0))
 	}

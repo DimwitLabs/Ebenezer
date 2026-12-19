@@ -220,7 +220,7 @@ func Effects(e *Expenses, spends []store.Spend) []string {
 		done[sp.PaidWith] = true
 		for _, c := range e.Cards {
 			if "card:"+c.ID == sp.PaidWith {
-				out = append(out, fmt.Sprintf("%s's statement closes %s at %s so far", c.Name, inDays(days(Today(), c.NextStatement)), Rupees(c.Cycle)))
+				out = append(out, fmt.Sprintf("%s's statement closes %s at %s so far", c.Name, inDays(days(Today(), c.NextStatement)), Rupees(c.unbilled())))
 			}
 		}
 		for _, acc := range e.Accounts {

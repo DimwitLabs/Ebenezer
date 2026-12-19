@@ -370,8 +370,8 @@ func (b cardBody) card() (store.Card, error) {
 		return c, fail(http.StatusBadRequest, "interest is a percent a month, like 3.75")
 	case c.AnnualFee != nil && (*c.AnnualFee < 0 || *c.AnnualFee > 1e6):
 		return c, fail(http.StatusBadRequest, "check the annual fee")
-	case c.StatementBalance < 0 || c.Paid < 0 || c.Paid > c.StatementBalance || c.SpentBefore < 0:
-		return c, fail(http.StatusBadRequest, "what you paid can be at most the statement balance, and nothing is negative")
+	case c.StatementBalance < 0 || c.Paid < 0 || c.SpentBefore < 0:
+		return c, fail(http.StatusBadRequest, "the statement balance, what you paid and what you spent since can't be negative")
 	}
 	if c.Kind == "charge" {
 		c.Limit = nil

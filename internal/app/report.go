@@ -23,7 +23,7 @@ import (
 
 var Weekdays = []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
 
-var ReportSections = []string{"summary", "note", "sections", "movers", "news", "health"}
+var ReportSections = []string{"summary", "note", "sections", "movers", "read", "news", "spends", "bills", "health"}
 
 //go:embed report.html
 var reportHTML string
@@ -32,8 +32,9 @@ var reportHTML string
 var reportText string
 
 var (
-	htmlReport = htmltemplate.Must(htmltemplate.New("report").Parse(reportHTML))
-	textReport = texttemplate.Must(texttemplate.New("report").Parse(reportText))
+	htmlReport = htmltemplate.Must(htmltemplate.New("report").Funcs(htmltemplate.FuncMap{"rich": rich,
+		"brand": func() htmltemplate.CSS { return brandFont }, "plain": func() htmltemplate.CSS { return plainFont }, "outlook": func() htmltemplate.HTML { return outlookFont }}).Parse(reportHTML))
+	textReport = texttemplate.Must(texttemplate.New("report").Funcs(texttemplate.FuncMap{"unmark": unmark}).Parse(reportText))
 )
 
 // The app's own faces first, then what a mail app that loads no fonts is likely to have.
@@ -91,10 +92,6 @@ type spent struct {
 	Top                          []line
 }
 
-type mover struct {
-	Name, Change, Tone, Detail string
-}
-
 type story struct {
 	Title, Link, Source, Scrips, Reason, Age string
 	Judged                                   bool
@@ -122,17 +119,67 @@ type reportData struct {
 	C                             map[string]string
 	Portfolio, Day, PricedOn, URL string
 	NewsURL                       string
-	Show                          map[string]bool
+	BrandFont, PlainFont          string
+	Parts                         []string
 	NetWorth, Change, ChangeTone  string
 	Figures                       []figure
 	Note                          Note
 	Sections                      []sectionLine
-	Gainers, Losers               []mover
+	Gainers, Losers               []line
+	Read                          string
 	News                          []story
-	Health                        []string
 	Spent                         *spent
 	Bills                         []line
-	BrandFont, PlainFont          string
+	Health                        []string
+}
+
+// With hands a nested template its value along with the colours, which it cannot reach otherwise.
+func (d reportData) With(v any) map[string]any { return map[string]any{"C": d.C, "V": v} }
+
+// has reports whether a part has anything to show; one that does not is left out rather than sent empty.
+func (d reportData) has(part string) bool {
+	switch part {
+	case "sections":
+		return len(d.Sections) > 0
+	case "movers":
+		return len(d.Gainers)+len(d.Losers) > 0
+	case "read":
+		return d.Read != ""
+	case "news":
+		return len(d.News) > 0
+	case "spends":
+		return d.Spent != nil
+	case "bills":
+		return len(d.Bills) > 0
+	case "health":
+		return len(d.Health) > 0
+	}
+	return true
+}
+
+// The subject gives the net worth only when the summary is among them.
+func (d reportData) render(sections []string) (subject, html, text string, err error) {
+	d.Parts = nil
+	for _, part := range sections {
+		if d.has(part) {
+			d.Parts = append(d.Parts, part)
+		}
+	}
+	var hb, tb bytes.Buffer
+	if err := htmlReport.Execute(&hb, d); err != nil {
+		return "", "", "", err
+	}
+	if err := textReport.Execute(&tb, d); err != nil {
+		return "", "", "", err
+	}
+	subject = d.Portfolio + ": " + d.Day
+	if slices.Contains(sections, "summary") {
+		subject = d.Portfolio + ": " + d.NetWorth
+		if d.Change != "" {
+			subject += ", " + d.Change
+		}
+	}
+	return subject, hb.String(), tb.String(), nil
 }
 
 // fonts points the report at the app's own font files under base, so opening it tells no one else.
@@ -257,22 +304,30 @@ func pctOrDash(x *float64) (string, string) {
 	return Pct(*x), tone(*x)
 }
 
-func (a *App) Report(ctx context.Context, p *store.Portfolio) (subject, html, text string, err error) {
+// ReportPreview renders the report with the fonts at this server's own address, which need not be the public one.
+func (a *App) ReportPreview(ctx context.Context, p *store.Portfolio, sections []string) (subject, html string, err error) {
+	d, err := a.reportData(ctx, p)
+	if err != nil {
+		return "", "", err
+	}
+	d.fonts(a.cfg.Static, "")
+	subject, html, _, err = d.render(sections)
+	return subject, html, err
+}
+
+func (a *App) reportData(ctx context.Context, p *store.Portfolio) (d reportData, err error) {
 	sum, err := a.Summary(ctx, p)
 	if err != nil {
-		return "", "", "", err
+		return d, err
 	}
 	items, err := a.NoteNews(ctx, p)
 	if err != nil {
-		return "", "", "", err
+		return d, err
 	}
 	note, _, _ := a.VoicedNotes(ctx, p, sum, items)
 	today := time.Now().In(Zone)
-	d := reportData{C: palette(p.Settings.Palette), Portfolio: p.Name, Day: today.Format("Monday, 2 January 2006"), URL: a.PublicURL(),
-		NetWorth: Short(sum.NetWorth), Show: map[string]bool{}, Note: note}
-	for _, s := range p.Settings.Report.Sections {
-		d.Show[s] = true
-	}
+	d = reportData{C: palette(p.Settings.Palette), Portfolio: p.Name, Day: today.Format("Monday, 2 January 2006"), URL: a.PublicURL(),
+		NetWorth: Short(sum.NetWorth), Note: note}
 	if u := a.PublicURL(); u != "" {
 		d.NewsURL = u + "/p/" + p.Slug + "/news"
 	}
@@ -282,7 +337,7 @@ func (a *App) Report(ctx context.Context, p *store.Portfolio) (subject, html, te
 
 	snaps, err := a.Store.Snapshots(ctx, p.ID)
 	if err != nil {
-		return "", "", "", err
+		return d, err
 	}
 	todayKey := today.Format("2006-01-02")
 	for i := len(snaps) - 1; i >= 0; i-- {
@@ -311,22 +366,22 @@ func (a *App) Report(ctx context.Context, p *store.Portfolio) (subject, html, te
 		if len(r.Positions) == 0 && r.Value == 0 {
 			continue
 		}
-		line := sectionLine{Name: sec.Name, Value: Short(r.Value)}
+		row := sectionLine{Name: sec.Name, Value: Short(r.Value)}
 		if sec.Valuation != kinds.Liability && sec.Valuation != kinds.Balance && r.Invested > 0 {
 			gain := r.Value - r.Unknown - r.Invested
-			line.Gain, line.GainTone = Signed(gain), tone(gain)
+			row.Gain, row.GainTone = Signed(gain), tone(gain)
 		}
-		line.XIRR, line.XIRRTone = pctOrDash(r.Returns.XIRR)
+		row.XIRR, row.XIRRTone = pctOrDash(r.Returns.XIRR)
 		if sec.Valuation != kinds.Liability && sec.Counts && sum.Assets > 0 {
-			line.Share = PlainPct(r.Value/sum.Assets, 0)
+			row.Share = PlainPct(r.Value/sum.Assets, 0)
 		}
-		d.Sections = append(d.Sections, line)
+		d.Sections = append(d.Sections, row)
 		held = append(held, r.Positions...)
 	}
 
 	movers, err := a.movers(ctx, held)
 	if err != nil {
-		return "", "", "", err
+		return d, err
 	}
 	for _, m := range movers {
 		if m.Tone == "up" && len(d.Gainers) < 3 {
@@ -348,18 +403,18 @@ func (a *App) Report(ctx context.Context, p *store.Portfolio) (subject, html, te
 		}
 	}
 
-	var hb, tb bytes.Buffer
-	if err := htmlReport.Execute(&hb, d); err != nil {
-		return "", "", "", err
+	if read, err := a.NewsRead(ctx, p); err != nil {
+		return d, err
+	} else if read != nil {
+		d.Read = read.Text
 	}
-	if err := textReport.Execute(&tb, d); err != nil {
-		return "", "", "", err
+	e, err := a.Expenses(ctx, p)
+	if err != nil {
+		return d, err
 	}
-	subject = fmt.Sprintf("%s: %s", p.Name, d.NetWorth)
-	if d.Change != "" {
-		subject += ", " + d.Change
-	}
-	return subject, hb.String(), tb.String(), nil
+	d.Spent = spentSoFar(e, Today())
+	d.Bills = billsDue(e, sum.policies, Today())
+	return d, nil
 }
 
 var keepUpper = map[string]bool{"ETF": true, "NAV": true, "IDCW": true, "ELSS": true, "SBI": true, "HDFC": true, "ICICI": true,
@@ -396,7 +451,7 @@ func dayName(iso string) string {
 	return t.Format("2 Jan")
 }
 
-func (a *App) movers(ctx context.Context, held []value.Position) ([]mover, error) {
+func (a *App) movers(ctx context.Context, held []value.Position) ([]line, error) {
 	var isins []string
 	for _, p := range held {
 		if p.ISIN != "" && p.Price != nil {
@@ -408,7 +463,7 @@ func (a *App) movers(ctx context.Context, held []value.Position) ([]mover, error
 		return nil, err
 	}
 	type ranked struct {
-		mover
+		line
 		by float64
 	}
 	var rs []ranked
@@ -421,13 +476,13 @@ func (a *App) movers(ctx context.Context, held []value.Position) ([]mover, error
 		if math.Abs(change) < 1 {
 			continue
 		}
-		rs = append(rs, ranked{mover{Name: NameCase(p.Name), Change: Signed(change), Tone: tone(change),
+		rs = append(rs, ranked{line{Name: NameCase(p.Name), Value: Signed(change), Tone: tone(change),
 			Detail: fmt.Sprintf("%s to %s", Pct(*p.Price/before-1), Rupees(*p.Price))}, change})
 	}
 	sort.Slice(rs, func(i, j int) bool { return rs[i].by > rs[j].by })
-	out := make([]mover, len(rs))
+	out := make([]line, len(rs))
 	for i, r := range rs {
-		out[i] = r.mover
+		out[i] = r.line
 	}
 	return out, nil
 }
@@ -441,7 +496,14 @@ func (a *App) sendReport(ctx context.Context, portfolioID string) (string, error
 	if len(to) == 0 {
 		return "", fmt.Errorf("add an address to send the report to in Settings")
 	}
-	subject, html, text, err := a.Report(ctx, p)
+	d, err := a.reportData(ctx, p)
+	if err != nil {
+		return "", err
+	}
+	if u := a.PublicURL(); u != "" {
+		d.fonts(a.cfg.Static, u)
+	}
+	subject, html, text, err := d.render(p.Settings.Report.Sections)
 	if err != nil {
 		return "", err
 	}

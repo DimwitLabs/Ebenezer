@@ -41,8 +41,8 @@ export const put = <T>(path: string, body: unknown) => request<T>("PUT", path, b
 export const patch = <T>(path: string, body: unknown) => request<T>("PATCH", path, body);
 export const del = <T>(path: string) => request<T>("DELETE", path);
 
-export async function reportPreview(pid: string): Promise<{ subject: string; html: string }> {
-  const res = await fetch(`/api/portfolios/${pid}/report`, {
+export async function reportPreview(pid: string, sections: string[]): Promise<{ subject: string; html: string }> {
+  const res = await fetch(`/api/portfolios/${pid}/report?sections=${sections.join(",")}`, {
     headers: { "X-Ebenezer-Request": "1" },
     credentials: "same-origin",
   });

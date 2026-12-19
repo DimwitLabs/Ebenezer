@@ -409,6 +409,9 @@ func TestReportPreview(t *testing.T) {
 	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), "Family") || !strings.Contains(string(body), "₹1.00L") {
 		t.Fatalf("report %d: %.400s", res.StatusCode, body)
 	}
+	for asked, want := range map[string]int{"sections,summary": http.StatusOK, "nonsense": http.StatusBadRequest, "note,note": http.StatusBadRequest} {
+		c.must(want, "GET", "/api/portfolios/"+pid+"/report?sections="+asked, nil, nil)
+	}
 }
 
 func TestOnlyOwnerChoosesReportRecipients(t *testing.T) {

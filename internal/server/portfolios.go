@@ -315,10 +315,8 @@ func validSettings(ps *store.PortfolioSettings) error {
 			return fail(http.StatusBadRequest, "days are Mon to Sun, not %q", d)
 		}
 	}
-	for _, sec := range rep.Sections {
-		if !slices.Contains(app.ReportSections, sec) {
-			return fail(http.StatusBadRequest, "the report has no part called %q", sec)
-		}
+	if err := reportBlocks(rep.Sections); err != nil {
+		return err
 	}
 	if len(rep.To) > 10 {
 		return fail(http.StatusBadRequest, "send the report to at most 10 addresses")
@@ -976,12 +974,35 @@ func (s *Server) setMove(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func reportBlocks(sections []string) error {
+	if len(sections) == 0 {
+		return fail(http.StatusBadRequest, "add at least one block to the report")
+	}
+	for i, sec := range sections {
+		if !slices.Contains(app.ReportSections, sec) {
+			return fail(http.StatusBadRequest, "the report has no block called %q", sec)
+		}
+		if slices.Contains(sections[:i], sec) {
+			return fail(http.StatusBadRequest, "the report has %q twice", sec)
+		}
+	}
+	return nil
+}
+
+// reportPreview renders the blocks asked for, so an arrangement can be seen before it is saved, or else the saved ones.
 func (s *Server) reportPreview(w http.ResponseWriter, r *http.Request) error {
 	_, p, err := s.portfolio(r)
 	if err != nil {
 		return err
 	}
-	subject, html, _, err := s.app.Report(r.Context(), p)
+	sections := p.Settings.Report.Sections
+	if asked := r.URL.Query().Get("sections"); asked != "" {
+		sections = strings.Split(asked, ",")
+		if err := reportBlocks(sections); err != nil {
+			return err
+		}
+	}
+	subject, html, err := s.app.ReportPreview(r.Context(), p, sections)
 	if err != nil {
 		return err
 	}

@@ -4,10 +4,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/DimwitLabs/ebenezer/internal/store"
 )
 
+// sampleReport has every part.
 func sampleReport() reportData {
 	today := day("2026-12-15")
 	cards := []store.Card{
@@ -27,7 +29,63 @@ func sampleReport() reportData {
 	}
 	e.Overview = overview(e.Spends, e.Cards, today)
 	policies := []map[string]any{{"policy": "Family health cover", "premium": 24800.0, "renews_on": "2026-01-04", "pays": "Yearly"}}
-	return reportData{C: palette(nil), Spent: spentSoFar(e, today), Bills: billsDue(e, policies, today)}
+	return reportData{C: palette(nil), Portfolio: "Family", Day: "Tuesday, 15 December 2026", PricedOn: "14 Dec 2026", NetWorth: "₹48.20L", Change: "+₹18,400 since yesterday", ChangeTone: "up",
+		Figures: []figure{{"Owned", "₹61.40L", ""}, {"Owed", "₹13.20L", ""}, {"Put in", "₹39.80L", ""}, {"Wealth XIRR", "+13.4%", "up"}, {"Nifty 50, same money", "+11.2%", "up"}},
+		Note: Note{Lead: "A steady week, and you are ahead of the index.", Signoff: "E. Ebenezer",
+			Lines: []NoteLine{{Text: "Equity is up ₹18,400 since yesterday, most of it from Infosys."}, {Text: "Your loans cost 8.5% a year, less than your wealth earns."}}},
+		Sections: []sectionLine{{"Stocks", "₹18.60L", "+₹4.10L", "up", "+15.2%", "up", "30%"}, {"Mutual Funds", "₹24.90L", "+₹5.30L", "up", "+12.8%", "up", "41%"}, {"Home Loan", "₹13.20L", "", "", "—", "", ""}},
+		Gainers:  []line{{"Infosys", "+2.1% to ₹1,624", "+₹9,200", "up"}, {"HDFC Bank", "+0.8% to ₹1,780", "+₹4,150", "up"}},
+		Losers:   []line{{"ITC", "-1.4% to ₹432", "-₹2,300", "down"}},
+		Read:     "**Infosys** raised its full-year guidance to 4.5%, the story that changes most for you. **HDFC Bank** finished moving its loan book, which takes away a worry the last two quarters carried. Six other stories were noise.",
+		News: []story{{Title: "Infosys lifts full-year revenue guidance", Link: "https://example.com/infosys", Source: "Example Business", Scrips: "INFY", Reason: "Guidance is now 4.5%, up from 3.5%.", Age: "5h ago", Judged: true},
+			{Title: "HDFC Bank completes merger integration", Link: "https://example.com/hdfc", Source: "Example Markets", Scrips: "HDFCBANK", Reason: "Costs tied to the merger end this quarter.", Age: "yesterday", Judged: true}},
+		Spent: spentSoFar(e, today), Bills: billsDue(e, policies, today), Health: []string{"AMFI: did not answer in 30 seconds"}}
+}
+
+func TestReportKeepsTheOrderItIsGiven(t *testing.T) {
+	d := sampleReport()
+	order := slices.Clone(ReportSections)
+	slices.Reverse(order)
+	_, html, text, err := d.render(order)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(html, "ZgotmplZ") {
+		t.Error("a style was refused by the template")
+	}
+	titles := map[string]string{"summary": "Net worth", "note": "A steady week", "sections": "By section", "movers": "Last trading day", "read": "News summary", "news": "Top stories", "spends": "Spending this month", "bills": "Upcoming bills", "health": "Some sources"}
+	h, x := -1, -1
+	for _, part := range order {
+		ih, ix := strings.Index(html, `data-part="`+part+`"`), strings.Index(text, titles[part])
+		if ih <= h || ix <= x {
+			t.Errorf("%s is missing or out of order: html %d after %d, text %d after %d", part, ih, h, ix, x)
+		}
+		h, x = ih, ix
+	}
+}
+
+func TestReportSubjectKeepsNetWorthToTheSummary(t *testing.T) {
+	d := sampleReport()
+	with, _, _, _ := d.render([]string{"news", "summary"})
+	without, html, text, _ := d.render([]string{"bills", "spends"})
+	if with != "Family: ₹48.20L, +₹18,400 since yesterday" || without != "Family: Tuesday, 15 December 2026" {
+		t.Errorf("subjects %q and %q", with, without)
+	}
+	if strings.Contains(html+text, "48.20L") {
+		t.Error("a report without the summary still carries the net worth")
+	}
+}
+
+func TestReportLeavesOutEmptyParts(t *testing.T) {
+	_, html, _, err := reportData{C: palette(nil), Portfolio: "New"}.render(ReportSections)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"sections", "movers", "read", "news", "spends", "bills", "health"} {
+		if strings.Contains(html, `data-part="`+part+`"`) {
+			t.Errorf("an empty %s was sent", part)
+		}
+	}
 }
 
 func TestReportMoneyParts(t *testing.T) {
@@ -50,32 +108,37 @@ func TestRichSetsNamesAndFiguresInBold(t *testing.T) {
 	}
 }
 
+func TestReportLoadsItsFontsFromThisServer(t *testing.T) {
+	d := sampleReport()
+	d.fonts(fstest.MapFS{"assets/bricolage-grotesque-latin-standard-normal-a1.woff2": {}, "assets/roboto-flex-latin-wdth-normal-b2.woff2": {}}, "https://money.example")
+	_, html, _, _ := d.render([]string{"summary"})
+	for _, u := range []string{"https://money.example/assets/bricolage-grotesque-latin-standard-normal-a1.woff2", "https://money.example/assets/roboto-flex-latin-wdth-normal-b2.woff2"} {
+		if !strings.Contains(html, "url('"+u+"')") {
+			t.Errorf("no %s", u)
+		}
+	}
+}
+
 func TestReportLinksToThePortfoliosNews(t *testing.T) {
-	d := reportData{C: palette(nil), Portfolio: "Mum & Dad", Show: map[string]bool{"news": true}, NewsURL: "https://money.example/p/mum-dad/news",
-		News: []story{{Title: "Results", Link: "https://example.com/a"}}}
-	var hb, tb strings.Builder
-	if err := htmlReport.Execute(&hb, d); err != nil {
+	d := sampleReport()
+	d.NewsURL = "https://money.example/p/mum-dad/news"
+	_, html, text, err := d.render([]string{"news"})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := textReport.Execute(&tb, d); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(hb.String(), `href="https://money.example/p/mum-dad/news"`) || !strings.Contains(hb.String(), "View all news") {
-		t.Error("the HTML report has no View all news link")
-	}
-	if !strings.Contains(tb.String(), "View all news: https://money.example/p/mum-dad/news") {
-		t.Error("the text report has no View all news link")
+	if !strings.Contains(html, `href="https://money.example/p/mum-dad/news"`) || !strings.Contains(text, "View all news: https://money.example/p/mum-dad/news") {
+		t.Error("the report has no View all news link")
 	}
 }
 
 func TestReportWearsThePortfoliosColour(t *testing.T) {
-	d := reportData{C: palette(map[string]string{"primary": "#6750a4", "stray": "#000000"}), Portfolio: "Mum & Dad", Show: map[string]bool{}}
-	var hb strings.Builder
-	if err := htmlReport.Execute(&hb, d); err != nil {
+	d := sampleReport()
+	d.C = palette(map[string]string{"primary": "#6750a4", "stray": "#000000"})
+	_, h, _, err := d.render(ReportSections)
+	if err != nil {
 		t.Fatal(err)
 	}
-	h := hb.String()
-	if !strings.Contains(h, ".up { color: #6750a4; }") || strings.Contains(h, ReportPalette["primary"]) || !strings.Contains(h, "color:"+ReportPalette["ink"]) || strings.Contains(h, "ZgotmplZ") {
+	if !strings.Contains(h, ".up { color: #6750a4; }") || strings.Contains(h, ReportPalette["primary"]) || !strings.Contains(h, "color:"+ReportPalette["ink"]) {
 		t.Error("the report does not wear the portfolio's own colours over the defaults")
 	}
 }

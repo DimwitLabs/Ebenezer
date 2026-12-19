@@ -71,7 +71,7 @@ export default function ReportCard({ jobs, smtpReady }: { jobs: ReturnType<typeo
 
   const open = async () => {
     try {
-      setPreview(await reportPreview(p.id));
+      setPreview(await reportPreview(p.id, r.sections));
     } catch (e) {
       say((e as Error).message, true);
     }

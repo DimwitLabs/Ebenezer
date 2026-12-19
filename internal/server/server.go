@@ -151,6 +151,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/portfolios/{pid}/cards", s.wrap(s.saveCard))
 	mux.HandleFunc("POST /api/portfolios/{pid}/cards/import", s.wrap(s.importCards))
 	mux.HandleFunc("POST /api/portfolios/{pid}/cards/terms", s.wrap(s.cardTerms))
+	mux.HandleFunc("POST /api/portfolios/{pid}/cards/perks", s.wrap(s.cardPerks))
 	mux.HandleFunc("POST /api/portfolios/{pid}/cards/chat", s.wrap(s.cardChat))
 	mux.HandleFunc("PUT /api/portfolios/{pid}/cards/{id}", s.wrap(s.saveCard))
 	mux.HandleFunc("DELETE /api/portfolios/{pid}/cards/{id}", s.wrap(s.deleteCard))

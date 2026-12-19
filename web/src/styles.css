@@ -661,6 +661,12 @@ md-text-button.alt { margin-top: 8px; }
 .cfold .acc-b { border-top: 0; padding: 0 20px 8px; font-size: 0.8125rem; color: var(--text2); }
 .cfold .acc-b .cfacts { padding: 0; color: var(--text); margin-bottom: 4px; }
 .cfold .acc-b md-text-button { margin-left: -12px; }
+.perks { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-auto-rows: 1fr; gap: 8px; }
+.perks li { display: flex; align-items: center; gap: 12px; font-size: 0.875rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+.perks li > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.perks-from { gap: 12px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.perks-from .item-i { width: 36px; height: 36px; }
+.perks-from md-icon-button { margin-right: -8px; }
 .cards .ptile.add { box-shadow: none; border: 2px dashed var(--line); border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; color: var(--text2); --md-focus-ring-shape: 28px; }
 .cards .ptile.add .ms.big { background: none; color: var(--accent); font-size: 2rem; }
 .cards .ptile.add b { font-weight: 500; font-size: 0.875rem; }

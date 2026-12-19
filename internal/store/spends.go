@@ -4,10 +4,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type Card struct {
@@ -88,6 +92,41 @@ func (s *Store) SaveCard(ctx context.Context, portfolioID string, c *Card) error
 type Perk struct {
 	Kind string `json:"kind"`
 	Text string `json:"text"`
+}
+
+type CardPerks struct {
+	Perks  []Perk    `json:"perks"`
+	Source string    `json:"source"`
+	Link   string    `json:"link"`
+	ByAI   bool      `json:"byAi"`
+	ReadAt time.Time `json:"readAt"`
+}
+
+// CardPerks returns the perks a model last read for a card, or none. Lists made without one are not kept.
+func (s *Store) CardPerks(ctx context.Context, bank, name string) (CardPerks, error) {
+	c := CardPerks{Perks: []Perk{}}
+	var perks []byte
+	err := s.pool.QueryRow(ctx, s.q(`SELECT perks, source, link, read_at FROM {s}.card_perks WHERE bank = lower($1) AND name = lower($2)`), bank, name).
+		Scan(&perks, &c.Source, &c.Link, &c.ReadAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return c, nil
+	}
+	if err != nil {
+		return c, err
+	}
+	c.ByAI = true
+	return c, json.Unmarshal(perks, &c.Perks)
+}
+
+func (s *Store) SaveCardPerks(ctx context.Context, bank, name string, c CardPerks) error {
+	perks, err := json.Marshal(c.Perks)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, s.q(`INSERT INTO {s}.card_perks (bank, name, perks, source, link, read_at) VALUES (lower($1), lower($2), $3, $4, $5, $6)
+		ON CONFLICT (bank, name) DO UPDATE SET perks = excluded.perks, source = excluded.source, link = excluded.link, read_at = excluded.read_at`),
+		bank, name, string(perks), c.Source, c.Link, c.ReadAt)
+	return err
 }
 
 // DeleteCard deletes a card; spends paid with it keep their record but no longer say how they were paid.

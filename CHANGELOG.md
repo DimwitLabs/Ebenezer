@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Commas In Amounts:** Every amount field shows its commas once you leave it, and goes back to plain digits while you type.
+
 ### Fixed
 
 - **Paying More Than The Statement:** A card refused to save when you had paid more than its last statement, which is what happens whenever you also pay off some of what you have spent since. It now saves, and the extra comes off what the card owes and off its next statement.

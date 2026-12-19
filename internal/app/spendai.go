@@ -404,12 +404,14 @@ func (a *App) ApplyTidy(ctx context.Context, p *store.Portfolio, changes []TidyC
 }
 
 type CardTerms struct {
-	Found     bool     `json:"found"`
-	Interest  *float64 `json:"interest"`
-	AnnualFee *float64 `json:"annualFee"`
-	DueDays   *int     `json:"dueDays"`
-	LateFee   string   `json:"lateFee"`
-	Source    string   `json:"source"`
+	Found     bool         `json:"found"`
+	Interest  *float64     `json:"interest"`
+	AnnualFee *float64     `json:"annualFee"`
+	DueDays   *int         `json:"dueDays"`
+	LateFee   string       `json:"lateFee"`
+	Source    string       `json:"source"`
+	Link      string       `json:"link"`
+	Perks     []store.Perk `json:"-"`
 }
 
 const termsPrompt = `Find the standard published terms of one Indian credit or charge card on the issuer's own website.
@@ -418,11 +420,14 @@ interest is the finance charge in percent a month, annual_fee in rupees before G
 payment due. Use null for anything you cannot find, and "found": false if you do not know the card. source is the website
 the terms came from, as a bare domain. Never guess.`
 
-// LookUpTerms asks the model for a card's terms; ":online" lets it read the issuer's site, and models without web search answer from what they know.
+// LookUpTerms reads the card's public page, and asks the model only when that has no terms; ":online" lets it search.
 func (a *App) LookUpTerms(ctx context.Context, p *store.Portfolio, bank, card string) (CardTerms, error) {
+	if t := a.siteTerms(ctx, bank, card); t.Found {
+		return t, nil
+	}
 	key := a.aiKey(ctx, p, store.AIAsk)
 	if key == "" {
-		return CardTerms{}, noAI(p, store.AIAsk)
+		return CardTerms{}, nil
 	}
 	is, err := a.Store.InstanceSettings(ctx)
 	if err != nil {

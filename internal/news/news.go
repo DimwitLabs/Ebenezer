@@ -98,6 +98,9 @@ type feed struct {
 	err  error
 }
 
+// Page reads a web page the way feeds are read, so asking twice within a few minutes costs one request.
+func (f *Fetcher) Page(ctx context.Context, u string) ([]byte, error) { return f.shared(ctx, u) }
+
 // shared reads a feed once for every caller: a second caller for a feed being read waits for that read instead of starting its own.
 func (f *Fetcher) shared(ctx context.Context, u string) ([]byte, error) {
 	f.mu.Lock()

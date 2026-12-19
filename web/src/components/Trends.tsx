@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 
 import type { Spend, SpendCategory } from "../lib/api";
 import { money } from "../lib/format";
-import { biggest, colorOf, iconOf, OFTEN, QUADRANT_MEANS, QUADRANT_NAME, shortDay, totals, trend, weeksBefore, type Point, type Quadrant } from "../lib/spends";
+import { biggest, colorOf, glide, iconOf, OFTEN, QUADRANT_MEANS, QUADRANT_NAME, shortDay, totals, trend, weeksBefore, type Point, type Quadrant } from "../lib/spends";
 import Tip from "../design-system/Tip";
 import { Badge, IconBadge } from "../design-system/Badge";
 import { CardHead } from "../design-system/CardHead";
@@ -24,7 +24,10 @@ interface Placed {
   y: number;
   r: number;
   bare?: boolean;
+  gone?: boolean;
 }
+
+const STEP = 900;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const lg = (v: number, lo: number, hi: number) => clamp((Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)), 0, 1);
@@ -121,7 +124,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
   const [at, setAt] = useState(last);
   const [sel, setSel] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [placed, setPlaced] = useState<Placed[]>([]);
+  const [layout, setLayout] = useState<Placed[][]>([]);
   const [size, setSize] = useState("");
   const grid = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -129,6 +132,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
   useEffect(() => setAt(last), [last, t]);
   const w = Math.min(at, last);
   const frame = t.frames[w];
+  const placed = layout[Math.min(w, layout.length - 1)] ?? [];
 
   useEffect(() => {
     const el = grid.current;
@@ -143,15 +147,75 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
     if (!el || !frame) return;
     const rect = (q: Quadrant, sel = "") => el.querySelector(`[data-q="${q}"]${sel}`)!.getBoundingClientRect();
     const all = (sel = "") => Object.fromEntries(QUADRANTS.map((q) => [q, rect(q, sel)])) as Record<Quadrant, DOMRect>;
-    setPlaced(place(frame.points, t.big, t.maxTotal, el.getBoundingClientRect(), all(), all(" .cell-h")));
-  }, [frame, t, size]);
+    const [box, cells, heads] = [el.getBoundingClientRect(), all(), all(" .cell-h")];
+    const placed = t.frames.map((f) => new Map(place(f.points, t.big, t.maxTotal, box, cells, heads).map((b) => [b.p.name, b])));
+    const names = [...new Set(placed.flatMap((m) => [...m.keys()]))].sort();
+    // Every date lists every category in one order, as moving a bubble in the page cuts its glide short.
+    setLayout(
+      placed.map((m, i) =>
+        names.map((n) => {
+          const near =
+            m.get(n) ??
+            placed
+              .slice(0, i)
+              .reverse()
+              .find((x) => x.has(n))
+              ?.get(n) ??
+            placed
+              .slice(i)
+              .find((x) => x.has(n))!
+              .get(n)!;
+          return m.has(n) ? near : { ...near, gone: true };
+        }),
+      ),
+    );
+  }, [t, size]);
 
+  const series = useMemo(() => t.frames.map((f) => totals(spends, f.end, sel).t), [t, spends, sel]);
+  const hi = Math.max(...series);
+  const lo = Math.min(...series);
+  const px = (i: number) => 4 + (i / Math.max(1, last)) * 292;
+  const py = (v: number) => 50 - ((v - lo) / (hi - lo || 1)) * 44;
+
+  // Playing is one animation through every date rather than a glide per date, so nothing stops and starts as the date changes.
   useEffect(() => {
-    if (!playing) return;
-    if (w >= last) return setPlaying(false);
-    const id = setTimeout(() => setAt(w + 1), 900);
-    return () => clearTimeout(id);
-  }, [playing, w, last]);
+    const el = grid.current;
+    if (!playing || !el || !track.current || layout.length <= last) return;
+    // From the end it runs back to the start first, over one step.
+    const route = w >= last ? [last, ...layout.keys()] : [...layout.keys()].slice(w);
+    const duration = (route.length - 1) * STEP;
+    const bubbles = [...el.querySelectorAll<HTMLElement>(".bb")];
+    const along = (value: (i: number) => number) => glide(route.map(value));
+    const moves: [Element | null, Keyframe[]][] = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? []
+      : [
+          ...bubbles.map((b, n): [Element, Keyframe[]] => {
+            const at = (i: number) => layout[i][n];
+            const [x, y, r, on] = [along((i) => at(i).x), along((i) => at(i).y), along((i) => at(i).r), along((i) => (at(i).gone ? 0 : 1))];
+            return [b, x.map((_, k) => ({ transform: `translate(${x[k] - r[k]}px, ${y[k] - r[k]}px)`, width: `${r[k] * 2}px`, height: `${r[k] * 2}px`, scale: `${on[k]}`, opacity: on[k] }))];
+          }),
+          [track.current.querySelector(".knob"), route.map((i) => ({ left: `${(i / last) * 100}%` }))],
+          [track.current.querySelector(".done"), route.map((i) => ({ width: `${(i / last) * 100}%` }))],
+        ];
+    const running = moves.flatMap(([e, frames]) => (e ? [e.animate(frames, { duration, fill: "forwards" })] : []));
+    const began = performance.now();
+    const id = setInterval(() => {
+      const gone = performance.now() - began;
+      setAt(route[Math.min(route.length - 1, Math.round(gone / STEP))]);
+      if (gone >= duration) setPlaying(false);
+    }, 50);
+    return () => {
+      clearInterval(id);
+      // Paused between two dates, everything eases on to the nearer one.
+      for (const a of running) {
+        const e = (a.effect as KeyframeEffect).target!;
+        const { transform, width, height, scale, opacity, left } = getComputedStyle(e);
+        a.cancel();
+        e.animate([e.matches(".bb") ? { transform, width, height, scale, opacity } : e.matches(".knob") ? { left } : { width }, {}], { duration: 250, easing: "ease-out" });
+      }
+    };
+    // Where it starts is read once, as play is pressed.
+  }, [playing, layout, last]);
 
   if (spends.length === 0 || !frame) {
     return (
@@ -166,27 +230,17 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
     const r = track.current!.getBoundingClientRect();
     setAt(Math.round(clamp((e.clientX - r.left) / r.width, 0, 1) * last));
   };
-  const play = () => {
-    if (playing) return setPlaying(false);
-    if (w >= last) setAt(0);
-    setPlaying(true);
-  };
 
   const sum = (q: Quadrant) => frame.points.filter((p) => p.q === q).reduce((s, p) => s + p.t, 0);
   const prevEnd = weeksBefore(frame.end);
   const now = totals(spends, frame.end, sel);
   const was = totals(spends, prevEnd, sel);
   const point = sel ? frame.points.find((p) => p.name === sel) : undefined;
-  const series = t.frames.map((f) => totals(spends, f.end, sel).t);
-  const hi = Math.max(...series);
-  const lo = Math.min(...series);
-  const px = (i: number) => 4 + (i / Math.max(1, last)) * 292;
-  const py = (v: number) => 50 - ((v - lo) / (hi - lo || 1)) * 44;
   const path = series.map((v, i) => `${i ? "L" : "M"}${px(i).toFixed(1)} ${py(v).toFixed(1)}`).join(" ");
   const ticks = last > 0 ? [...new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last])] : [];
 
   return (
-    <div className="card trends">
+    <div className={`card trends${playing ? " playing" : ""}`}>
       <CardHead title="Trends">
         <Segmented
           label="Range"
@@ -309,11 +363,12 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
           </div>
         </div>
         <div className="bl">
-          {placed.map(({ p, x, y, r, bare }) => (
+          {placed.map(({ p, x, y, r, bare, gone }) => (
             <button
               key={p.name}
               type="button"
-              className={`bb${r >= 40 ? " lg" : ""}${bare ? " bare" : ""}${p.name === sel ? " on" : ""}`}
+              className={`bb${r >= 40 ? " lg" : ""}${bare ? " bare" : ""}${p.name === sel ? " on" : ""}${gone ? " gone" : ""}`}
+              inert={gone}
               style={{ width: r * 2, height: r * 2, transform: `translate(${x - r}px, ${y - r}px)`, ["--c" as string]: colorOf(p.name) }}
               title={`${p.name}: ${p.n} ${p.n === 1 ? "spend" : "spends"}, usually ${money(p.a)}, ${money(p.t)} in all`}
               onClick={() => setSel(p.name === sel ? null : p.name)}
@@ -330,7 +385,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
       </div>
       {last > 0 && (
         <div className="tl">
-          <md-icon-button className="play" onClick={play} aria-label={playing ? "Pause" : "Play through the range"} title={playing ? "Pause" : "Play"}>
+          <md-icon-button className="play" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause" : "Play through the range"} title={playing ? "Pause" : "Play"}>
             <md-icon>{playing ? "pause" : "play_arrow"}</md-icon>
           </md-icon-button>
           <div
@@ -344,6 +399,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
             aria-valuenow={w}
             aria-valuetext={shortDay(frame.end)}
             onKeyDown={(e) => {
+              if (e.key.startsWith("Arrow")) setPlaying(false);
               if (e.key === "ArrowLeft") setAt(Math.max(0, w - 1));
               if (e.key === "ArrowRight") setAt(Math.min(last, w + 1));
             }}

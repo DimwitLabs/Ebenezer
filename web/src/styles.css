@@ -409,7 +409,7 @@ td.num .fixin { text-align: right; }
 .rchev md-icon { transition: transform 0.2s; }
 .run.open .rchev md-icon { transform: rotate(180deg); }
 .rsteps { list-style: none; padding: 0; margin: 16px 0 0 56px; animation: drop 0.18s ease-out; }
-@media (prefers-reduced-motion: reduce) { .rsteps { animation: none; } .step-spin { animation-duration: 2.4s; } .bb { transition: box-shadow 0.2s; } }
+@media (prefers-reduced-motion: reduce) { .rsteps { animation: none; } .step-spin { animation-duration: 2.4s; } .bb { transition: box-shadow 0.2s; } .knob, .track .done { transition: none; } }
 .rsteps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 16px; row-gap: 4px; position: relative; padding-bottom: 16px; }
 .rsteps li:last-child { padding-bottom: 0; }
 .rsteps li:not(:last-child)::before { content: ""; position: absolute; left: 11px; top: 28px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--line); }
@@ -565,7 +565,9 @@ td.num .fixin { text-align: right; }
 .fb div span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc + .fb { margin-top: 14px; }
 .bl { position: absolute; inset: 0; pointer-events: none; }
-.bb { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--c); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; pointer-events: auto; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform 0.6s cubic-bezier(0.2, 0, 0, 1), width 0.6s cubic-bezier(0.2, 0, 0, 1), height 0.6s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s; --md-focus-ring-shape: 50%; }
+.bb { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--c); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; pointer-events: auto; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform var(--spring-slow-dur) var(--spring-slow), width var(--spring-slow-dur) var(--spring-slow), height var(--spring-slow-dur) var(--spring-slow), box-shadow 0.2s, scale var(--spring-slow-dur) var(--spring-slow), opacity 0.2s; --md-focus-ring-shape: 50%; }
+.bb.gone { scale: 0; opacity: 0; }
+@starting-style { .bb { scale: 0; opacity: 0; } }
 .bb:hover { box-shadow: 0 4px 12px rgb(0 0 0 / 22%); }
 .bb.on { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--text); }
 .bb .ms { font-size: 1.25rem; font-variation-settings: "FILL" 1, "opsz" 20, "wght" 400; }
@@ -580,8 +582,11 @@ td.num .fixin { text-align: right; }
 .track:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .rail2, .track .done { position: absolute; left: 0; top: 14px; height: 16px; border-radius: 8px; }
 .rail2 { right: 0; background: var(--sc); }
-.track .done { background: var(--accent); border-radius: 8px 2px 2px 8px; }
-.knob { position: absolute; top: 0; width: 4px; height: 44px; border-radius: 2px; background: var(--accent); translate: -2px 0; box-shadow: 0 0 0 6px var(--card); }
+.track .done { background: var(--accent); border-radius: 8px 2px 2px 8px; transition: width var(--spring-slow-dur) var(--spring-slow); }
+.knob { position: absolute; top: 0; width: 4px; height: 44px; border-radius: 2px; background: var(--accent); translate: -2px 0; box-shadow: 0 0 0 6px var(--card); transition: left var(--spring-slow-dur) var(--spring-slow); }
+.trends.playing :is(.bb, .knob, .track .done) { transition: none; }
+.focus circle { transition: cx 0.3s, cy 0.3s; }
+@media (prefers-reduced-motion: reduce) { .focus circle { transition: none; } }
 .tick { position: absolute; top: 46px; font-size: 0.6875rem; line-height: 1rem; color: var(--text2); translate: -50% 0; font-weight: 500; letter-spacing: 0.5px; white-space: nowrap; }
 .tick:first-of-type { translate: 0 0; }
 .tick:last-of-type { translate: -100% 0; }
@@ -738,6 +743,8 @@ a.fold-t { text-decoration: none; color: inherit; }
   .trends .seg { width: 100%; grid-auto-columns: 1fr; } .trends .seg button { justify-content: center; }
   .mx { grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(240px, auto) minmax(180px, auto); }
   .mx > .corner, .mx > .rowh { display: none; }
+  /* Two lines kept even when the heading needs one, so bubbles placed for one date clear it on every date. */
+  .cell-h { min-height: 38px; }
   .mx > .colh { grid-area: 1 / 1; }
   .mx > .colh.r { grid-area: 1 / 2; }
   .mx > .q-br { grid-area: 2 / 1; }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Spend } from "./api";
-import { biggest, cardOnPage, pointsAt, trend } from "./spends";
+import { biggest, cardOnPage, glide, pointsAt, trend } from "./spends";
 
 const sp = (day: string, amount: number, category: string, item = "x"): Spend => ({ id: `${day}${amount}${item}`, day, item, amount, category, paidWith: "", asking: false, note: "" });
 
@@ -41,5 +41,18 @@ describe("cardOnPage", () => {
     expect(cardOnPage("https://www.paisabazaar.com/hdfc-bank/hdfc-regalia-gold-credit-card/")).toBe("HDFC Regalia Gold Credit Card");
     expect(cardOnPage("https://www.paisabazaar.com/sbi-bank/cashback-sbi-card/")).toBe("Cashback SBI Card");
     expect(cardOnPage("https://example.com")).toBe("");
+  });
+});
+
+describe("glide", () => {
+  it("passes through every stop and never goes beyond its neighbours", () => {
+    const stops = [0, 10, 90, 90, 40, 45];
+    const line = glide(stops);
+    expect(stops.map((_, i) => line[i * 8])).toEqual(stops);
+    line.forEach((v, k) => {
+      const [a, b] = [stops[Math.floor(k / 8)], stops[Math.min(5, Math.floor(k / 8) + 1)]];
+      expect(v).toBeGreaterThanOrEqual(Math.min(a, b) - 1e-9);
+      expect(v).toBeLessThanOrEqual(Math.max(a, b) + 1e-9);
+    });
   });
 });

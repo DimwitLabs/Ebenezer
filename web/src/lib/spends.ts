@@ -125,4 +125,20 @@ export function totals(spends: Spend[], end: string, category: string | null, da
   return { n, t };
 }
 
+// A smooth line through the stops, sampled eight times between each pair. It never overshoots a stop, so a bubble stays inside its quadrant.
+export function glide(stops: number[]): number[] {
+  const step = stops.slice(1).map((v, i) => v - stops[i]);
+  const slope = stops.map((_, i) => {
+    const [a, b] = [step[i - 1] ?? 0, step[i] ?? 0];
+    return a * b > 0 ? (2 * a * b) / (a + b) : 0;
+  });
+  const out = step.flatMap((d, i) =>
+    Array.from({ length: 8 }, (_, k) => {
+      const t = k / 8;
+      return stops[i] + d * t * t * (3 - 2 * t) + slope[i] * t * (1 - t) ** 2 - slope[i + 1] * t * t * (1 - t);
+    }),
+  );
+  return [...out, stops[stops.length - 1]];
+}
+
 export const weeksBefore = (end: string, weeks = 4) => isoDay(toTime(end) - weeks * 7 * DAY);

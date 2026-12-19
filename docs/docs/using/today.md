@@ -49,4 +49,4 @@ The eye button opens **What Ebenezer sees**: the plain text sent to the model, s
 
 If the portfolio has an Insurance section with policies still in force, a **Protected** card adds up your life and health cover, what the policies cost a year, and the next renewal. Insurance protects net worth. It is never counted in it.
 
-The **News** card lists the few recent stories I marked signal, with my one-line reason for each. If nothing is worth your time, I say so. How I judge is in [News](/docs/using/news).
+The **News** card lists the few recent stories I marked signal, with my one-line reason for each. Follow one and it opens in a new tab and counts as read, making room for the next. If nothing is worth your time, I say so. How I judge is in [News](/docs/using/news).

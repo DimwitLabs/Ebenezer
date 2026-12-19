@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Commas In Amounts:** Every amount field shows its commas once you leave it, and goes back to plain digits while you type.
+- **Open News From Today:** A story on Today now opens in a new tab when you click it, and is marked read as it is on the News page.
 
 ### Fixed
 

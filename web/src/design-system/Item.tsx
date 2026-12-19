@@ -9,9 +9,11 @@ interface Props {
   className?: string;
   chevron?: boolean;
   onClick?: () => void;
+  /** Makes the row a link that opens in a new tab; onClick then runs as it is followed. */
+  href?: string;
 }
 
-export function Item({ icon, title, detail, children, tone, className, chevron, onClick }: Props) {
+export function Item({ icon, title, detail, children, tone, className, chevron, onClick, href }: Props) {
   const cls = `item${className ? ` ${className}` : ""}`;
   const body = (
     <>
@@ -23,13 +25,21 @@ export function Item({ icon, title, detail, children, tone, className, chevron, 
         {detail && <span>{detail}</span>}
       </div>
       {children && <div className="item-a">{children}</div>}
-      {chevron && (
+      {(chevron || href) && (
         <span className="item-go ms" aria-hidden="true">
-          chevron_right
+          {href ? "open_in_new" : "chevron_right"}
         </span>
       )}
     </>
   );
+  if (href)
+    return (
+      <a className={cls} href={href} target="_blank" rel="noreferrer noopener" onClick={onClick} onAuxClick={(e) => e.button === 1 && onClick?.()}>
+        <md-ripple />
+        <md-focus-ring />
+        {body}
+      </a>
+    );
   if (!onClick) return <div className={cls}>{body}</div>;
   return (
     <button type="button" className={cls} onClick={onClick}>

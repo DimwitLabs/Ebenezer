@@ -500,6 +500,10 @@ button.badge:disabled { cursor: progress; }
 .item-t > span { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text2); }
 .item-a { flex: none; display: flex; align-items: center; gap: 4px; }
 .items { display: grid; grid-auto-rows: 1fr; }
+a.item { color: inherit; text-decoration: none; }
+/* A border would curl up the rounded corners of a link row, so its divider is drawn straight. */
+a.item:where(:has(~ .item)) { border-bottom: 0; }
+a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: auto 8px 0; border-bottom: 1px solid var(--line); }
 :where(button, a).item { position: relative; width: calc(100% + 16px); margin-inline: -8px; padding-inline: 8px; border-radius: 12px; text-align: left; --md-ripple-hover-opacity: 0.05; --md-focus-ring-shape: 12px; }
 .item-go { flex: none; color: var(--text2); }
 

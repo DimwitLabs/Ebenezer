@@ -16,7 +16,7 @@ import OpeningNote from "../components/OpeningNote";
 import { Item } from "../design-system/Item";
 import Protected from "../components/Protected";
 import NewsRead from "../components/NewsRead";
-import { tabOf, type NewsDigest, type NewsItem, type Snapshot, type Summary } from "../lib/api";
+import { markNews, tabOf, type NewsDigest, type NewsItem, type Snapshot, type Summary } from "../lib/api";
 import { date, money, pct, plainPct, realReturn, short, tone } from "../lib/format";
 import { useInterval, useLoad } from "../lib/hooks";
 import { usePortfolio, useSession, useTo } from "../lib/session";
@@ -221,7 +221,17 @@ function Note({ summary, onOpen }: { summary: Summary; onOpen: (tab: string) => 
     const s = l.section ? summary.sectionList.find((x) => x.id === l.section) : undefined;
     return { icon: l.icon, text: l.text, action: s ? { label: `Open ${s.name}`, onClick: () => onOpen(tabOf(s)) } : undefined };
   });
-  return <EbenezerNote className="s4" lead={lead} lines={notes} sees={sees} writing={writing} signoff={signoff} meta={summary.pricedOn ? `Prices from ${date(summary.pricedOn)}` : "No prices fetched yet"} />;
+  return (
+    <EbenezerNote
+      className="s4"
+      lead={lead}
+      lines={notes}
+      sees={sees}
+      writing={writing}
+      signoff={signoff}
+      meta={summary.pricedOn ? `Prices from ${date(summary.pricedOn)}` : "No prices fetched yet"}
+    />
+  );
 }
 
 function WealthTiles({ summary, minDays }: { summary: Summary; minDays: number }) {
@@ -259,11 +269,18 @@ export default function TodayScreen() {
   const { data: summary, error, reload } = useLoad<Summary>(`/portfolios/${p.id}/summary`);
   useInterval(reload, summary?.notesPending ? 4000 : null);
   const { data: snapshots } = useLoad<Snapshot[]>(`/portfolios/${p.id}/snapshots`);
-  const { data: news } = useLoad<NewsItem[]>(`/portfolios/${p.id}/news`);
+  const { data: news, setData: setNews } = useLoad<NewsItem[]>(`/portfolios/${p.id}/news`);
   const { data: digest } = useLoad<NewsDigest | null>(`/portfolios/${p.id}/news/digest`);
   const [ghost, setGhost] = useState<Ghost>("present");
   const navigate = useNavigate();
   const to = useTo();
+
+  // As on the News page, following a story marks it read, which makes room here for the next one.
+  const opened = (id: number) => {
+    const set = (read: boolean) => setNews((d) => d && d.map((n) => (n.id === id ? { ...n, read } : n)));
+    set(true);
+    markNews(p.id, [id], { read: true }).catch(() => set(false));
+  };
 
   if (error)
     return (
@@ -339,7 +356,7 @@ export default function TodayScreen() {
           </CardHead>
           <NewsRead read={digest} />
           {signal.map((n) => (
-            <Item key={n.id} icon="article" title={n.title} detail={`${n.scrips.join(", ")} · ${n.reason || n.source}`} />
+            <Item key={n.id} icon="article" title={n.title} detail={`${n.scrips.join(", ")} · ${n.reason || n.source}`} href={n.link} onClick={() => opened(n.id)} />
           ))}
           {signal.length === 0 && (
             <Empty

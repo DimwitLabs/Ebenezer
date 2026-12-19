@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **More In The Report:** The emailed report can now hold a News Summary, an Expense Summary and Upcoming Bills. They are off until you add them under Settings, Report.
+
 ### Changed
 
 - **Commas In Amounts:** Every amount field shows its commas once you leave it, and goes back to plain digits while you type.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Spend } from "./api";
-import { biggest, cardOnPage, glide, pointsAt, trend } from "./spends";
+import { biggest, cardOnPage, glide, pointsAt, starters, trend } from "./spends";
 
 const sp = (day: string, amount: number, category: string, item = "x"): Spend => ({ id: `${day}${amount}${item}`, day, item, amount, category, paidWith: "", asking: false, note: "" });
 
@@ -54,5 +54,35 @@ describe("glide", () => {
       expect(v).toBeGreaterThanOrEqual(Math.min(a, b) - 1e-9);
       expect(v).toBeLessThanOrEqual(Math.max(a, b) + 1e-9);
     });
+  });
+});
+
+describe("starters", () => {
+  const methods = [
+    { key: "account:1", name: "Savings", kind: "account" },
+    { key: "card:1", name: "Everyday", kind: "card" },
+    { key: "card:2", name: "Reserve", kind: "card" },
+  ];
+  const cards = [
+    { id: "1", name: "Everyday", limit: 100000 },
+    { id: "2", name: "Reserve", limit: null },
+  ];
+  const texts = (list: Spend[]) => starters({ spends: list, methods, cards } as never, "2026-10-12").map((s) => s.text);
+  const on = (s: Spend, paidWith: string): Spend => ({ ...s, paidWith });
+
+  it("gives examples until there are a few spends", () => {
+    expect(texts([sp("2026-10-10", 200, "Cabs", "Uber")])).toEqual(["swiggy 450 on everyday", "electricity 2,340 from savings", "how much on food this month?", "what's left on everyday?"]);
+  });
+
+  it("then suggests what you log most, at its latest amount, and asks about this month", () => {
+    const mine = [
+      on(sp("2026-10-01", 32000, "Rent", "Rent"), "account:1"),
+      on(sp("2026-10-02", 180, "Cabs", "Uber"), "card:2"),
+      on(sp("2026-10-10", 1250, "Cabs", "Uber"), "card:2"),
+      on(sp("2026-10-05", 90, "Food", "UPI/DR/4411/ZOMATO"), "card:2"),
+      on(sp("2026-10-06", 90, "Food", "UPI/DR/4411/ZOMATO"), "card:2"),
+      on(sp("2026-10-07", 90, "Food", "UPI/DR/4411/ZOMATO"), "card:2"),
+    ];
+    expect(texts(mine)).toEqual(["uber 1,250 on reserve", "rent 32,000 from savings", "how much on cabs this month?", "what do I owe on reserve?"]);
   });
 });

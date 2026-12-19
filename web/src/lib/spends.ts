@@ -1,4 +1,4 @@
-import type { Method, Spend, SpendCategory } from "./api";
+import type { Expenses, Method, Spend, SpendCategory } from "./api";
 import { nameCase } from "./format";
 
 export const dayOf = (s: string) => s.slice(0, 10);
@@ -139,6 +139,52 @@ export function glide(stops: number[]): number[] {
     }),
   );
   return [...out, stops[stops.length - 1]];
+}
+
+const FEW = 5;
+
+// What the chat suggests: examples at first, then your own recent habits once there are a few spends to go by.
+export function starters(e: Pick<Expenses, "spends" | "methods" | "cards">, today = todayISO()): { icon: string; text: string }[] {
+  const now = toTime(today);
+  const recent = e.spends.filter((s) => s.amount > 0 && toTime(s.day) <= now && toTime(s.day) > now - 60 * DAY).sort((a, b) => toTime(b.day) - toTime(a.day));
+  const known = recent.length >= FEW;
+  const paid = (key: string) => {
+    const m = e.methods.find((x) => x.key === key);
+    return m ? ` ${m.kind === "card" ? "on" : m.kind === "account" ? "from" : "in"} ${m.name.toLowerCase()}` : "";
+  };
+  // Most often first; a tie goes to the latest, as that is the order they are met in.
+  const most = (keys: string[]) => {
+    const n = new Map<string, number>();
+    for (const k of keys) n.set(k, (n.get(k) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  };
+  // A bank's own wording, full of reference numbers, is nothing a person would type.
+  const plain = recent.filter((s) => s.item.length <= 28 && !/[\d/*_]/.test(s.item));
+  const habits = known
+    ? most(plain.map((s) => s.item.toLowerCase()))
+        .slice(0, 2)
+        .map((item) => {
+          const s = plain.find((x) => x.item.toLowerCase() === item)!;
+          return `${item} ${Math.round(s.amount).toLocaleString("en-IN")}${paid(s.paidWith)}`;
+        })
+    : [];
+  const first = (kind: string) => paid(e.methods.find((m) => m.kind === kind)?.key ?? "");
+  const logs = [...habits, `swiggy 450${first("card")}`, `electricity 2,340${first("account")}`].slice(0, 2);
+
+  // The biggest category this month that is more than one payment, so rent does not lead every time.
+  const month = recent.filter((s) => s.category && dayOf(s.day).startsWith(today.slice(0, 7)));
+  const sum = (c: string) => month.reduce((t, s) => t + (s.category === c ? s.amount : 0), 0);
+  const category = [...new Set(month.map((s) => s.category))].filter((c) => month.filter((s) => s.category === c).length > 1).sort((a, b) => sum(b) - sum(a))[0];
+  const asked = known ? (category ? `how much on ${category.toLowerCase()} this month?` : "what did I spend last month?") : "how much on food this month?";
+
+  const used = most(recent.map((s) => s.paidWith)).find((k) => k.startsWith("card:"));
+  const card = e.cards.find((c) => `card:${c.id}` === used) ?? e.cards[0];
+  const name = card && (e.methods.find((m) => m.key === `card:${card.id}`)?.name ?? card.name).toLowerCase();
+  return [
+    ...logs.map((text) => ({ icon: "edit_note", text })),
+    { icon: "query_stats", text: asked },
+    card ? { icon: "credit_card", text: card.limit === null ? `what do I owe on ${name}?` : `what's left on ${name}?` } : { icon: "date_range", text: "what did I spend last week?" },
+  ];
 }
 
 export const weeksBefore = (end: string, weeks = 4) => isoDay(toTime(end) - weeks * 7 * DAY);

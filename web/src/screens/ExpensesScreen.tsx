@@ -17,7 +17,7 @@ import { ApiError, isNoAI, post, put, type ChatResult, type Expenses, type Note 
 import { money, nameCase, sentence } from "../lib/format";
 import { useLoad } from "../lib/hooks";
 import { useGrouped, usePortfolio, useSession, useTo } from "../lib/session";
-import { dayLabel, shortDay } from "../lib/spends";
+import { dayLabel, shortDay, starters } from "../lib/spends";
 
 export type Show = "ov" | "chat" | "led";
 
@@ -174,14 +174,6 @@ function SpendChat({ e, onChange, onTidy }: { e: Expenses; onChange: (x: Expense
   };
 
   const asking = e.spends.filter((s) => s.asking).slice(0, 3);
-  const card = e.methods.find((m) => m.kind === "card")?.name;
-  const account = e.methods.find((m) => m.kind === "account")?.name;
-  const starters = [
-    { icon: "edit_note", text: `swiggy 450${card ? ` on ${card.toLowerCase()}` : ""}` },
-    { icon: "edit_note", text: `electricity 2,340${account ? ` from ${account.toLowerCase()}` : ""}` },
-    { icon: "query_stats", text: "how much on food this month?" },
-    card ? { icon: "credit_card", text: `what's left on ${card.toLowerCase()}?` } : { icon: "date_range", text: "what did I spend last week?" },
-  ];
 
   return (
     <Chat
@@ -193,7 +185,7 @@ function SpendChat({ e, onChange, onTidy }: { e: Expenses; onChange: (x: Expense
         <Stage
           heading="What did you spend?"
           text="Say it as you would to a friend. I'll sort it into categories and keep the ledger."
-          starters={starters}
+          starters={starters(e)}
           onStarter={(s) => {
             setDraft(s);
             setFocus((n) => n + 1);

@@ -407,7 +407,7 @@ func amounts(text string) []string {
 	return out
 }
 
-// faithful reports whether every figure said is in the ledger, so the model can choose and say but never compute or invent a number.
+// faithful reports whether every figure said is in the source, so the model can choose and say but never compute or invent a number.
 func faithful(said, source string) bool {
 	if placeholder.MatchString(said) {
 		return false

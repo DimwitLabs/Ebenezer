@@ -500,7 +500,7 @@ button.badge:disabled { cursor: progress; }
 .item-t > span { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text2); }
 .item-a { flex: none; display: flex; align-items: center; gap: 4px; }
 .items { display: grid; grid-auto-rows: 1fr; }
-button.item { position: relative; width: calc(100% + 16px); margin-inline: -8px; padding-inline: 8px; border-radius: 12px; text-align: left; --md-ripple-hover-opacity: 0.05; --md-focus-ring-shape: 12px; }
+:where(button, a).item { position: relative; width: calc(100% + 16px); margin-inline: -8px; padding-inline: 8px; border-radius: 12px; text-align: left; --md-ripple-hover-opacity: 0.05; --md-focus-ring-shape: 12px; }
 .item-go { flex: none; color: var(--text2); }
 
 @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }

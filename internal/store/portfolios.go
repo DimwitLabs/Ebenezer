@@ -108,7 +108,7 @@ func DefaultPortfolioSettings() PortfolioSettings {
 		Voice:        Voice{Personality: "accountant", Tone: "dry"},
 		AI:           AIAll,
 		Report: ReportSettings{Time: "08:00", To: []string{}, Days: []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"},
-			Sections: []string{"summary", "note", "sections", "movers", "news", "health"}},
+			Sections: []string{"summary", "note", "news"}},
 		Moves: map[string]string{},
 	}
 }

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **More In The Report:** The emailed report can now hold a News Summary, an Expense Summary and Upcoming Bills. They are off until you add them under Settings, Report.
+- **Arrange The Report:** The report is now made of blocks. Drag them into the order you want, or move them with the arrow keys, and pick more from the gallery beside them. A new portfolio's report starts with three. Preview shows the arrangement before you save it.
 
 ### Changed
 

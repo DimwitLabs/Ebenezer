@@ -251,6 +251,33 @@
 .fld.addr { width: 260px; max-width: 100%; }
 .subject { margin-bottom: 12px; font-weight: 500; overflow-wrap: anywhere; }
 .subject .faint { font-weight: 400; margin-right: 6px; }
+.ord { --spring: var(--spring-slow-dur) var(--spring-slow); list-style: none; margin: 0; padding: 6px 0 10px; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 8px; max-width: 560px; }
+.ord li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 4px 8px 4px 4px; border-radius: 16px; background: var(--surface); }
+.ord.dragging { user-select: none; }
+.ord.dragging li:not(.held) { transition: transform var(--spring); }
+.ord .held { position: relative; z-index: 1; box-shadow: var(--e2); background: var(--pc); color: var(--on-pc); }
+.builder { container-type: inline-size; }
+.builder > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.picks { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 8px; padding: 6px 0 10px; max-width: 560px; }
+@container (min-width: 720px) { .builder > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start; } }
+.picks button { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 16px; background: none; color: var(--text); text-align: left; cursor: pointer; --md-focus-ring-shape: 16px; }
+.picks button > .ms:last-child { flex: none; font-size: 1.25rem; color: var(--accent); }
+.ord-h { display: grid; place-items: center; flex: none; width: 40px; height: 48px; border: 0; border-radius: 12px; padding: 0; background: none; color: inherit; cursor: grab; touch-action: none; }
+.ord-h:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.held .ord-h { cursor: grabbing; }
+.ord-h .ms { font-size: 1.5rem; opacity: 0.75; }
+.ord-i { flex: none; font-size: 1.25rem; color: var(--accent); }
+.held .ord-i { color: inherit; }
+.ord-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 0.9375rem; }
+.ord-t b { font-weight: 600; }
+.ord-t span { font-size: 0.8125rem; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 480px) {
+  .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .picks button { min-height: 56px; padding: 4px 8px 4px 12px; gap: 8px; }
+  .picks .ord-i, .picks .ord-t span { display: none; }
+  .picks .ord-t { font-size: 0.875rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ord.dragging li:not(.held) { transition: none; } }
 .report-frame { display: block; width: 100%; height: min(70dvh, 760px); border: 1px solid var(--line); border-radius: 16px; background: var(--md-sys-color-surface-container-lowest); }
 @media (max-width: 53.75em) {
   .report-frame { height: 60dvh; }

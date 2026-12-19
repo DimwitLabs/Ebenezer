@@ -2,6 +2,7 @@ import type {
   Account,
   Card,
   CardState,
+  CardPerks,
   CardTerms,
   ChatResult,
   ExpenseOverview,
@@ -793,6 +794,21 @@ function cardTerms(body: Body): CardTerms {
   };
 }
 
+function cardPerks(): CardPerks {
+  return {
+    source: "sample data",
+    link: "https://example.com/sample-credit-card/",
+    byAi: true,
+    readAt: F.today + "T09:00:00Z",
+    perks: [
+      { kind: "points", text: "5 points for every ₹200 spent, on everything but fuel" },
+      { kind: "points", text: "10 times the points on groceries, up to 2,000 points a month" },
+      { kind: "lounge", text: "8 domestic lounge visits a year, 2 a quarter" },
+      { kind: "waiver", text: "Annual fee waived on spending ₹3 lakh in a year" },
+    ],
+  };
+}
+
 // The server's own template on sample figures, with its parts put in the order asked for.
 function reportOf(sections: string[]): Response {
   const doc = new DOMParser().parseFromString(reportHTML, "text/html");
@@ -1095,6 +1111,7 @@ return out;`,
   ["POST", "/portfolios/:pid/cards", (_, b) => cardSaved(b)],
   ["POST", "/portfolios/:pid/cards/import", (_, b) => cardsImported(b)],
   ["POST", "/portfolios/:pid/cards/terms", (_, b) => cardTerms(b)],
+  ["POST", "/portfolios/:pid/cards/perks", () => cardPerks()],
   ["POST", "/portfolios/:pid/cards/chat", cardRead],
   ["PUT", "/portfolios/:pid/cards/:id", (p, b) => cardSaved(b, p.id)],
   ["DELETE", "/portfolios/:pid/cards/:id", (p) => cardRemoved(p.id)],

@@ -461,15 +461,48 @@ func (s *Server) cardTerms(w http.ResponseWriter, r *http.Request) error {
 	if err := readJSON(r, &body); err != nil {
 		return err
 	}
-	bank, name := strings.TrimSpace(body.Bank), strings.TrimSpace(body.Name)
-	if bank == "" || name == "" || len(bank) > 60 || len(name) > 60 {
-		return fail(http.StatusBadRequest, "give the bank and the card's name first")
+	bank, name, err := cardNames(body.Bank, body.Name)
+	if err != nil {
+		return err
 	}
 	t, err := s.app.LookUpTerms(r.Context(), p, bank, name)
 	if err != nil {
 		return s.aiFailure(r, u, err, "look up a card's terms", "Until then, fill them in yourself.")
 	}
 	writeJSON(w, http.StatusOK, t)
+	return nil
+}
+
+func cardNames(bank, name string) (string, string, error) {
+	bank, name = strings.TrimSpace(bank), strings.TrimSpace(name)
+	if bank == "" || name == "" || len(bank) > 60 || len(name) > 60 {
+		return "", "", fail(http.StatusBadRequest, "give the bank and the card's name first")
+	}
+	return bank, name, nil
+}
+
+func (s *Server) cardPerks(w http.ResponseWriter, r *http.Request) error {
+	u, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Bank  string `json:"bank"`
+		Name  string `json:"name"`
+		Again bool   `json:"again"`
+	}
+	if err := readJSON(r, &body); err != nil {
+		return err
+	}
+	bank, name, err := cardNames(body.Bank, body.Name)
+	if err != nil {
+		return err
+	}
+	perks, err := s.app.CardPerks(r.Context(), p, bank, name, body.Again, func() bool { return s.askByUser.allow(u.ID) })
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, perks)
 	return nil
 }
 

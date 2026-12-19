@@ -666,6 +666,19 @@ export interface CardTerms {
   link?: string;
 }
 
+export interface CardPerks {
+  perks: Perk[];
+  source: string;
+  link: string;
+  byAi: boolean;
+  readAt: string;
+}
+
+export interface Perk {
+  kind: string;
+  text: string;
+}
+
 export interface ExportFile {
   name: string;
   rows: number;

@@ -258,6 +258,17 @@ CREATE TABLE IF NOT EXISTS {s}.cards (
 );
 CREATE INDEX IF NOT EXISTS cards_portfolio_idx ON {s}.cards (portfolio_id);
 
+-- The perks a model last read for a card, shared by everyone who holds it.
+CREATE TABLE IF NOT EXISTS {s}.card_perks (
+	bank text NOT NULL,
+	name text NOT NULL,
+	perks jsonb NOT NULL,
+	source text NOT NULL,
+	link text NOT NULL,
+	read_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (bank, name)
+);
+
 CREATE TABLE IF NOT EXISTS {s}.spend_imports (
 	id           uuid PRIMARY KEY,
 	portfolio_id uuid NOT NULL REFERENCES {s}.portfolios (id) ON DELETE CASCADE,

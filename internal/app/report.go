@@ -6,8 +6,10 @@ import (
 	_ "embed"
 	"fmt"
 	htmltemplate "html/template"
+	"io/fs"
 	"maps"
 	"math"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -33,6 +35,44 @@ var (
 	htmlReport = htmltemplate.Must(htmltemplate.New("report").Parse(reportHTML))
 	textReport = texttemplate.Must(texttemplate.New("report").Parse(reportText))
 )
+
+// The app's own faces first, then what a mail app that loads no fonts is likely to have.
+const (
+	brandFont = `'Bricolage Grotesque','Google Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif`
+	plainFont = `'Roboto Flex',Roboto,'Segoe UI',Helvetica,Arial,sans-serif`
+	// Outlook on Windows falls back to Times when the first face is missing, so it is told its own.
+	outlookFont = `<!--[if mso]><style>* { font-family: 'Segoe UI', Arial, sans-serif !important; }</style><![endif]-->`
+)
+
+type span struct {
+	Text string
+	Bold bool
+}
+
+// strong matches what the report sets in bold: names the model marked with ** **, amounts and percentages.
+var strong = regexp.MustCompile(`\*\*(.+?)\*\*|[+−-]?₹\d[\d,]*(?:\.\d+)?(?:L|Cr|K|k)?|[+−-]?\d+(?:\.\d+)?%`)
+
+func rich(s string) []span {
+	var out []span
+	at := 0
+	for _, m := range strong.FindAllStringSubmatchIndex(s, -1) {
+		if m[0] > at {
+			out = append(out, span{Text: s[at:m[0]]})
+		}
+		from, to := m[0], m[1]
+		if m[2] >= 0 {
+			from, to = m[2], m[3]
+		}
+		out = append(out, span{s[from:to], true})
+		at = m[1]
+	}
+	if at < len(s) {
+		out = append(out, span{Text: s[at:]})
+	}
+	return out
+}
+
+func unmark(s string) string { return strings.ReplaceAll(s, "**", "") }
 
 type figure struct {
 	Label, Value, Tone string
@@ -92,6 +132,22 @@ type reportData struct {
 	Health                        []string
 	Spent                         *spent
 	Bills                         []line
+	BrandFont, PlainFont          string
+}
+
+// fonts points the report at the app's own font files under base, so opening it tells no one else.
+func (d *reportData) fonts(static fs.FS, base string) {
+	if static == nil {
+		return
+	}
+	find := func(pattern string) string {
+		if m, _ := fs.Glob(static, "assets/"+pattern); len(m) > 0 {
+			return base + "/" + m[0]
+		}
+		return ""
+	}
+	d.BrandFont = find("bricolage-grotesque-latin-standard-normal-*.woff2")
+	d.PlainFont = find("roboto-flex-latin-wdth-normal-*.woff2")
 }
 
 func spentSoFar(e *Expenses, today time.Time) *spent {

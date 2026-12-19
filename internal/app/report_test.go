@@ -42,6 +42,14 @@ func TestReportMoneyParts(t *testing.T) {
 	}
 }
 
+func TestRichSetsNamesAndFiguresInBold(t *testing.T) {
+	got := rich("**Infosys** is up 2.1%, or ₹9,200.")
+	want := []span{{"Infosys", true}, {" is up ", false}, {"2.1%", true}, {", or ", false}, {"₹9,200", true}, {".", false}}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %+v", got)
+	}
+}
+
 func TestReportLinksToThePortfoliosNews(t *testing.T) {
 	d := reportData{C: palette(nil), Portfolio: "Mum & Dad", Show: map[string]bool{"news": true}, NewsURL: "https://money.example/p/mum-dad/news",
 		News: []story{{Title: "Results", Link: "https://example.com/a"}}}

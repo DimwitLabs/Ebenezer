@@ -5,7 +5,7 @@ import { del, get, post, put, type Card, type CardKind, type CardTerms, type Exp
 import { money, sentence } from "../lib/format";
 import { spendsCsv, type CardStatement } from "../lib/cardStatement";
 import { usePortfolio, useSession, useTo } from "../lib/session";
-import { isoDay, todayISO, toTime } from "../lib/spends";
+import { cardOnPage, isoDay, todayISO, toTime } from "../lib/spends";
 import { CardFace, COLOURS, faceBackground, NETWORKS } from "./CardFace";
 import { TellRow } from "./RowDialog";
 import { Band } from "../design-system/Band";
@@ -41,7 +41,19 @@ function lastStatementOn(day: number): string {
 }
 
 /** `statement` is one just read from a PDF: what it gives is filled in over the card's own figures, and its spends get a bar that saves the card and opens the Expenses import. */
-export default function CardDialog({ card, statement, onClose, onSaved }: { card: Card | null; statement?: CardStatement; onClose: () => void; onSaved: (e: Expenses) => void }) {
+export default function CardDialog({
+  card,
+  statement,
+  onUpload,
+  onClose,
+  onSaved,
+}: {
+  card: Card | null;
+  statement?: CardStatement;
+  onUpload: () => void;
+  onClose: () => void;
+  onSaved: (e: Expenses) => void;
+}) {
   const p = usePortfolio();
   const { catalogue } = useSession();
   const say = useSnack();
@@ -85,11 +97,18 @@ export default function CardDialog({ card, statement, onClose, onSaved }: { card
     setError(null);
     try {
       setTerms(await post<CardTerms>(`/portfolios/${p.id}/cards/terms`, { bank, name }));
-    } catch (e) {
-      setError((e as Error).message);
+    } catch {
+      // A lookup that broke and one that found nothing leave you in the same place, so both offer the statement.
+      setTerms({ found: false, interest: null, annualFee: null, dueDays: null, lateFee: "", source: "" });
     } finally {
       setLooking(false);
     }
+  };
+
+  // What was found, or not, was for the card as it was named then.
+  const renamed = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setTerms(null);
   };
 
   const fill = () => {
@@ -255,8 +274,8 @@ export default function CardDialog({ card, statement, onClose, onSaved }: { card
             </div>
           </div>
           <div className="fields2">
-            <TextField label="Bank" value={bank} onChange={setBank} maxLength={60} placeholder="HDFC Bank" />
-            <TextField label="Card" value={name} onChange={setName} maxLength={60} placeholder="Regalia Gold" />
+            <TextField label="Bank" value={bank} onChange={renamed(setBank)} maxLength={60} placeholder="HDFC Bank" />
+            <TextField label="Card" value={name} onChange={renamed(setName)} maxLength={60} placeholder="Regalia Gold" />
             <TextField label="Nickname" value={nickname} onChange={setNickname} maxLength={40} info="What you call it, like Travel card. You can say this name in the chat." />
             <Select label="Network" value={network} onChange={setNetwork} options={NETWORKS.map(([value, label]) => ({ value, label }))} />
           </div>
@@ -269,27 +288,25 @@ export default function CardDialog({ card, statement, onClose, onSaved }: { card
               <TextField label="Annual fee" value={fee} onChange={setFee} inputMode="decimal" />
             </div>
             {!terms ? (
-              p.settings.ai !== "none" && (
-                <Band
-                  icon="travel_explore"
-                  title="Not sure of the interest and fee?"
-                  action={
-                    <md-filled-tonal-button onClick={() => void look()} disabled={looking || !bank.trim() || !name.trim()}>
-                      {looking && <Spinner size={18} slot="icon" label="Looking" />}
-                      {looking ? "Looking" : "Look them up"}
-                    </md-filled-tonal-button>
-                  }
-                >
-                  I can look up {name || "the card"}'s usual terms on the bank's site.
-                </Band>
-              )
+              <Band
+                icon="travel_explore"
+                title="Not sure of the interest and fee?"
+                action={
+                  <md-filled-tonal-button onClick={() => void look()} disabled={looking || !bank.trim() || !name.trim()}>
+                    {looking && <Spinner size={18} slot="icon" label="Looking" />}
+                    {looking ? "Looking" : "Look them up"}
+                  </md-filled-tonal-button>
+                }
+              >
+                I can look up {name || "the card"}'s usual terms online.
+              </Band>
             ) : terms.found ? (
               <div className="sugg">
                 <div className="sugg-h">
                   <span className="ms" aria-hidden="true">
                     travel_explore
                   </span>
-                  {name}'s usual terms<small>{terms.source ? `${terms.source}, just now` : "Just now"}</small>
+                  {name}'s usual terms
                 </div>
                 <Stats
                   look="plain"
@@ -302,15 +319,36 @@ export default function CardDialog({ card, statement, onClose, onSaved }: { card
                   ]}
                 />
                 <div className="row">
-                  <p>Your statement has the terms that apply to you.</p>
+                  <p>
+                    {terms.source && "From "}
+                    {terms.link && (
+                      <>
+                        <a href={terms.link} target="_blank" rel="noreferrer">
+                          {cardOnPage(terms.link) || terms.source}
+                        </a>
+                        {" on "}
+                      </>
+                    )}
+                    {terms.source && `${terms.source}, just now. `}
+                    Your own statement has the terms that apply to you.
+                  </p>
                   <md-filled-tonal-button onClick={fill}>
                     <md-icon slot="icon">done</md-icon>Fill these in
                   </md-filled-tonal-button>
                 </div>
               </div>
             ) : (
-              <Band icon="search_off" title={`I couldn't find ${name}'s terms`} action={<md-text-button onClick={() => setTerms(null)}>Try again</md-text-button>}>
-                Your statement lists the interest, fees and due days.
+              <Band
+                icon="search_off"
+                title={`I couldn't find ${name}'s terms`}
+                action={
+                  <>
+                    <md-text-button onClick={() => setTerms(null)}>Try again</md-text-button>
+                    {!statement && <md-filled-tonal-button onClick={onUpload}>Upload a statement</md-filled-tonal-button>}
+                  </>
+                }
+              >
+                {!statement ? "Upload your statement instead. It never leaves this tab." : "Your statement lists the interest, fees and due days."}
               </Band>
             )}
           </Part>

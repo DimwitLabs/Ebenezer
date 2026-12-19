@@ -674,7 +674,6 @@ md-text-button.alt { margin-top: 8px; }
 .sugg { border-radius: 16px; background: var(--note); color: var(--noteink); padding: 14px 16px; }
 .sugg-h { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .sugg-h .ms { font-size: 1.125rem; }
-.sugg-h small { margin-left: auto; font-weight: 500; font-size: 0.75rem; opacity: 0.85; }
 .sugg-s { --cols: 4; gap: 10px 14px; margin-top: 10px; }
 .sugg-s .stat-l { color: inherit; opacity: 0.85; }
 .sugg-s .stat-v { white-space: normal; }
@@ -741,7 +740,8 @@ a.fold-t { text-decoration: none; color: inherit; }
   .tips { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: minmax(0, 1fr); }
   .cardtop { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .sugg-s { --cols: 2; }
+  .sugg-s { --cols: 1; }
+  .sugg .row { flex-direction: column; align-items: stretch; }
   .sees .l { display: none; }
   .ask .head { flex-wrap: nowrap; align-items: flex-start; }
   .ask-foot { margin-bottom: 8px; }

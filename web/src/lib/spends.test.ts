@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Spend } from "./api";
-import { biggest, pointsAt, trend } from "./spends";
+import { biggest, cardOnPage, pointsAt, trend } from "./spends";
 
 const sp = (day: string, amount: number, category: string, item = "x"): Spend => ({ id: `${day}${amount}${item}`, day, item, amount, category, paidWith: "", asking: false, note: "" });
 
@@ -33,5 +33,13 @@ describe("trend", () => {
 
   it("names the biggest spends in the window", () => {
     expect(biggest(spends, "2026-10-11", null, 1)[0].item).toBe("Electricity");
+  });
+});
+
+describe("cardOnPage", () => {
+  it("names the card a link is about, so a near match shows", () => {
+    expect(cardOnPage("https://www.paisabazaar.com/hdfc-bank/hdfc-regalia-gold-credit-card/")).toBe("HDFC Regalia Gold Credit Card");
+    expect(cardOnPage("https://www.paisabazaar.com/sbi-bank/cashback-sbi-card/")).toBe("Cashback SBI Card");
+    expect(cardOnPage("https://example.com")).toBe("");
   });
 });

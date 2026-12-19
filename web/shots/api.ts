@@ -2,6 +2,7 @@ import type {
   Account,
   Card,
   CardState,
+  CardTerms,
   ChatResult,
   ExpenseOverview,
   Expenses,
@@ -733,6 +734,65 @@ function markNews(_: Record<string, string>, body: Body) {
   return { ok: true };
 }
 
+// Cards are kept for as long as the tab is open, so adding, editing and uploading a statement can be tried end to end.
+function cardSaved(body: Body, id?: string): Expenses {
+  const c = body as unknown as Card;
+  if (c.statementBalance < 0 || c.paid < 0 || c.spentBefore < 0) throw new Refusal(400, "the statement balance, what you paid and what you spent since can't be negative");
+  const at = state.cards.findIndex((x) => x.id === id);
+  if (id && at < 0) throw new Refusal(404, "no such card");
+  if (at < 0) state.cards.push({ ...c, id: `demo-card-${state.cards.length + 1}` });
+  else state.cards[at] = { ...state.cards[at], ...c, id: id! };
+  return expenses();
+}
+
+function cardsImported(body: Body): { added: number; skipped: number } {
+  const rows = (body as { rows: Record<string, string>[] }).rows;
+  const fresh = rows.filter((r) => !state.cards.some((c) => c.bank === r.bank && c.name === r.name));
+  for (const r of fresh) {
+    const n = (k: string) => (r[k] ? Number(r[k]) : null);
+    const day = n("statement_day") ?? 1;
+    const today = utc(F.today);
+    const on = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - (day > today.getUTCDate() ? 1 : 0), day));
+    cardSaved({
+      kind: r.kind || "credit",
+      bank: r.bank,
+      name: r.name,
+      nickname: r.nickname ?? "",
+      network: r.network || "other",
+      color: r.color || "#1d2b4f",
+      limit: n("limit"),
+      statementDay: day,
+      dueDays: n("due_days") ?? 20,
+      interest: n("interest"),
+      annualFee: n("annual_fee"),
+      statementOn: r.statement_on || iso(on),
+      statementBalance: n("statement_balance") ?? 0,
+      paid: n("paid") ?? 0,
+      spentBefore: n("spent_before") ?? 0,
+    } as unknown as Body);
+  }
+  return { added: fresh.length, skipped: rows.length - fresh.length };
+}
+
+function cardRemoved(id: string): Expenses {
+  state.cards = state.cards.filter((c) => c.id !== id);
+  return expenses();
+}
+
+// Every card finds made-up terms except one named Summit, so both the found and the not-found bar can be seen.
+function cardTerms(body: Body): CardTerms {
+  const none = { interest: null, annualFee: null, dueDays: null, lateFee: "", source: "" };
+  if (/summit/i.test(String(body.name))) return { found: false, ...none };
+  return {
+    ...none,
+    found: true,
+    interest: 3.6,
+    annualFee: 1000,
+    source: "sample data",
+    link: "https://example.com/sample-credit-card/",
+  };
+}
+
 // The server's own template on sample figures, with its parts put in the order asked for.
 function reportOf(sections: string[]): Response {
   const doc = new DOMParser().parseFromString(reportHTML, "text/html");
@@ -1032,12 +1092,12 @@ return out;`,
   ["POST", "/portfolios/:pid/categories/apply", refuse],
   ["POST", "/portfolios/:pid/categories/edit", refuse],
   ["POST", "/portfolios/:pid/categories/remove", refuse],
-  ["POST", "/portfolios/:pid/cards", refuse],
-  ["POST", "/portfolios/:pid/cards/import", refuse],
-  ["POST", "/portfolios/:pid/cards/terms", refuse],
+  ["POST", "/portfolios/:pid/cards", (_, b) => cardSaved(b)],
+  ["POST", "/portfolios/:pid/cards/import", (_, b) => cardsImported(b)],
+  ["POST", "/portfolios/:pid/cards/terms", (_, b) => cardTerms(b)],
   ["POST", "/portfolios/:pid/cards/chat", cardRead],
-  ["PUT", "/portfolios/:pid/cards/:id", refuse],
-  ["DELETE", "/portfolios/:pid/cards/:id", refuse],
+  ["PUT", "/portfolios/:pid/cards/:id", (p, b) => cardSaved(b, p.id)],
+  ["DELETE", "/portfolios/:pid/cards/:id", (p) => cardRemoved(p.id)],
   ["POST", "/portfolios/:pid/cards/:id/paid", (p) => cardPaid(p.id)],
   ["PATCH", "/sections/:sid", refuse],
   ["DELETE", "/sections/:sid", refuse],

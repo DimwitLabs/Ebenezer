@@ -1,4 +1,5 @@
 import type { Method, Spend, SpendCategory } from "./api";
+import { nameCase } from "./format";
 
 export const dayOf = (s: string) => s.slice(0, 10);
 
@@ -28,6 +29,9 @@ export function dayLabel(d: string, today = todayISO()): string {
   if (diff === 1) return "Yesterday";
   return new Date(toTime(d)).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
+
+/** The card a page is about, from its link: ".../hdfc-bank/regalia-gold-credit-card/" is "Regalia Gold Credit Card". */
+export const cardOnPage = (link: string) => nameCase((link.match(/([^/]+-cards?)\/?$/)?.[1] ?? "").replace(/-/g, " ").toUpperCase());
 
 export const shortDay = (d: string) => new Date(toTime(d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 

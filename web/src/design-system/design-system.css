@@ -332,14 +332,15 @@ md-dialog:not(:has(.dlg-f)) .dlg-b { padding-bottom: 24px; }
 .band { display: flex; gap: 12px; align-items: center; border-radius: 16px; background: var(--surface); color: var(--text); padding: 12px 12px 12px 16px; font-size: 0.8125rem; }
 .band.note { background: var(--note); color: var(--noteink); }
 /* A green tonal button clashes on the blue note, so there it is drawn in the note's own ink. */
-.band.note md-filled-tonal-button { --md-filled-tonal-button-container-color: var(--noteink); --md-filled-tonal-button-label-text-color: var(--note); --md-filled-tonal-button-hover-label-text-color: var(--note); --md-filled-tonal-button-focus-label-text-color: var(--note); --md-filled-tonal-button-pressed-label-text-color: var(--note); --md-filled-tonal-button-hover-state-layer-color: var(--note); --md-filled-tonal-button-pressed-state-layer-color: var(--note); --md-filled-tonal-button-icon-color: var(--note); --md-filled-tonal-button-hover-icon-color: var(--note); --md-filled-tonal-button-focus-icon-color: var(--note); --md-filled-tonal-button-pressed-icon-color: var(--note); }
+:is(.band.note, .sugg) md-filled-tonal-button { --md-filled-tonal-button-container-color: var(--noteink); --md-filled-tonal-button-label-text-color: var(--note); --md-filled-tonal-button-hover-label-text-color: var(--note); --md-filled-tonal-button-focus-label-text-color: var(--note); --md-filled-tonal-button-pressed-label-text-color: var(--note); --md-filled-tonal-button-hover-state-layer-color: var(--note); --md-filled-tonal-button-pressed-state-layer-color: var(--note); --md-filled-tonal-button-icon-color: var(--note); --md-filled-tonal-button-hover-icon-color: var(--note); --md-filled-tonal-button-focus-icon-color: var(--note); --md-filled-tonal-button-pressed-icon-color: var(--note); }
 .band > .ms { font-size: 1.25rem; flex: none; }
 .band p { flex: 1; min-width: 0; }
 .band b { display: block; font-size: 0.875rem; font-weight: 650; }
 @media (max-width: 37.5em) {
   .band { flex-wrap: wrap; align-items: start; padding-right: 16px; }
   .band p { flex-basis: calc(100% - 32px); }
-  .band > :is(md-filled-button, md-filled-tonal-button, md-outlined-button) { width: 100%; }
+  .band > :is(md-filled-button, md-filled-tonal-button, md-outlined-button, md-text-button) { width: 100%; }
+  .band > md-text-button { order: 1; }
 }
 .part { display: flex; flex-direction: column; gap: 16px; }
 .part-h { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 0.9375rem; }

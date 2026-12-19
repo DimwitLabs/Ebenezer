@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Card Terms Lookup:** It now reads the card's public page on paisabazaar.com, so it works without an AI model. The model is asked only when the card has no page there.
 - **Paying More Than The Statement:** A card refused to save when you had paid more than its last statement, which is what happens whenever you also pay off some of what you have spent since. It now saves, and the extra comes off what the card owes and off its next statement.
 - **Statement Words On The Card Form:** The form now says which figure it wants in the statement's own words: the Closing Balance for the last statement, and only what you paid after the statement date, not the New Credits printed on it. It tells you so when what you paid is more than the statement.
+- **When The Terms Lookup Fails:** It now offers "Upload a statement" right there, and says the statement is read in your browser and never sent anywhere.
 - **Card Form Errors:** A refused card now reads as a sentence, like every other form.
 
 ## [0.2.7] - 2026-12-15

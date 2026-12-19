@@ -663,6 +663,7 @@ export interface CardTerms {
   dueDays: number | null;
   lateFee: string;
   source: string;
+  link?: string;
 }
 
 export interface ExportFile {

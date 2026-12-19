@@ -260,7 +260,18 @@ export default function CardsScreen() {
       </div>
       {importing === "statement" && <StatementUpload onStatement={fromStatement} onClose={() => setImporting(null)} />}
       {importing === "csv" && <ImportDialog target={{ kind: "cards", onSaved: setData }} onClose={() => setImporting(null)} onDone={() => setImporting(null)} />}
-      {editing && <CardDialog card={editing.card} statement={editing.statement} onClose={() => setEditing(null)} onSaved={setData} />}
+      {editing && (
+        <CardDialog
+          card={editing.card}
+          statement={editing.statement}
+          onUpload={() => {
+            setEditing(null);
+            setImporting("statement");
+          }}
+          onClose={() => setEditing(null)}
+          onSaved={setData}
+        />
+      )}
     </>
   );
 }

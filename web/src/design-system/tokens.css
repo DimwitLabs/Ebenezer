@@ -9,6 +9,9 @@
   /* Headlines and big figures; a display face falls back to the plain one for glyphs it lacks, such as ₹. */
   --brand: var(--md-ref-typeface-brand), var(--md-ref-typeface-plain);
   --brand-weight: 650;
+  /* A slow spring (damping 0.9, stiffness 300), for things that move or change size. */
+  --spring-slow: linear(0, 0.0009 0.5%, 0.0054 1.25%, 0.0133 2%, 0.0241 2.75%, 0.0376 3.5%, 0.0534 4.25%, 0.0906 5.75%, 0.1335 7.25%, 0.1803 8.75%, 0.397 15.25%, 0.4918 18.25%, 0.5434 20%, 0.5917 21.75%, 0.6367 23.5%, 0.6724 25%, 0.7056 26.5%, 0.7412 28.25%, 0.769 29.75%, 0.7985 31.5%, 0.825 33.25%, 0.8486 35%, 0.8697 36.75%, 0.8883 38.5%, 0.9069 40.5%, 0.9248 42.75%, 0.9397 45%, 0.9522 47.25%, 0.9635 49.75%, 0.9734 52.5%, 0.9811 55.25%, 0.9874 58.25%, 0.9921 61.25%, 0.9956 64.5%, 0.9983 68.25%, 1.0002 72.5%, 1.0015 84.5%, 1.0009 99.75%, 1);
+  --spring-slow-dur: 495ms;
   --md-icon-font: "Material Symbols Rounded";
   --bg: light-dark(var(--md-sys-color-surface-container), var(--md-sys-color-surface));
   --edge: color-mix(in srgb, var(--line) 65%, transparent);

@@ -132,3 +132,9 @@ const listing = new Intl.ListFormat("en-IN");
 
 /** Names as a sentence lists them: "A", "A and B", "A, B and C". */
 export const andList = (names: string[]) => listing.format(names);
+
+/** 108352 as 1,08,352; anything that is not a plain number, like 9L, is left as typed. */
+export function grouped(v: string): string {
+  const m = /^(-?)(\d{4,})(\.\d*)?$/.exec(v.trim());
+  return m ? m[1] + new Intl.NumberFormat("en-IN").format(BigInt(m[2])) + (m[3] ?? "") : v;
+}

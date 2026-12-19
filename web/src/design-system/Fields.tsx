@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type JSX, type KeyboardEvent } from "react
 
 import type { MdFilledTextField } from "@material/web/textfield/filled-text-field.js";
 
+import { grouped } from "../lib/format";
 import Tip from "./Tip";
 
 // Safari reports isComposing false on the Enter that picks an IME candidate, but still sends keyCode 229 for it.
@@ -59,6 +60,7 @@ autofill.replaceSync("input:autofill { transition: background-color 0s 600000s, 
 export function TextField({ value, onChange, onKeyDown, autoFocus, label, className, info, errorText, error, maxLength, ...rest }: TextFieldProps) {
   const ref = useRef<MdFilledTextField>(null);
   const [invalid, setInvalid] = useState("");
+  const [typing, setTyping] = useState(false);
   useEffect(() => {
     // A dialog that is still opening takes focus after this field mounts, and hands it to the element marked autofocus.
     ref.current?.toggleAttribute("autofocus", !!autoFocus);
@@ -96,7 +98,10 @@ export function TextField({ value, onChange, onKeyDown, autoFocus, label, classN
         {...rest}
         error={error || !!invalid}
         ref={ref}
-        value={value}
+        // A number shows its commas only while the field is not being typed in, so typing and what is saved stay plain.
+        value={!typing && rest.inputMode === "decimal" ? grouped(value) : value}
+        onFocus={() => setTyping(true)}
+        onBlur={() => setTyping(false)}
         onInput={(e) => (setInvalid(""), onChange(clip(e.currentTarget, maxLength)))}
         onKeyDown={enter}
       />

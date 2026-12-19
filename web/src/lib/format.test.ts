@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { money, pct, sentence, short, signed, toNumber } from "./format";
+import { grouped, money, pct, sentence, short, signed, toNumber } from "./format";
 
 describe("money", () => {
   it("shows a loss in brackets", () => {
@@ -34,4 +34,8 @@ describe("toNumber", () => {
     expect(toNumber(" ")).toBeNull();
     expect(toNumber("abc")).toBeNull();
   });
+});
+
+it("a typed number is grouped for India, and anything else is left alone", () => {
+  expect(["108352", "96301.64", "-1500", "999", "9L", "1,08,352", "3.5%", ""].map(grouped)).toEqual(["1,08,352", "96,301.64", "-1,500", "999", "9L", "1,08,352", "3.5%", ""]);
 });

@@ -254,6 +254,10 @@ func (s *Server) spa() http.Handler {
 		}
 		if strings.HasPrefix(name, "assets/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			// A mail app showing the report loads its fonts from another origin.
+			if strings.HasSuffix(name, ".woff2") {
+				w.Header().Set("Access-Control-Allow-Origin", "*")
+			}
 		} else {
 			w.Header().Set("Cache-Control", "no-cache")
 		}

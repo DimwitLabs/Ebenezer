@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"sort"
 	"strings"
@@ -35,6 +36,8 @@ func zone(name string) *time.Location {
 type Config struct {
 	Seal      *seal.Box
 	PublicURL string
+	// Static is the built web app, where the report finds its fonts.
+	Static fs.FS
 }
 
 type App struct {

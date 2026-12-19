@@ -100,6 +100,7 @@ func run() error {
 	a := app.New(st, app.Config{
 		Seal:      box,
 		PublicURL: publicURL,
+		Static:    web.Dist(),
 	})
 	if err := a.SealStoredSecrets(ctx); err != nil {
 		return err

@@ -60,7 +60,7 @@ I only keep count. Paying the card is up to you. Mark a bill paid once you have.
 
 When you add a card, you give its statement day, how many days after it payment is due, and where it stands today: the last statement's closing balance, its date, and what you have paid since. From there I keep count myself. Charge cards, paid in full each month with no preset limit, are kept too.
 
-Not sure of a card's interest, fees or due days? **Look them up** asks the AI model to find the card's usual published terms on the bank's own site, and shows the site it came from. Your own statement has the terms that apply to you, so check them against it.
+Not sure of a card's interest or annual fee? **Look them up** reads the card's public page on paisabazaar.com and shows where the terms came from. Only the bank and card's names are used to find the page, and no AI is needed. If the card is not there and you have an AI model set up, I ask the model instead. The discount icon on a card opens its **Perks**. It lists the perks from that page, with a link to it. With an AI model connected, the model reads the page and gives up to twelve in plain words, and I drop any with a figure the page does not have. Without one, I pick them out by rule, up to four of each kind, which reads more like the page. Only the page's own text is sent, nothing of yours. I keep the model's list for a month, or until you press **Look again**. The link names the card whose page I found, so check it is yours. Your own statement has the terms that apply to you, so check them against it.
 
 ## Statements And Dues
 

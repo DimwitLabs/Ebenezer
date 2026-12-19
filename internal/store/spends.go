@@ -85,6 +85,11 @@ func (s *Store) SaveCard(ctx context.Context, portfolioID string, c *Card) error
 	return err
 }
 
+type Perk struct {
+	Kind string `json:"kind"`
+	Text string `json:"text"`
+}
+
 // DeleteCard deletes a card; spends paid with it keep their record but no longer say how they were paid.
 func (s *Store) DeleteCard(ctx context.Context, portfolioID, id string) error {
 	tx, err := s.pool.Begin(ctx)

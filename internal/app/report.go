@@ -8,6 +8,7 @@ import (
 	htmltemplate "html/template"
 	"maps"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	texttemplate "text/template"
@@ -39,6 +40,15 @@ type figure struct {
 
 type sectionLine struct {
 	Name, Value, Gain, GainTone, XIRR, XIRRTone, Share string
+}
+
+type line struct {
+	Name, Detail, Value, Tone string
+}
+
+type spent struct {
+	Month, Total, Compare, Usual string
+	Top                          []line
 }
 
 type mover struct {
@@ -80,6 +90,98 @@ type reportData struct {
 	Gainers, Losers               []mover
 	News                          []story
 	Health                        []string
+	Spent                         *spent
+	Bills                         []line
+}
+
+func spentSoFar(e *Expenses, today time.Time) *spent {
+	o := e.Overview
+	if o.Count == 0 {
+		return nil
+	}
+	s := &spent{Month: o.Month, Total: Rupees(o.Total)}
+	if o.LastSoFar > 0 {
+		word := "more"
+		if o.Total < o.LastSoFar {
+			word = "less"
+		}
+		s.Compare = fmt.Sprintf("%s %s than by this day in %s", Rupees(math.Abs(o.Total-o.LastSoFar)), word, o.LastMonth)
+	}
+	if o.Usual > 0 {
+		s.Usual = Rupees(o.Usual)
+	}
+	by := map[string]float64{}
+	for _, sp := range e.Spends {
+		if !sp.Day.Before(monthStart(today)) && !sp.Day.After(today) {
+			by[sp.Category] += sp.Amount
+		}
+	}
+	// Refunds shrink the total, so a share is of what was spent, not of what is left after them.
+	bought := 0.0
+	for _, x := range by {
+		bought += max(0, x)
+	}
+	names := slices.Sorted(maps.Keys(by))
+	sort.SliceStable(names, func(i, j int) bool { return by[names[i]] > by[names[j]] })
+	for _, n := range names {
+		if by[n] <= 0 || len(s.Top) == 5 {
+			break
+		}
+		name := n
+		if name == "" {
+			name = "No category"
+		}
+		s.Top = append(s.Top, line{Name: name, Detail: PlainPct(by[n]/bought, 0) + " of the month", Value: Rupees(by[n])})
+	}
+	return s
+}
+
+// billsDue lists unpaid card statements and premiums coming up, soonest first, then the regular bills this month has not seen yet.
+func billsDue(e *Expenses, policies []map[string]any, today time.Time) []line {
+	type due struct {
+		on time.Time
+		line
+	}
+	var soon []due
+	add := func(name, what string, on time.Time, amount float64) {
+		l := line{Name: name, Detail: fmt.Sprintf("%s, due %s, %s", what, on.Format("2 Jan"), inDays(days(today, on))), Value: Rupees(amount)}
+		if on.Before(today) {
+			l.Detail, l.Tone = fmt.Sprintf("%s, was due %s", what, on.Format("2 Jan")), "down"
+		}
+		soon = append(soon, due{on, l})
+	}
+	for _, c := range e.Cards {
+		if c.Unpaid > 0 {
+			add(c.Name, "Card bill", c.Due, c.Unpaid)
+		}
+	}
+	for _, row := range policies {
+		if end, ok := value.Date(row["ends_on"]); ok && end.Before(today) {
+			continue
+		}
+		premium, _ := value.Number(row["premium"])
+		next, ok := value.NextDue(row["renews_on"], strings.ToLower(value.Text(row["pays"])), today)
+		if ok && premium > 0 && days(today, next) <= renewSoon {
+			name := value.Text(row["policy"])
+			if name == "" {
+				name = "Unnamed policy"
+			}
+			add(name, "Premium", next, premium)
+		}
+	}
+	sort.SliceStable(soon, func(i, j int) bool { return soon[i].on.Before(soon[j].on) })
+	var out []line
+	for _, d := range soon {
+		out = append(out, d.line)
+	}
+	if o := e.Overview; len(o.Bills) > 0 {
+		names := make([]string, len(o.Bills))
+		for i, b := range o.Bills {
+			names[i] = strings.ToUpper(b[:1]) + b[1:]
+		}
+		out = append(out, line{Name: "Regular bills not seen yet this month", Detail: strings.Join(names, ", "), Value: "about " + Rupees(o.BillsToCome)})
+	}
+	return out
 }
 
 func tone(x float64) string {

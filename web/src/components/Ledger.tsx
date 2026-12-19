@@ -4,7 +4,7 @@ import type { MdMenu } from "@material/web/menu/menu.js";
 
 import { del, post, put, type Expenses, type Method, type PaidResult, type Spend } from "../lib/api";
 import { money } from "../lib/format";
-import { colorOf, dayLabel, dayOf, iconOf, METHOD_ICON, todayISO } from "../lib/spends";
+import { colorOf, dayLabel, dayOf, iconOf, METHOD_ICON, shortDay, todayISO } from "../lib/spends";
 import { useGrouped, usePortfolio } from "../lib/session";
 import CategoryDialog from "./CategoryDialog";
 import { Badge, IconBadge } from "../design-system/Badge";
@@ -16,7 +16,7 @@ import Dialog from "../design-system/Dialog";
 import { Select, TextField } from "../design-system/Fields";
 import { useSnack } from "../design-system/Snack";
 
-export type LedgerFilter = { kind: "all" } | { kind: "asking" } | { kind: "category"; name: string } | { kind: "method"; key: string } | { kind: "import"; id: string };
+export type LedgerFilter = { kind: "all" } | { kind: "asking" } | { kind: "category"; name: string } | { kind: "method"; key: string; after?: string } | { kind: "import"; id: string };
 
 export function Pick({ methods, chosen, onPick }: { methods: Method[]; chosen?: string; onPick: (key: string) => void }) {
   return (
@@ -145,7 +145,7 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
           case "category":
             return s.category === filter.name;
           case "method":
-            return s.paidWith === filter.key;
+            return s.paidWith === filter.key && (!filter.after || dayOf(s.day) > filter.after);
           case "import":
             return s.importId === filter.id;
         }
@@ -198,7 +198,7 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
       : filter.kind === "category"
         ? filter.name || "No category"
         : filter.kind === "method"
-          ? methodName(filter.key)
+          ? `${methodName(filter.key)}${filter.after ? `, since ${shortDay(filter.after)}` : ""}`
           : filter.kind === "import"
             ? (imp?.source ?? "An import")
             : "";

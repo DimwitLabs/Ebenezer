@@ -74,7 +74,6 @@ export function CardFace({ color, bank, name, nickname, network, badge }: { colo
   const light = color === "metal";
   return (
     <div className={`face${light ? " light" : ""}`} style={{ background: faceBackground(color) }}>
-      {badge}
       <span className="iss">{bank || "Bank"}</span>
       <span className="nm">{name || "Card"}</span>
       <span className="chipg" />
@@ -86,9 +85,12 @@ export function CardFace({ color, bank, name, nickname, network, badge }: { colo
           {nickname}
         </span>
       )}
-      <span className="net">
-        <NetworkMark network={network} ink={light ? "#1a1f71" : "#fff"} />
-      </span>
+      <div className="face-r">
+        {badge}
+        <span className="net">
+          <NetworkMark network={network} ink={light ? "#1a1f71" : "#fff"} />
+        </span>
+      </div>
     </div>
   );
 }

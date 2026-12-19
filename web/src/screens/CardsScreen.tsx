@@ -5,6 +5,7 @@ import Amount from "../design-system/Amount";
 import CardDialog from "../components/CardDialog";
 import { CardFace } from "../components/CardFace";
 import ImportDialog from "../components/ImportDialog";
+import PerksDialog from "../components/PerksDialog";
 import StatementFile from "../components/StatementFile";
 import { Badge } from "../design-system/Badge";
 import { Details } from "../design-system/Details";
@@ -14,12 +15,13 @@ import { PageHead } from "../design-system/PageHead";
 import { Tile } from "../design-system/Tile";
 import { useSnack } from "../design-system/Snack";
 import Spinner from "../design-system/Spinner";
+import { Stats } from "../design-system/Stat";
 import { post, type CardState, type Expenses } from "../lib/api";
 import { readCardStatement, type CardStatement } from "../lib/cardStatement";
 import { daysTo, money, plainPct, plural, short } from "../lib/format";
 import { useLoad } from "../lib/hooks";
 import { useGrouped, usePortfolio, useTo } from "../lib/session";
-import { shortDay, toTime } from "../lib/spends";
+import { dayOf, shortDay, toTime } from "../lib/spends";
 import { NoteCard, PhoneTabs } from "./ExpensesScreen";
 
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
@@ -31,7 +33,7 @@ function DueBadge({ c }: { c: CardState }) {
       ? ["schedule", `Due ${shortDay(c.due)}, check`]
       : owe > 0
         ? ["event", `Due ${shortDay(c.due)}${c.kind === "charge" ? ", pay in full" : ""}`]
-        : ["event", daysTo(c.nextStatement) === 0 ? "Statement today" : `Statement in ${daysTo(c.nextStatement)} days`];
+        : ["event", daysTo(c.nextStatement) === 0 ? "Statement today" : `Statement in ${plural(daysTo(c.nextStatement), "day")}`];
   return (
     <Badge icon={icon} className="soon">
       {text}
@@ -39,7 +41,7 @@ function DueBadge({ c }: { c: CardState }) {
   );
 }
 
-function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () => void; onPaid?: () => void; onEdit?: () => void }) {
+function CardTile({ c, onSpends, onPaid, onPerks, onEdit }: { c: CardState; onSpends?: () => void; onPaid?: () => void; onPerks?: () => void; onEdit?: () => void }) {
   const owe = c.unpaid;
   const days = daysTo(c.due);
   const charge = c.kind === "charge";
@@ -47,15 +49,36 @@ function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () 
   const when = days < 0 ? `was due ${shortDay(c.due)}` : days === 0 ? "due today" : `due ${shortDay(c.due)}, in ${plural(days, "day")}`;
   const next = daysTo(c.nextStatement);
   const used = c.limit !== null ? `${plainPct(c.owed / c.limit, 0)} of ${short(c.limit)} used` : "No preset limit";
-  const terms = charge ? "Paid in full" : c.interest !== null ? `${c.interest}% a month` : "Not set";
-  const facts: [icon: string, label: string, text: string][] = [
-    ["account_balance_wallet", "Left to spend", c.limit !== null ? `${short(Math.max(0, c.limit - c.owed))} left` : "No preset limit"],
-    ["event_repeat", "Statement on", `Bills on the ${ordinal(c.statementDay)}`],
-    ["payments", "Annual fee", c.annualFee !== null ? `${short(c.annualFee)} a year` : "Fee not set"],
+  const facts = [
+    { label: "Left to spend", value: c.limit !== null ? short(Math.max(0, c.limit - c.owed)) : "No preset limit" },
+    { label: "Statement day", value: ordinal(c.statementDay) },
+    { label: "Annual fee", value: c.annualFee !== null ? short(c.annualFee) : "Not set" },
+    charge ? { label: "Every bill", value: "Paid in full" } : { label: "Interest a month", value: c.interest !== null ? `${c.interest}%` : "Not set" },
   ];
   return (
     <div className="card cc" id={c.id}>
-      <CardFace color={c.color} bank={c.bank} name={c.name} nickname={c.nickname} network={c.network} badge={<DueBadge c={c} />} />
+      <CardFace
+        color={c.color}
+        bank={c.bank}
+        name={c.name}
+        nickname={c.nickname}
+        network={c.network}
+        badge={
+          <>
+            <DueBadge c={c} />
+            {onPerks && (
+              <md-icon-button aria-label={`${c.name}'s perks`} title="Perks" onClick={onPerks}>
+                <md-icon>percent_discount</md-icon>
+              </md-icon-button>
+            )}
+            {onSpends && (
+              <md-icon-button aria-label={`${c.name}'s spends this cycle`} title="See these spends" onClick={onSpends}>
+                <md-icon>receipt_long</md-icon>
+              </md-icon-button>
+            )}
+          </>
+        }
+      />
       {/* The one thing to act on leads; a card with nothing due says so in the same place. */}
       <div className={`cnext${owe > 0 && days < 0 ? " late" : ""}`}>
         {owe > 0 ? (
@@ -92,30 +115,12 @@ function CardTile({ c, onSpends, onPaid, onEdit }: { c: CardState; onSpends: () 
         <div className="lg">{used}</div>
       </div>
       <div className="cfold">
-        <Details icon="receipt_long" title="This cycle" summary={short(c.cycle)}>
-          <p>
-            {c.billed > 0 && `Billed ${money(c.billed)} on ${shortDay(c.lastStatement)}${owe <= 0 ? ", paid" : ""}. `}
-            {money(c.cycle)} spent since{c.billed > 0 ? "." : ` ${shortDay(c.lastStatement)}.`}
-          </p>
-          <md-text-button onClick={onSpends}>
-            <md-icon slot="icon">receipt_long</md-icon>See its spends
-          </md-text-button>
-        </Details>
-        <Details icon="percent" title="Terms" summary={terms}>
-          <ul className="cfacts">
-            {facts.map(([icon, label, text]) => (
-              <li key={label} title={label}>
-                <span className="ms" aria-hidden="true">
-                  {icon}
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
+        <Details icon="info" title="Details" summary={`${short(c.cycle)} this cycle`}>
+          <Stats look="box" items={facts} />
           {onEdit && (
-            <md-text-button onClick={onEdit}>
+            <md-outlined-button onClick={onEdit}>
               <md-icon slot="icon">edit</md-icon>Edit this card
-            </md-text-button>
+            </md-outlined-button>
           )}
         </Details>
       </div>
@@ -151,6 +156,7 @@ function StatementUpload({ onStatement, onClose }: { onStatement: (st: CardState
 
 export default function CardsScreen() {
   const p = usePortfolio();
+  const [perks, setPerks] = useState<CardState | null>(null);
   const grouped = useGrouped();
   const navigate = useNavigate();
   const to = useTo();
@@ -251,13 +257,19 @@ export default function CardsScreen() {
           <CardTile
             key={c.id}
             c={c}
-            onSpends={() => navigate(to("/expenses"), { state: { show: "led", filter: { kind: "method", key: `card:${c.id}` } } })}
+            onSpends={
+              e.spends.some((s) => s.paidWith === `card:${c.id}` && dayOf(s.day) > dayOf(c.lastStatement))
+                ? () => navigate(to("/expenses"), { state: { show: "led", filter: { kind: "method", key: `card:${c.id}`, after: dayOf(c.lastStatement) } } })
+                : undefined
+            }
             onPaid={grouped ? undefined : () => void paid(c)}
+            onPerks={grouped ? undefined : () => setPerks(c)}
             onEdit={grouped ? undefined : () => setEditing({ card: c })}
           />
         ))}
         {!grouped && <Tile add icon="add_card" title="Add a card" hint="Its statements and dues, counted from here on" onClick={() => setEditing({ card: null })} />}
       </div>
+      {perks && <PerksDialog card={perks} onClose={() => setPerks(null)} />}
       {importing === "statement" && <StatementUpload onStatement={fromStatement} onClose={() => setImporting(null)} />}
       {importing === "csv" && <ImportDialog target={{ kind: "cards", onSaved: setData }} onClose={() => setImporting(null)} onDone={() => setImporting(null)} />}
       {editing && (

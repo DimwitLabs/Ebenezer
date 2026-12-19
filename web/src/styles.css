@@ -494,7 +494,7 @@ td.num .fixin { text-align: right; }
 .exp > .top2, .exp > .trends { grid-column: 1 / -1; }
 /* A grouped portfolio has no chat to log in, so its ledger takes the whole row. */
 .exp.ro > .side { grid-column: 1 / -1; }
-.side { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.side { display: flex; flex-direction: column; gap: 16px; min-height: 0; scroll-margin-top: 80px; }
 .led { flex: 1; min-height: 300px; display: flex; flex-direction: column; padding: 20px 0 8px; }
 .led .card-h { padding: 0 12px 0 20px; margin-bottom: 0; }
 .ch-sub { color: var(--text2); margin: 2px 0 16px; }
@@ -505,6 +505,7 @@ td.num .fixin { text-align: right; }
 .month { display: flex; align-items: center; gap: 4px; padding: 4px 12px 8px 20px; min-height: 48px; }
 .month b { font-size: 0.8125rem; font-weight: 600; flex: 1; color: var(--text2); }
 .month .tot { font-weight: 600; }
+.month .tot:last-child { margin-right: 8px; }
 .ledimp { display: flex; align-items: center; gap: 8px; padding: 0 12px 8px 20px; }
 .ledimp .help { flex: 1; }
 .ledlist { flex: 1; min-height: 0; overflow: auto; }
@@ -629,12 +630,15 @@ md-text-button.alt { margin-top: 8px; }
 .chipg { width: 40px; height: 30px; border-radius: 6px; background: linear-gradient(135deg, #f3dc8c, #c9a443); margin-top: 18px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%); }
 .face .nick { margin-top: auto; font-size: 0.8125rem; font-weight: 500; display: flex; align-items: center; gap: 6px; }
 .face .nick .ms { font-size: 1rem; }
-.face .soon { position: absolute; right: 16px; top: 16px; background: rgb(255 255 255 / 22%); color: inherit; backdrop-filter: blur(4px); }
-.face .net { position: absolute; right: 18px; bottom: 14px; height: 30px; display: flex; align-items: center; }
+.face .soon { background: rgb(255 255 255 / 22%); color: inherit; backdrop-filter: blur(4px); }
+.face-r { position: absolute; inset: 16px 16px 16px auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+.face-r md-icon-button { border-radius: 50%; background: rgb(255 255 255 / 22%); backdrop-filter: blur(4px); --md-icon-button-icon-color: currentColor; --md-icon-button-hover-icon-color: currentColor; --md-icon-button-focus-icon-color: currentColor; --md-icon-button-pressed-icon-color: currentColor; --md-icon-button-hover-state-layer-color: currentColor; --md-icon-button-pressed-state-layer-color: currentColor; --md-focus-ring-color: currentColor; }
+.face .net { height: 30px; display: flex; align-items: center; }
+.face .net:only-child { margin-top: auto; }
 .face .net svg { height: 100%; width: auto; display: block; }
 .face.light { color: #22262b; }
 .face.light::after { background: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 55%), transparent 55%), radial-gradient(80% 60% at 0% 100%, rgb(0 0 0 / 12%), transparent 70%); }
-.face.light .soon { background: rgb(0 0 0 / 10%); }
+.face.light :is(.soon, .face-r md-icon-button) { background: rgb(0 0 0 / 10%); }
 .cnext { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; min-height: 48px; }
 .cnext b { display: flex; align-items: center; gap: 6px; font-family: var(--brand); font-weight: var(--brand-weight); font-size: 1.5rem; line-height: 1.75rem; }
 .cnext b.ok { font-size: 1.25rem; color: var(--accent); }
@@ -648,19 +652,16 @@ md-text-button.alt { margin-top: 8px; }
 .meter i.prev { background: var(--seg3); }
 .meter.none { visibility: hidden; }
 .use .lg { font-size: 0.75rem; color: var(--text2); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cfacts { list-style: none; margin: 0; padding: 0 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; font-size: 0.875rem; font-weight: 500; }
-.cfacts li { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.cfacts .ms { font-size: 1.25rem; color: var(--accent); flex: none; }
-/* The tile's two folds run edge to edge, one row each: title on the left, its figure on the right. */
+/* The tile's fold runs edge to edge: title on the left, its figure on the right. */
 .cfold { margin: auto -16px -16px; border-top: 1px solid var(--edge); }
 .cfold .acc { background: none; border-radius: 0; }
-.cfold .acc + .acc { border-top: 1px solid var(--edge); }
 .cfold summary { padding: 12px 20px; border-radius: 0; }
-.cfold summary .ms:first-child { color: var(--accent); }
 .cfold .acc-t { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cfold .acc-b { border-top: 0; padding: 0 20px 8px; font-size: 0.8125rem; color: var(--text2); }
-.cfold .acc-b .cfacts { padding: 0; color: var(--text); margin-bottom: 4px; }
-.cfold .acc-b md-text-button { margin-left: -12px; }
+.cfold .acc-t > span { color: var(--text); font-weight: 500; }
+.cfold .acc-b { border-top: 0; padding: 4px 16px 16px; display: grid; gap: 12px; }
+.cfold .stats { --cols: 2; gap: 8px; }
+.cfold .stat { padding: 10px 14px; border-radius: 14px; }
+.cfold .stat-v { font-size: 1rem; line-height: 1.5rem; }
 .perks { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-auto-rows: 1fr; gap: 8px; }
 .perks li { display: flex; align-items: center; gap: 12px; font-size: 0.875rem; line-height: 1.25rem; overflow-wrap: anywhere; }
 .perks li > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }

@@ -214,7 +214,7 @@ export default function CardDialog({ card, statement, onClose, onSaved }: { card
           {noAI && <p className="help">{sentence(noAI)}</p>}
           {error && (
             <p className="error" role="alert">
-              {error}
+              {sentence(error)}
             </p>
           )}
           <div className="cardtop">
@@ -316,9 +316,15 @@ export default function CardDialog({ card, statement, onClose, onSaved }: { card
           </Part>
           <Part icon="flag" title="Where It Stands Today" hint="From your last statement">
             <div className="fields2">
-              <TextField label="Last statement balance" value={balance} onChange={setBalance} inputMode="decimal" info="The total on your last statement, before any payment." />
+              <TextField label="Last statement balance" value={balance} onChange={setBalance} inputMode="decimal" info="The Closing Balance, or Total Amount Due, printed on your last statement." />
               <TextField label="Last statement was on" type="date" value={shownOn} onChange={setOn} max={todayISO()} />
-              <TextField label="Paid towards it so far" value={paid} onChange={setPaid} inputMode="decimal" />
+              <TextField
+                label="Paid since that statement"
+                value={paid}
+                onChange={setPaid}
+                inputMode="decimal"
+                info="Payments made after the statement date. Leave out the New Credits printed on the statement: its closing balance already counts them."
+              />
               <TextField
                 label="Spent since that statement"
                 value={before}
@@ -327,6 +333,12 @@ export default function CardDialog({ card, statement, onClose, onSaved }: { card
                 info="Spends after the statement that you won't tell me about. Spends you do tell me are added on top."
               />
             </div>
+            {(num(paid) ?? 0) > (num(balance) ?? 0) && (
+              <p className="help">
+                That is more than the statement, so I'll take the extra off what you have spent since. If it is the New Credits printed on the statement, enter 0 instead: the closing balance already
+                counts them.
+              </p>
+            )}
           </Part>
           {spends > 0 && (
             <Band

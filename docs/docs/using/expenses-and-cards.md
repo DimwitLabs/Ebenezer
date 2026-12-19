@@ -58,7 +58,7 @@ The Credit Cards screen shows what you owe on cards, what is billed and not yet 
 I only keep count. Paying the card is up to you. Mark a bill paid once you have.
 :::
 
-When you add a card, you give its statement day, how many days after it payment is due, and where it stands today: the last statement's balance, what you have paid towards it, and its date. From there I keep count myself. Charge cards, paid in full each month with no preset limit, are kept too.
+When you add a card, you give its statement day, how many days after it payment is due, and where it stands today: the last statement's closing balance, its date, and what you have paid since. From there I keep count myself. Charge cards, paid in full each month with no preset limit, are kept too.
 
 Not sure of a card's interest, fees or due days? **Look them up** asks the AI model to find the card's usual published terms on the bank's own site, and shows the site it came from. Your own statement has the terms that apply to you, so check them against it.
 

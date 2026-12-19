@@ -291,8 +291,9 @@ function stateOf(c: Card, spends: Spend[], today: Date): CardState {
   let cycle = c.spentBefore;
   for (let s = nextStatement(statementOn, c.statementDay); s <= today; s = nextStatement(s, c.statementDay)) {
     for (const sp of mine) if (utc(sp.day) > last && utc(sp.day) <= s) cycle += sp.amount;
-    billed = Math.max(0, billed - paidOff) + cycle;
-    paidOff = 0;
+    const next = billed - paidOff + cycle;
+    billed = Math.max(0, next);
+    paidOff = Math.max(0, -next);
     last = s;
     cycle = 0;
   }
@@ -304,7 +305,18 @@ function stateOf(c: Card, spends: Spend[], today: Date): CardState {
     }
   const unpaid = Math.max(0, billed - paidOff);
   const due = new Date(last.getTime() + c.dueDays * 86_400_000);
-  return { ...c, lastStatement: iso(last), nextStatement: iso(nextStatement(last, c.statementDay)), due: iso(due), billed, paidOff, cycle, owed: unpaid + cycle, unpaid, spends: count };
+  return {
+    ...c,
+    lastStatement: iso(last),
+    nextStatement: iso(nextStatement(last, c.statementDay)),
+    due: iso(due),
+    billed,
+    paidOff,
+    cycle,
+    owed: Math.max(0, billed - paidOff + cycle),
+    unpaid,
+    spends: count,
+  };
 }
 
 const median = (xs: number[]) => {
@@ -360,16 +372,16 @@ function overview(spends: Spend[], cards: CardState[], today: Date): ExpenseOver
     o.bills.push(k);
   }
   o.bills.sort();
-  o.onCards = cards.reduce((t, c) => t + c.cycle, 0);
+  o.onCards = cards.reduce((t, c) => t + c.owed - c.unpaid, 0);
   return o;
 }
 
 function soonestClosing(cards: CardState[], within: number): CardState | undefined {
-  return cards.filter((c) => days(F.today, c.nextStatement) <= within && c.cycle > 0).sort((a, b) => a.nextStatement.localeCompare(b.nextStatement))[0];
+  return cards.filter((c) => days(F.today, c.nextStatement) <= within && c.owed > c.unpaid).sort((a, b) => a.nextStatement.localeCompare(b.nextStatement))[0];
 }
 
 const closingLine = (c: CardState) =>
-  `${c.name}'s statement closes ${inDays(days(F.today, c.nextStatement))} at ${rupees(c.cycle)}${c.limit ? `, with ${plainPct(c.owed / c.limit, 0)} of its limit used.` : "."}`;
+  `${c.name}'s statement closes ${inDays(days(F.today, c.nextStatement))} at ${rupees(c.owed - c.unpaid)}${c.limit ? `, with ${plainPct(c.owed / c.limit, 0)} of its limit used.` : "."}`;
 
 function expenseNote(e: Omit<Expenses, "note" | "cardNote">): Note {
   const n: Note = { lead: "", lines: [], signoff: "" };
@@ -547,7 +559,7 @@ function effects(e: Expenses, saved: Spend[]): string[] {
   const out: string[] = [];
   for (const key of new Set(saved.map((s) => s.paidWith).filter(Boolean))) {
     const c = e.cards.find((x) => `card:${x.id}` === key);
-    if (c) out.push(`${c.name}'s statement closes ${inDays(days(F.today, c.nextStatement))} at ${rupees(c.cycle)} so far`);
+    if (c) out.push(`${c.name}'s statement closes ${inDays(days(F.today, c.nextStatement))} at ${rupees(c.owed - c.unpaid)} so far`);
     const a = e.accounts.find((x) => x.key === key);
     if (a) out.push(`${a.name} is now ${rupees(a.balance)}`);
   }

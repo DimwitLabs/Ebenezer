@@ -5,6 +5,14 @@ All notable changes to Ebenezer are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Paying More Than The Statement:** A card refused to save when you had paid more than its last statement, which is what happens whenever you also pay off some of what you have spent since. It now saves, and the extra comes off what the card owes and off its next statement.
+- **Statement Words On The Card Form:** The form now says which figure it wants in the statement's own words: the Closing Balance for the last statement, and only what you paid after the statement date, not the New Credits printed on it. It tells you so when what you paid is more than the statement.
+- **Card Form Errors:** A refused card now reads as a sentence, like every other form.
+
 ## [0.2.7] - 2026-12-15
 
 ### Added

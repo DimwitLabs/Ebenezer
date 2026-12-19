@@ -187,7 +187,7 @@ var CardFields = []Field{
 	{Key: "annual_fee", Label: "Annual fee", Type: "money", Example: "2500"},
 	{Key: "statement_on", Label: "Last statement on", Type: "date", Example: "2026-09-17"},
 	{Key: "statement_balance", Label: "Last statement balance", Type: "money", Example: "22410"},
-	{Key: "paid", Label: "Paid towards it", Type: "money", Example: "0"},
+	{Key: "paid", Label: "Paid since that statement", Type: "money", Example: "0"},
 	{Key: "spent_before", Label: "Spent since that statement", Type: "money", Example: "0"},
 	{Key: "color", Label: "Colour", Type: "text", Example: "#1d2b4f"},
 }

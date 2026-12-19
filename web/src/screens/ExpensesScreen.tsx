@@ -331,6 +331,12 @@ export default function ExpensesScreen() {
     if (arrived.statement) navigate(pathname, { replace: true, state: { show: arrived.show } });
   }, [arrived.statement, arrived.show, pathname, navigate]);
 
+  // Sent here for certain spends, you land on them rather than at the top of the page.
+  const ready = !!e;
+  useEffect(() => {
+    if (ready && arrived.filter) ledger.current?.scrollIntoView({ block: "start" });
+  }, [ready, arrived.filter]);
+
   if (error)
     return (
       <p className="error" role="alert">

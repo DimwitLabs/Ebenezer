@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A Card's Spends:** The receipt icon on a card opens the ledger at that card's spends since its last statement. What it has spent this cycle now sits with the rest of its facts, in one row called Details.
 - **Commas In Amounts:** Every amount field shows its commas once you leave it, and goes back to plain digits while you type.
 - **A Better Looking Report:** The email uses my own typefaces where the mail app allows it, with names, amounts and percentages in bold. Its subject gives your net worth only when the report includes the Summary.
 - **Open News From Today:** A story on Today now opens in a new tab when you click it, and is marked read as it is on the News page.

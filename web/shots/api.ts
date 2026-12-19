@@ -23,6 +23,9 @@ import type {
 } from "../src/lib/api";
 import { money, nameCase, pct, plainPct, short } from "../src/lib/format";
 import * as F from "./fixtures";
+import brandFont from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?inline";
+import plainFont from "@fontsource-variable/roboto-flex/files/roboto-flex-latin-wdth-normal.woff2?inline";
+import reportHTML from "./report.html?raw";
 
 const DEMO = "This is a demo, so I keep nothing. Run me yourself to do that.";
 
@@ -730,6 +733,19 @@ function markNews(_: Record<string, string>, body: Body) {
   return { ok: true };
 }
 
+// The server's own template on sample figures, with its parts put in the order asked for.
+function reportOf(sections: string[]): Response {
+  const doc = new DOMParser().parseFromString(reportHTML, "text/html");
+  const face = (name: string, weight: string, src: string) => `@font-face { font-family: "${name}"; font-weight: ${weight}; src: url(${src}); }`;
+  doc.head.append(Object.assign(doc.createElement("style"), { textContent: face("Bricolage Grotesque", "200 800", brandFont) + face("Roboto Flex", "100 1000", plainFont) }));
+  const parts = new Map([...doc.querySelectorAll<HTMLElement>("[data-part]")].map((x) => [x.dataset.part!, x]));
+  const foot = [...parts.values()].at(-1)!.nextElementSibling!;
+  parts.forEach((x) => x.remove());
+  for (const k of sections) if (parts.has(k)) foot.before(parts.get(k)!);
+  const subject = sections.includes("summary") ? "Family: \u20b948.20L, +\u20b918,400 since yesterday" : "Family: Tuesday, 15 December 2026";
+  return new Response(`<!doctype html>${doc.documentElement.outerHTML}`, { headers: { "Content-Type": "text/html", "X-Report-Subject": encodeURIComponent(subject) } });
+}
+
 function cardPaid(id: string): Expenses {
   const today = utc(F.today);
   const c = state.cards.find((x) => x.id === id);
@@ -906,7 +922,7 @@ const routes: [string, string, Handler][] = [
   ],
   ["GET", "/portfolios/:pid/positions", () => F.funds.holdings.map((h) => ({ sectionId: F.FUNDS.id, kind: "funds", key: h.key, isin: h.isin, name: h.name, quantity: h.quantity, cost: h.cost }))],
   ["PUT", "/portfolios/:pid/moves", refuse],
-  ["GET", "/portfolios/:pid/report", refuse],
+  ["GET", "/portfolios/:pid/report", (_, _b, q) => reportOf(q.get("sections")!.split(","))],
   ["GET", "/portfolios/:pid/ledger", () => ({ ledger: ledgerText(), defaultInstructions: F.DEFAULT_INSTRUCTIONS })],
   ["POST", "/portfolios/:pid/ask", (_, b) => answer(String(b.question ?? ""))],
   ["GET", "/portfolios/:pid/members", () => F.users.filter((u) => state.members.has(u.id))],
@@ -1066,6 +1082,7 @@ export function installDemoApi() {
     try {
       const body = typeof init?.body === "string" && init.body ? (JSON.parse(init.body) as Body) : {};
       const out = found[0](found[1], body, url.searchParams);
+      if (out instanceof Response) return out;
       return json(method === "POST" && /\/(jobs|schedules)\//.test(path) ? 202 : 200, out);
     } catch (e) {
       if (e instanceof Refusal) return json(e.status, { error: e.message });

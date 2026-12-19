@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -9,7 +10,7 @@ import (
 	"github.com/DimwitLabs/ebenezer/internal/store"
 )
 
-// sampleReport has every part.
+// sampleReport has every part, and is what the sample-data app's report preview is made from.
 func sampleReport() reportData {
 	today := day("2026-12-15")
 	cards := []store.Card{
@@ -100,6 +101,17 @@ func TestReportMoneyParts(t *testing.T) {
 	}
 }
 
+func TestRefundsDoNotBendTheShares(t *testing.T) {
+	today := day("2026-12-15")
+	for _, refund := range []float64{-500, -1000, -5000} {
+		e := &Expenses{Spends: []store.Spend{{Day: day("2026-12-03"), Category: "Shopping", Amount: 1000}, {Day: day("2026-12-04"), Category: "Refunds", Amount: refund}}}
+		e.Overview = overview(e.Spends, nil, today)
+		if s := spentSoFar(e, today); len(s.Top) != 1 || s.Top[0].Detail != "100% of the month" {
+			t.Errorf("with a refund of %v: %+v", refund, s.Top)
+		}
+	}
+}
+
 func TestRichSetsNamesAndFiguresInBold(t *testing.T) {
 	got := rich("**Infosys** is up 2.1%, or ₹9,200.")
 	want := []span{{"Infosys", true}, {" is up ", false}, {"2.1%", true}, {", or ", false}, {"₹9,200", true}, {".", false}}
@@ -143,13 +155,19 @@ func TestReportWearsThePortfoliosColour(t *testing.T) {
 	}
 }
 
-func TestRefundsDoNotBendTheShares(t *testing.T) {
-	today := day("2026-12-15")
-	for _, refund := range []float64{-500, -1000, -5000} {
-		e := &Expenses{Spends: []store.Spend{{Day: day("2026-12-03"), Category: "Shopping", Amount: 1000}, {Day: day("2026-12-04"), Category: "Refunds", Amount: refund}}}
-		e.Overview = overview(e.Spends, nil, today)
-		if s := spentSoFar(e, today); len(s.Top) != 1 || s.Top[0].Detail != "100% of the month" {
-			t.Errorf("with a refund of %v: %+v", refund, s.Top)
+// The sample-data app has no server to render a report, so it arranges the parts of this one; WRITE_SAMPLE=1 rewrites it.
+func TestSampleReportIsCurrent(t *testing.T) {
+	const path = "../../web/shots/report.html"
+	_, html, _, err := sampleReport().render(ReportSections)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.Getenv("WRITE_SAMPLE") != "" {
+		if err := os.WriteFile(path, []byte(html), 0o644); err != nil {
+			t.Fatal(err)
 		}
+	}
+	if had, _ := os.ReadFile(path); string(had) != html {
+		t.Error("web/shots/report.html is out of date; run WRITE_SAMPLE=1 go test ./internal/app")
 	}
 }

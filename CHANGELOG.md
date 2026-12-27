@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **More In The Report:** The emailed report can now hold a News Summary, an Expense Summary and Upcoming Bills. They are off until you add them under Settings, Report.
-- **Arrange The Report:** The report is now made of blocks. Drag them into the order you want, or move them with the arrow keys, and pick more from the gallery beside them. A new portfolio's report starts with three. Preview shows the arrangement before you save it.
+- **More In The Report:** The emailed report can now hold a News Summary, an Expense Summary and Upcoming Bills. The News Summary is in a new portfolio's report from the start, and links to all the news when the Top Stories are left out. The rest are off until you add them under Settings, Report.
+- **Arrange The Report:** The report is now made of blocks. Drag them into the order you want, or move them with the arrow keys, and pick more from the gallery beside them. A new portfolio's report starts with four. Preview shows the arrangement before you save it.
 - **Acknowledge A Tip:** Each of my notes now has a raised hand at the top. Pick the points you have heard enough of, add a reply if you like, and I stop raising them on every screen and in the emailed report, even as their figures change. Settings, under Ebenezer, lists them and can bring any back.
 - **Perks:** Each card now has a discount icon that opens its perks. It lists its rewards, lounge visits, milestones and other perks, each with an icon, and links to the page they came from. With an AI model connected, it reads that page and gives a shorter, plainer list; without one, I pick the perks out by rule.
 

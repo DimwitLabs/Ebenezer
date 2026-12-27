@@ -171,3 +171,14 @@ func TestSampleReportIsCurrent(t *testing.T) {
 		t.Error("web/shots/report.html is out of date; run WRITE_SAMPLE=1 go test ./internal/app")
 	}
 }
+
+func TestReportLinksToAllNewsOnce(t *testing.T) {
+	d := sampleReport()
+	d.NewsURL = "https://ebenezer.example/p/family/news"
+	for _, parts := range [][]string{{"read"}, {"news"}, {"read", "news"}} {
+		_, html, text, _ := d.render(parts)
+		if h, x := strings.Count(html, "View all news"), strings.Count(text, "View all news"); h != 1 || x != 1 {
+			t.Errorf("%v links to all news %d times in the email and %d in its plain text", parts, h, x)
+		}
+	}
+}

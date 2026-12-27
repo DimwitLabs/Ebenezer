@@ -16,7 +16,8 @@ Last trading day
 {{end}}{{else if eq . "read"}}
 News summary
 {{unmark $.Read}}
-{{else if eq . "news"}}
+{{if $.ReadLinks}}View all news: {{$.NewsURL}}
+{{end}}{{else if eq . "news"}}
 Top stories
 {{range $.News}}- {{if .Scrips}}[{{.Scrips}}] {{end}}{{.Title}}{{if not .Judged}} (not judged){{end}}
 {{if .Reason}}  {{unmark .Reason}}

@@ -136,6 +136,9 @@ type reportData struct {
 // With hands a nested template its value along with the colours, which it cannot reach otherwise.
 func (d reportData) With(v any) map[string]any { return map[string]any{"C": d.C, "V": v} }
 
+// ReadLinks: the summary links to all the news only when the stories, which do so themselves, are left out.
+func (d reportData) ReadLinks() bool { return d.NewsURL != "" && !slices.Contains(d.Parts, "news") }
+
 // has reports whether a part has anything to show; one that does not is left out rather than sent empty.
 func (d reportData) has(part string) bool {
 	switch part {

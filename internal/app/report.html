@@ -51,6 +51,9 @@
 {{define "read"}}<tr><td style="background:{{.C.note}};color:{{.C.onNote}};border-radius:28px;padding:24px 28px;">
     {{template "title" "News Summary"}}
     <div style="font-size:16px;line-height:1.6;margin-top:10px;">{{template "rich" .Read}}</div>
+    {{if .ReadLinks}}<div style="padding-top:16px;">
+      <a href="{{.NewsURL}}" style="display:inline-block;padding:10px 20px;border-radius:20px;background:{{.C.onNote}};color:{{.C.note}};font-size:14px;font-weight:600;text-decoration:none;">View all news</a>
+    </div>{{end}}
   </td></tr>{{end}}
 
 {{define "news"}}<tr><td style="padding:16px 28px;">

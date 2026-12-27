@@ -50,10 +50,11 @@ func (a *App) RowFromLine(ctx context.Context, p *store.Portfolio, sec []kinds.F
 		Type     string   `json:"type"`
 		Required bool     `json:"required,omitempty"`
 		Choices  []string `json:"choices,omitempty"`
+		Info     string   `json:"info,omitempty"`
 	}
 	fields := make([]field, 0, len(sec))
 	for _, f := range sec {
-		fields = append(fields, field{f.Key, f.Label, f.Type, f.Required, f.Choices})
+		fields = append(fields, field{f.Key, f.Label, f.Type, f.Required, f.Choices, f.Info})
 	}
 	described, err := json.Marshal(fields)
 	if err != nil {

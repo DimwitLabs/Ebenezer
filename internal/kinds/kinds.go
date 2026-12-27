@@ -192,6 +192,17 @@ var CardFields = []Field{
 	{Key: "color", Label: "Colour", Type: "text", Example: "#1d2b4f"},
 }
 
+// SectionFields are what a line can say about a section of someone's own, read the way a row is.
+var SectionFields = []Field{
+	{Key: "name", Label: "Name", Type: "text", Required: true, Example: "Watches"},
+	{Key: "valued", Label: "How it is valued", Type: "choice", Choices: []string{"my own figure", "a yearly rate", "not valued"}},
+	{Key: "rate", Label: "Rate a year", Type: "percent", Example: "8"},
+	{Key: "counts", Label: "In net worth", Type: "choice", Choices: []string{"counted", "left out"}},
+	{Key: "fields", Label: "Also noted for each", Type: "text", Example: "Brand (text), Serviced on (date)",
+		Info: `Only what the person says they note for each one beyond its name, date bought, cost and value, each written "Label (type)" and joined by commas. type is text, number, money, date or percent.`},
+	{Key: "notes", Label: "Notes for Ebenezer", Type: "text"},
+}
+
 // ExpenseFields take Paid from as a card, an account or "Cash" by name; the import matches whatever the file says to one of them.
 var ExpenseFields = []Field{
 	{Key: "date", Label: "Date", Type: "date", Required: true, Example: "2026-10-09"},

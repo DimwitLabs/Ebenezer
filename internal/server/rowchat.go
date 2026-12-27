@@ -69,6 +69,34 @@ func (s *Server) cardChat(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// sectionChat reads a typed line as a section of the person's own. It saves nothing; the section comes back to be added through addSection.
+func (s *Server) sectionChat(w http.ResponseWriter, r *http.Request) error {
+	u, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	if !s.askByUser.allow(u.ID) {
+		return fail(http.StatusTooManyRequests, "that's a lot of messages for one hour; give me a little while")
+	}
+	var body struct {
+		Message string            `json:"message"`
+		Row     map[string]string `json:"row"`
+	}
+	if err := readJSON(r, &body); err != nil {
+		return err
+	}
+	msg := strings.TrimSpace(body.Message)
+	if msg == "" || len(msg) > 500 {
+		return fail(http.StatusBadRequest, "say it in up to 500 characters")
+	}
+	res, err := s.app.RowFromLine(r.Context(), p, kinds.SectionFields, "section", msg, body.Row)
+	if err != nil {
+		return s.aiFailure(r, u, err, "turn a line into a section", "Until then, fill the form.")
+	}
+	writeJSON(w, http.StatusOK, res)
+	return nil
+}
+
 // cardRead offers a told card for adding only if saving it would pass, and says what is wrong otherwise. A card with no kind
 // said is a credit card, shown as one so nothing is assumed out of sight.
 func cardRead(res app.RowReply) app.RowReply {

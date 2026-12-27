@@ -117,6 +117,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/portfolios/{pid}/members/{uid}", s.wrap(s.removeMember))
 	mux.HandleFunc("GET /api/portfolios/{pid}/sections", s.wrap(s.listSections))
 	mux.HandleFunc("POST /api/portfolios/{pid}/sections", s.wrap(s.createSection))
+	mux.HandleFunc("POST /api/portfolios/{pid}/sections/chat", s.wrap(s.sectionChat))
 	mux.HandleFunc("GET /api/portfolios/{pid}/imports", s.wrap(s.imports))
 	mux.HandleFunc("DELETE /api/portfolios/{pid}/imports/{id}", s.wrap(s.undoImport))
 	mux.HandleFunc("GET /api/portfolios/{pid}/templates", s.wrap(s.templates))

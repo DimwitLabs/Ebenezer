@@ -33,7 +33,7 @@ func (s *Server) kinds(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.user(r); err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"kinds": kinds.All, "fieldTypes": kinds.FieldTypes, "customValuations": kinds.CustomValuations, "expenseFields": kinds.ExpenseFields, "cardFields": kinds.CardFields})
+	writeJSON(w, http.StatusOK, map[string]any{"kinds": kinds.All, "fieldTypes": kinds.FieldTypes, "customValuations": kinds.CustomValuations, "expenseFields": kinds.ExpenseFields, "cardFields": kinds.CardFields, "sectionFields": kinds.SectionFields})
 	return nil
 }
 

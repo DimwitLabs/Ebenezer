@@ -200,6 +200,11 @@ div[class^="codeBlockTitle"] { background: var(--surface2) !important; border-bo
 .theme-admonition p, .theme-admonition li { color: inherit !important; }
 .theme-admonition p:last-child { margin-bottom: 0; }
 .theme-admonition code { background: color-mix(in srgb, currentColor 10%, transparent); }
+.well { display: flex; flex-direction: column; gap: 12px; margin-bottom: 1.25rem; padding: clamp(24px, 5vw, 48px); border-radius: 28px; background: var(--note); color: var(--noteink); }
+.well p { margin: 0; color: inherit; }
+.well p:first-child { font-size: 0.75rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; }
+.well strong { font: 650 clamp(1.5rem, 3vw, 2rem)/1.15 var(--brand); text-wrap: balance; }
+.well a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 24px; border-radius: 22px; background: var(--noteink); color: var(--note); font-weight: 600; text-decoration: none; }
 .theme-admonition-note, .theme-admonition-info { background: var(--note); color: var(--noteink); --ifm-alert-foreground-color: var(--noteink); }
 .theme-admonition-tip { background: var(--pc); color: var(--on-pc); --ifm-alert-foreground-color: var(--on-pc); }
 .theme-admonition-warning, .theme-admonition-caution { background: var(--warn); color: var(--warnink); --ifm-alert-foreground-color: var(--warnink); }

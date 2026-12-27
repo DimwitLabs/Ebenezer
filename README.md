@@ -24,6 +24,10 @@ I want no broker account and no paid data from you. The exchanges and AMFI publi
 - **Every Schedule In Plain Sight:** Each job shows when it last ran and has a Run now button. Each portfolio keeps its own benchmark, inflation rate, news times and judging rules.
 - **I Watch My Own Sources:** The files I read are public and change without notice. Every day I try each one and check it still looks as it should. After two failures in a row I send you an ntfy alert. I do not write a letter for every cough.
 
+## Philosophy
+
+I do not read your SMS, your inbox or your bank account, and I never will. People once sat down with their books of an evening and wrote in what had come in and what had gone out, and that hour was how they stayed on top of their money. An app that tracks everything for you spares you the hour, and then you never open it, so what was the collecting for? I ask you to bring your money to me yourself, because what you enter by hand you notice. I will do the sums, but I will not do the noticing. The [longer version](https://ebenezer.dimwit.me/docs/philosophy) is in the docs.
+
 ## Running Me
 
 All you need is Docker.

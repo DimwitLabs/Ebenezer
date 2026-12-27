@@ -27,6 +27,12 @@ export default function sectionCards() {
         else grouped.push(node);
         continue;
       }
+      // An aside is a well of its own colour, so it stands between the cards and not inside one.
+      if (node.type === "mdxJsxFlowElement" && node.name === "aside") {
+        close();
+        grouped.push(node);
+        continue;
+      }
       if (node.type === "heading" && node.depth === 2) {
         close();
         open = [node];

@@ -14,6 +14,18 @@ This project is backed by the [Dimwit Pledge](https://dimwit.me/pledge).
 
 I am Ebenezer. I keep a ledger of everything you own, on your own server, and I tell you plainly how it is doing.
 
+<aside className="well">
+
+Philosophy
+
+**I will do the sums, but I will not do the noticing.**
+
+I read no SMS and no inbox. You bring your money to me by hand, so that now and then you sit down with it and look. What you enter yourself, you notice.
+
+[Read my philosophy](./philosophy.md)
+
+</aside>
+
 ## What I Am
 
 Shares, funds, bonds, gold, deposits, savings, loans, property, and whatever else you insist on owning: I keep the lot. Each evening I price what can be priced, work out what all of it has really earned, and set it against the Nifty 50, or whichever index you prefer. Usually the index would have done better. I will say so.

@@ -78,12 +78,16 @@ function place(items: Block[], w: number, h: number): Placed[] {
 export default function Treemap({ blocks, noun, selected, onToggle }: { blocks: Block[]; noun: [string, string]; selected: Set<string>; onToggle: (key: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  // The blocks pop in when the map scrolls into view, not while it is still below the fold.
+  const [seen, setSeen] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
     ro.observe(el);
-    return () => ro.disconnect();
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setSeen(true), io.disconnect()), { threshold: 0.3 });
+    io.observe(el);
+    return () => (ro.disconnect(), io.disconnect());
   }, []);
 
   const items = blocks.filter((b) => b.value > 0).sort((a, b) => b.value - a.value);
@@ -91,7 +95,7 @@ export default function Treemap({ blocks, noun, selected, onToggle }: { blocks: 
   const placed = width ? place(items, width, HEIGHT) : [];
 
   return (
-    <div className="tmap" ref={ref} style={{ height: HEIGHT }} role="group" aria-label="Where the money sits">
+    <div className={seen ? "tmap seen" : "tmap"} ref={ref} style={{ height: HEIGHT }} role="group" aria-label="Where the money sits">
       {placed.map(({ b, x, y, w, h }, i) => {
         const share = (b.value / total) * 100;
         const pc = share < 1 ? "<1" : Math.round(share);
@@ -110,7 +114,7 @@ export default function Treemap({ blocks, noun, selected, onToggle }: { blocks: 
             aria-pressed={on}
             title={`${b.label} · ${pc}% · ${short(b.value)}${count}`}
             onClick={() => onToggle(b.key)}
-            style={{ left: x, top: y, width: w, height: h, ["--h" as string]: (i * 47 + 150) % 360, ["--big" as string]: `${big}px`, ["--name" as string]: `${name}px` }}
+            style={{ left: x, top: y, width: w, height: h, ["--h" as string]: (i * 47 + 150) % 360, ["--i" as string]: i, ["--big" as string]: `${big}px`, ["--name" as string]: `${name}px` }}
           >
             <md-focus-ring />
             {roomy && <b>{b.label}</b>}

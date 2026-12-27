@@ -22,6 +22,7 @@ export default function Ghosts({ value, onChange }: { value: Ghost; onChange: (g
   return (
     <Segmented
       label="Which ghost"
+      className="ghosts"
       value={value}
       onChange={onChange}
       options={(["past", "present", "future"] as Ghost[]).map((g) => [

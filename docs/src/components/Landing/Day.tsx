@@ -33,10 +33,11 @@ const RAIL_AND_GAP = 248;
 
 function walk(act: HTMLElement) {
   const steps = act.querySelector<HTMLElement>(".steps")!;
+  const now = act.querySelector<HTMLElement>(".now")!;
   const frame = act.querySelector<HTMLElement>(".frame")!;
   const screens = Array.from(act.querySelectorAll<HTMLElement>(".screen"));
   const tabs = Array.from(act.querySelectorAll<HTMLElement>(".tbs span"));
-  // Must stay just past day.css's 62em breakpoint, or the stacked layout gets driven by scroll.
+  // Must stay just past day.css's 62em breakpoint: under it the frame reflows and is never scaled.
   const wide = matchMedia("(min-width: 62.01em)");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let timers: ReturnType<typeof setInterval>[] = [];
@@ -85,6 +86,7 @@ function walk(act: HTMLElement) {
       o.classList.remove("typed-done");
     }
     Array.from(steps.children).forEach((b, n) => (n === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    now.textContent = STEPS[i];
     for (const t of tabs) t.classList.toggle("on", t.dataset.tab === s.dataset.tab);
     s.querySelectorAll<HTMLElement>(".typed").forEach((t) => typeInto(t, s));
     if (!calm) s.querySelectorAll<HTMLElement>("[data-count]").forEach(countUp);
@@ -93,18 +95,19 @@ function walk(act: HTMLElement) {
   function pick(e: MouseEvent) {
     const i = Array.from(steps.children).indexOf((e.target as HTMLElement).closest("button")!);
     if (i < 0) return;
-    if (wide.matches) scrollTo({ top: top() + (span() * (i + 0.5)) / screens.length });
-    else show(i);
+    scrollTo({ top: top() + (span() * (i + 0.2)) / screens.length });
   }
 
   function onScroll() {
-    if (!wide.matches) return;
     const at = Math.min(Math.max((scrollY - top()) / span(), 0), 0.9999);
     show(Math.floor(at * screens.length));
   }
 
   function fit() {
-    if (!wide.matches) return frame.style.removeProperty("zoom");
+    if (!wide.matches) {
+      frame.style.removeProperty("zoom");
+      return onScroll();
+    }
     const box = frame.parentElement!;
     frame.style.setProperty("zoom", String(Math.min(1, (box.clientHeight - STICKY_PADDING) / FRAME_HEIGHT, (box.clientWidth - RAIL_AND_GAP) / STAGE_WIDTH)));
     onScroll();
@@ -142,6 +145,9 @@ export default function Day() {
       <div className="sticky">
         <div className="rail">
           <h2 className="kick">A Day With Me</h2>
+          <p className="now" aria-hidden="true">
+            {STEPS[0]}
+          </p>
           <div className="steps">
             {STEPS.map((name, i) => (
               <button key={name} type="button" aria-current={i === 0 ? "step" : undefined}>

@@ -1,5 +1,6 @@
-.eb .day { --per: 80vh; position: relative; padding: 0 24px; height: calc(var(--n, 10) * var(--per) + 100vh); }
-.eb .day .snap { top: calc((var(--i) + 0.5) * var(--per)); }
+.eb .day { --per: 80vh; position: relative; overflow-y: clip; padding: 0 24px; height: calc(var(--n, 10) * var(--per) + 100vh); }
+.eb .day .snap { top: calc((var(--i) + 0.2) * var(--per) + var(--ifm-navbar-height)); }
+.eb .day .now { display: none; }
 .eb .day .sticky { position: sticky; top: var(--ifm-navbar-height); height: calc(100vh - var(--ifm-navbar-height)); max-width: 1180px; margin: 0 auto; padding: 24px 0; display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 32px; align-items: center; }
 .eb .day .rail { display: flex; flex-direction: column; gap: 16px; }
 .eb .day .steps { display: flex; flex-direction: column; gap: 4px; }
@@ -258,18 +259,25 @@
   .eb .day * { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
 @media (max-width: 62em) {
-  .eb .day { height: auto; padding: 64px 16px; }
-  .eb .day .sticky { position: static; height: auto; padding: 0; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .eb .day .steps { flex-direction: row; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
-  .eb .day .frame { width: auto; justify-self: stretch; height: auto; }
-  .eb .day .snap { display: none; }
+  .eb .day { --per: 70svh; height: calc(var(--n, 10) * var(--per) + 100svh); padding: 0 16px; }
+  .eb .day .sticky { height: calc(100svh - var(--ifm-navbar-height)); padding: 12px 0 16px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+  .eb .day .rail { gap: 4px; align-items: center; text-align: center; }
+  .eb .day .now { display: block; font: 650 1.0625rem var(--brand); }
+  /* Each step is a dot, so the row shows how many there are and which one this is. */
+  .eb .day .steps { flex-direction: row; justify-content: center; gap: 0; }
+  .eb .day .steps button { width: 28px; height: 28px; padding: 0; justify-content: center; font-size: 0; }
+  .eb .day .steps button[aria-current] { background: none; }
+  .eb .day .steps button[aria-current]::before { width: 20px; border-radius: 4px; }
+  .eb .day .frame { width: auto; justify-self: stretch; height: auto; min-height: 0; }
+  .eb .day .stage { overflow: hidden; }
   .eb .day .screen:not(.on) { display: none; }
   .eb .day .draw { height: auto; }
-  .eb .day .steps { position: sticky; top: var(--ifm-navbar-height); z-index: 3; padding-block: 8px; background: var(--bg); }
   .eb .day .frame .tbs { display: none; }
   .eb .day .stage { display: grid; }
   .eb .day .screen { position: static; grid-area: 1 / 1; display: flex; flex-direction: column; padding: 16px; }
-  .eb .day .pin { position: static; max-width: none; margin-top: 12px; order: 9; }
+  .eb .day .pin { position: static; max-width: none; margin-bottom: 12px; order: -1; }
+  /* The second note floats over the foot of the screen, which is cut off there anyway. */
+  .eb .day .pin + .pin { position: absolute; inset: auto 12px 12px !important; margin: 0; }
   .eb .day .g-hero, .eb .day .g-spend, .eb .day .g4, .eb .day .g3, .eb .day .cols { grid-template-columns: minmax(0, 1fr); height: auto; }
   .eb .day .tree { min-height: 260px; grid-template-columns: minmax(0, 40fr) minmax(0, 30fr) minmax(0, 15fr) minmax(0, 15fr); }
   .eb .day .tree > div { padding: 8px; overflow: hidden; }

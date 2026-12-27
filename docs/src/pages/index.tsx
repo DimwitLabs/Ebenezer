@@ -23,6 +23,12 @@ const NEVER = [
   ["wifi_off", "Let A Script Phone Home", "Tidy-up scripts run with no network at all."],
 ];
 
+const GHOSTS = [
+  ["Past", "Your worth on every day you have held it, and what the bad months really did."],
+  ["Present", "Where you stand today, against the same money in the index on the same days."],
+  ["Future", "Where today leads if nothing new goes in, in today's rupees."],
+];
+
 const AI = [
   ["key", "Your Key", "I reach models through OpenRouter. You pay only for what I use."],
   ["tune", "Your Model", "Pick any from the list, priced per million tokens. Each portfolio may have its own."],
@@ -164,20 +170,49 @@ export default function Home() {
           </a>
         </section>
 
+        <section className="band" id="philosophy">
+          <div className="creed">
+            <span className="kick">Philosophy</span>
+            <h2>Sit Down With Your Money</h2>
+            <p>I read no SMS and no inbox. You bring your money to me by hand, so that now and then you sit down with it and look. What you enter yourself, you notice.</p>
+            <Link className="btn" to="/docs/philosophy">
+              <Icon name="menu_book" />
+              Read why
+            </Link>
+          </div>
+        </section>
+
         <Day />
 
-        <section className="band name" id="name">
-          <h2 className="kick">About The Name</h2>
-          <p>
-            Ebenezer Scrooge kept the books, counted every coin, and thought most of what people spent money on was humbug. Then three ghosts kept him up all night, showing him his past, his present
-            and his likely future. He came out of it better with his money and with his people.
-          </p>
-          <p className="punch">I have kept the ledger and the ghosts. The miserliness I now practise on your behalf.</p>
+        <section className="band" id="name">
+          <div className="head">
+            <span className="kick">About The Name</span>
+            <h2>Yes, That Ebenezer</h2>
+            <p>Ebenezer Scrooge counted every coin and thought most spending was humbug, until three ghosts kept him up all night. He came out of it better with his money and with his people.</p>
+          </div>
+          <ul className="tiles" role="list">
+            {GHOSTS.map(([title, text]) => (
+              <li key={title} className="tile">
+                <span className="ms" aria-hidden="true">
+                  <svg width="22" height="22">
+                    <use href="#ghost" />
+                  </svg>
+                </span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <Never />
         <Ai />
         <section className="band">
+          <div className="head">
+            <span className="kick">The Model</span>
+            <h2>Yours To Choose, Mine To Check</h2>
+            <p>I reach it with your key, and I never let it do the arithmetic.</p>
+          </div>
           <Tiles items={AI} four />
         </section>
         <More />

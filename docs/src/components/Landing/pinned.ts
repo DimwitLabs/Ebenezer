@@ -20,7 +20,8 @@ export function usePinned(stages: number): [RefObject<HTMLElement | null>, numbe
       const at = Math.min(Math.max((scrollY - start()) / span(), 0), 0.9999);
       setStage(Math.floor(at * stages));
     };
-    go.current = (i) => (roomy.matches ? scrollTo({ top: start() + (span() * (i + 0.5)) / stages }) : setStage(i));
+    // The 0.2 is where each stage stops, and must match the .snap rules in landing.css and day.css and the one in Day.tsx.
+    go.current = (i) => (roomy.matches ? scrollTo({ top: start() + (span() * (i + 0.2)) / stages }) : setStage(i));
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onScroll);
     onScroll();

@@ -43,6 +43,8 @@ Beside the net worth sits my note: a one-line verdict, then a few points, the mo
 
 With an AI model connected, I write it fresh from your ledger whenever something changes: after prices come in, after news is fetched, or when you open the page and something has moved. Every figure I use must appear in the ledger. A line with a number I made up is thrown out. Without a model, the note comes from a phrasebook in your chosen tone and says the same facts.
 
+Heard a point enough times? The raised hand at the top of the note lets you acknowledge it, with a reply if you have one, like "it's the flat I live in". I then leave it out of my notes and the emailed report, even as its figures change, and the AI model is told not to bring it up in other words. Settings, under **Ebenezer**, lists what you have acknowledged and can bring any of it back. More in [Voice](/docs/using/voice#tips-you-have-acknowledged).
+
 The eye button opens **What Ebenezer sees**: the plain text sent to the model, so you can check I was shown nothing I should not have been. How I sound is up to you. See [Voice](/docs/using/voice).
 
 ## Protected And News

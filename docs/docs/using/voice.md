@@ -52,6 +52,14 @@ Each portfolio can use its own AI model for everything I write for it, or the on
 
 Ask follows these instructions in full. My notes keep to their own screen: the note on one section will not wander into another because you asked me to watch your whole picture.
 
+## Tips You Have Acknowledged
+
+Some things I say are true and still not worth hearing twice: that half your wealth is in property, when it is the flat you live in. The raised hand at the top of any note lists that note's points. Pick the ones you have heard enough of, add a reply if you have one, and I stop raising them: on Today, on the Portfolio tabs and in the emailed report.
+
+A tip stays quiet even as its figures change, so 52% of your wealth becoming 53% does not bring it back. Reminders are the exception: a renewal, a policy about to end and the day's news count come round again with a new date, so they cannot be acknowledged. With the level at **Everywhere**, the tips and your replies also go to the model each time it writes a note, so that it does not say the same thing in other words.
+
+They belong to the portfolio, like the voice. **Tips you've acknowledged**, under the standing instructions in Settings, lists each one with your reply, and can bring any of them back.
+
 ## How The Notes Are Written
 
 With an AI model connected and the level at **Everywhere**, I write each note from that screen's own ledger, in your voice. I write it again only when something it reads has changed: new prices, new news, new rows, or a change to your voice, model or instructions.

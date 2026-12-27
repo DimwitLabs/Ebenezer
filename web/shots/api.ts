@@ -1,4 +1,5 @@
 import type {
+  Ack,
   Account,
   Card,
   CardState,
@@ -944,7 +945,7 @@ const routes: [string, string, Handler][] = [
     (_, b) => {
       const { settings, palette, ...rest } = b as Partial<Portfolio> & { palette?: Record<string, string> };
       Object.assign(state.portfolio, rest);
-      if (settings) state.portfolio.settings = { ...settings, moves: state.portfolio.settings.moves, palette: state.portfolio.settings.palette };
+      if (settings) state.portfolio.settings = { ...settings, moves: state.portfolio.settings.moves, acknowledged: state.portfolio.settings.acknowledged, palette: state.portfolio.settings.palette };
       if (palette) state.portfolio.settings.palette = palette;
       return state.portfolio;
     },
@@ -998,6 +999,14 @@ const routes: [string, string, Handler][] = [
   ],
   ["GET", "/portfolios/:pid/positions", () => F.funds.holdings.map((h) => ({ sectionId: F.FUNDS.id, kind: "funds", key: h.key, isin: h.isin, name: h.name, quantity: h.quantity, cost: h.cost }))],
   ["PUT", "/portfolios/:pid/moves", refuse],
+  [
+    "PUT",
+    "/portfolios/:pid/acknowledged",
+    (_, b) => {
+      state.portfolio = { ...state.portfolio, settings: { ...state.portfolio.settings, acknowledged: (b as { acknowledged: Ack[] }).acknowledged } };
+      return state.portfolio;
+    },
+  ],
   ["GET", "/portfolios/:pid/report", (_, _b, q) => reportOf(q.get("sections")!.split(","))],
   ["GET", "/portfolios/:pid/ledger", () => ({ ledger: ledgerText(), defaultInstructions: F.DEFAULT_INSTRUCTIONS })],
   ["POST", "/portfolios/:pid/ask", (_, b) => answer(String(b.question ?? ""))],

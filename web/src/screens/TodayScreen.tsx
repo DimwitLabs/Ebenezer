@@ -6,7 +6,7 @@ import Chart, { SEG, token } from "../design-system/Chart";
 import Ghosts, { type Ghost } from "../components/Ghosts";
 import XirrTrend from "../components/XirrTrend";
 import Amount from "../design-system/Amount";
-import { EbenezerNote } from "../components/Note";
+import { EbenezerNote, useUnheard } from "../components/Note";
 import { CardHead } from "../design-system/CardHead";
 import { Empty } from "../design-system/Empty";
 import { PageHead } from "../design-system/PageHead";
@@ -217,7 +217,7 @@ function Future({ summary }: { summary: Summary }) {
 
 function Note({ summary, onOpen }: { summary: Summary; onOpen: (tab: string) => void }) {
   const { lead, sees, writing, lines = [], signoff } = summary.note;
-  const notes = lines.map((l) => {
+  const notes = useUnheard()(lines).map((l) => {
     const s = l.section ? summary.sectionList.find((x) => x.id === l.section) : undefined;
     return { icon: l.icon, text: l.text, action: s ? { label: `Open ${s.name}`, onClick: () => onOpen(tabOf(s)) } : undefined };
   });
@@ -226,6 +226,7 @@ function Note({ summary, onOpen }: { summary: Summary; onOpen: (tab: string) => 
       className="s4"
       lead={lead}
       lines={notes}
+      ack="lines"
       sees={sees}
       writing={writing}
       signoff={signoff}

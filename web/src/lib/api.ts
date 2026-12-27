@@ -138,6 +138,12 @@ export interface ReportSettings {
 // How far the model reaches: nowhere, only chats and imports the user starts, or also the notes and the news read.
 export type AILevel = "none" | "ask" | "all";
 
+/** A tip you have heard and do not want raised again. */
+export interface Ack {
+  text: string;
+  comment?: string;
+}
+
 export interface PortfolioSettings {
   benchmark: string;
   inflation: number;
@@ -148,6 +154,7 @@ export interface PortfolioSettings {
   ai: AILevel;
   report: ReportSettings;
   moves: Record<string, string>;
+  acknowledged?: Ack[];
   palette?: Record<string, string>;
   // Set on a grouped portfolio: the portfolios it shows, merged and read-only.
   parts?: string[];
@@ -521,6 +528,8 @@ export interface Turn {
 }
 
 // to is a section id, a kind key such as "gold" (made if missing), or "" to move it back.
+export const setAcknowledged = (pid: string, acknowledged: Ack[]) => put<Portfolio>(`/portfolios/${pid}/acknowledged`, { acknowledged });
+
 export const moveHolding = (pid: string, isin: string, to: string) => put<Portfolio>(`/portfolios/${pid}/moves`, { isin, to });
 
 export const ask = (pid: string, question: string, history: Turn[]) =>

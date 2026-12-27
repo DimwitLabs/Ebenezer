@@ -133,6 +133,10 @@
 .note-go { --md-icon-button-icon-color: var(--noteink); --md-icon-button-hover-icon-color: var(--noteink); --md-icon-button-icon-size: 1.25rem; margin: -8px -10px -8px 0; flex: none; }
 .note-see { margin: -6px -10px -6px auto; --md-icon-button-icon-color: var(--noteink); --md-icon-button-icon-size: 1.25rem; }
 .note-lead p { flex: 1; min-width: 0; }
+.note-ack { margin-right: -4px; }
+.ack-tips { display: grid; grid-auto-rows: 1fr; gap: 12px; margin-bottom: 12px; }
+.ack-tips .switch { margin: 0; }
+.note-ack + .note-see { margin-left: 0; }
 .note-list li .ms { font-size: 1.0625rem; color: var(--noteink2); margin-top: 1px; }
 .notecard .empty { padding: 12px 8px 4px; }
 .notecard .empty > .ms { background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 55%, transparent); color: inherit; }

@@ -14,7 +14,7 @@ import { PageHead } from "../design-system/PageHead";
 import { Select, SwitchRow, TextField } from "../design-system/Fields";
 import RunNow, { Status, useJobs } from "../components/RunNow";
 import { useSnack } from "../design-system/Snack";
-import { del, patch, post, put, type InstanceView, type Model, type Portfolio, type User } from "../lib/api";
+import { del, patch, post, put, setAcknowledged, type InstanceView, type Model, type Portfolio, type User } from "../lib/api";
 import { toNumber, zoneLabel } from "../lib/format";
 import { applySeed, reportPalette } from "../lib/theme";
 import { useLoad } from "../lib/hooks";
@@ -260,6 +260,12 @@ function VoiceCard() {
   const ledger = useLoad<{ defaultInstructions: string }>(`/portfolios/${p.id}/ledger`);
   const fallback = ledger.data?.defaultInstructions ?? "";
   const models = useLoad<Model[]>("/settings/models");
+  const acks = p.settings.acknowledged ?? [];
+  const raise = (text: string) =>
+    setAcknowledged(
+      p.id,
+      acks.filter((a) => a.text !== text),
+    ).then(replace, (e: Error) => say(e.message, true));
   const choices = [{ value: "", label: "The instance's model", supporting: "Whatever the admin set in Settings" }, ...modelOptions(models.data, v.model)];
 
   const save = async () => {
@@ -325,6 +331,18 @@ function VoiceCard() {
           {v.instructions && <md-text-button onClick={() => setV({ ...v, instructions: "" })}>Use the default</md-text-button>}
         </div>
       </More>
+      {acks.length > 0 && (
+        <More label={`Tips you've acknowledged (${acks.length})`}>
+          <p className="help">I've stopped raising these. Bring one back and it can appear in my notes again.</p>
+          {acks.map((a) => (
+            <Item key={a.text} icon="back_hand" title={a.text} detail={a.comment ? `You said: ${a.comment}` : undefined}>
+              <md-icon-button aria-label="Raise this again" title="Raise this again" onClick={() => void raise(a.text)}>
+                <md-icon>undo</md-icon>
+              </md-icon-button>
+            </Item>
+          ))}
+        </More>
+      )}
       <div className="acts">
         <md-filled-button onClick={save} disabled={busy}>
           Save

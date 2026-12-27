@@ -43,6 +43,7 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
   const say = useSnack();
   const phone = usePhone();
   const [shown, setShown] = useState(PAGE);
+  const [confirm, confirming] = useConfirm();
   if (!rows) return null;
   if (rows.length === 0) return <p className="help">No rows yet.</p>;
   const dateKey = section.fields.find((f) => f.type === "date")?.key;
@@ -101,6 +102,8 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
   };
   const all = list.every((r) => picked.has(r.id));
   const remove = async (r: Row) => {
+    const name = String(r.data[title.key] ?? "").trim() || "This row";
+    if (!(await confirm({ title: "Delete This Row?", message: `${name} comes out of ${section.name} and out of every total. This can't be undone.`, action: "Delete" }))) return;
     try {
       await del(`/sections/${section.id}/rows/${r.id}`);
       reload();
@@ -111,6 +114,7 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
   };
   return (
     <>
+      {confirming}
       {phone ? (
         <RowCards cards={list.slice(0, shown).map(card)} />
       ) : (

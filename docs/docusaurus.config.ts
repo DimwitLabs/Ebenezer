@@ -197,7 +197,7 @@ const config: Config = {
         {
           title: "Elsewhere",
           items: [
-            { label: "AI Declaration", href: `${REPO}/blob/main/AI-DECLARATION.md` },
+            { label: "AI-DECLARATION.md", href: `${REPO}/blob/main/AI-DECLARATION.md` },
             { label: "Dimwit Labs", href: "https://dimwit.me" },
           ],
         },

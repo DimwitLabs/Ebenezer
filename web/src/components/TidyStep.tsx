@@ -11,6 +11,9 @@ import { align, FieldValue, shownFields } from "../design-system/FieldCell";
 import { IconBadge } from "../design-system/Badge";
 import Spinner from "../design-system/Spinner";
 
+// Drawing every row of a long import at once hangs the browser, so the table shows a page and offers the rest.
+const PAGE = 100;
+
 export interface Tidied {
   summary: string;
   steps?: string[];
@@ -134,6 +137,7 @@ export default function TidyStep({ pid, fields, columns, unused, mapping, holdin
   const failed = useMemo(() => new Set(check(base, fields).flatMap((c, i) => (c.problems.length > 0 ? [i] : []))), [base, fields]);
   const open = [...failed].filter((i) => !skipped.has(i) && checked[i].problems.length > 0);
   const waiting = busy || (!!tidy && !out);
+  const [upTo, setUpTo] = useState(PAGE);
   const shown = shownFields(fields.filter((f) => f.required || base.some((r) => r[f.key])));
 
   useEffect(() => {
@@ -364,6 +368,8 @@ export default function TidyStep({ pid, fields, columns, unused, mapping, holdin
               </thead>
               <tbody>
                 {fixed.map((r, i) => {
+                  // A row that needs fixing always shows, however far down it is.
+                  if (i >= upTo && !failed.has(i)) return null;
                   const from = source(r);
                   const out = skipped.has(i);
                   return (
@@ -385,6 +391,11 @@ export default function TidyStep({ pid, fields, columns, unused, mapping, holdin
                 })}
               </tbody>
             </table>
+            {fixed.length > upTo && (
+              <md-text-button onClick={() => setUpTo((n) => n + PAGE)}>
+                Show {Math.min(PAGE, fixed.length - upTo)} more of {(fixed.length - upTo).toLocaleString("en-IN")}
+              </md-text-button>
+            )}
           </div>
         </div>
       )}

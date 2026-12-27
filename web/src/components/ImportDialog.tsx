@@ -34,8 +34,12 @@ interface Props {
 const STEPS = ["Bring it in", "Match columns", "Tidy up", "Check and save"];
 const BLANK = "\u0000blank";
 
+// Drawing every row of a long import at once hangs the browser, so the table shows a page and offers the rest.
+const PAGE = 100;
+
 function RowsTable({ fields, rows, problems }: { fields: Field[]; rows: Record<string, string>[]; problems?: string[] }) {
   const cols = shownFields(fields);
+  const [upTo, setUpTo] = useState(PAGE);
   return (
     <div className="tw">
       <table className="dt">
@@ -50,7 +54,7 @@ function RowsTable({ fields, rows, problems }: { fields: Field[]; rows: Record<s
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
+          {rows.slice(0, upTo).map((r, i) => (
             <tr key={i}>
               {problems && <td className="l wrap down">{problems[i]}</td>}
               {cols.map((f) => (
@@ -62,6 +66,11 @@ function RowsTable({ fields, rows, problems }: { fields: Field[]; rows: Record<s
           ))}
         </tbody>
       </table>
+      {rows.length > upTo && (
+        <md-text-button onClick={() => setUpTo((n) => n + PAGE)}>
+          Show {Math.min(PAGE, rows.length - upTo)} more of {(rows.length - upTo).toLocaleString("en-IN")}
+        </md-text-button>
+      )}
     </div>
   );
 }

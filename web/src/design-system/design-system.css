@@ -299,6 +299,8 @@ td:has(> .compact), td:has(> md-checkbox) { padding-block: 6px; }
 .icons button[aria-pressed="true"] { background: var(--pc); color: var(--on-pc); }
 .frow { display: grid; grid-template-columns: minmax(0, 1fr) 150px 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .frow .fld.compact { min-width: 0; }
+/* The select is 210px wide at least by default and ran under the delete button. */
+.frow md-filled-select { min-width: 0; width: 100%; }
 .fld.time { width: 140px; }
 
 html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

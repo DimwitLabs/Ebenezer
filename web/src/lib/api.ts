@@ -103,6 +103,7 @@ export interface Catalogue {
   customValuations: string[];
   expenseFields: Field[];
   cardFields: Field[];
+  sectionFields: Field[];
 }
 
 export interface NewsSettings {

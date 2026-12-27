@@ -91,6 +91,7 @@ const rowRead = (sid: string, b: Body) => {
 };
 
 // A stand-in for the model reading a card: the same card whatever is typed, so the panel can be seen without one.
+const sectionRead = () => ({ reply: "Here is the section I'd add.", ready: true, row: { name: "Watches", valued: "my own figure", counts: "counted", fields: "Brand (text), Serviced on (date)" } });
 const cardRead = () => ({ reply: "Here is the card I'd add.", ready: true, row: { bank: "HDFC Bank", name: "Regalia Gold", kind: "credit", network: "visa", statement_day: "12", limit: "300000" } });
 
 const state = {
@@ -1125,6 +1126,7 @@ return out;`,
   ["PUT", "/portfolios/:pid/cards/:id", (p, b) => cardSaved(b, p.id)],
   ["DELETE", "/portfolios/:pid/cards/:id", (p) => cardRemoved(p.id)],
   ["POST", "/portfolios/:pid/cards/:id/paid", (p) => cardPaid(p.id)],
+  ["POST", "/portfolios/:pid/sections/chat", sectionRead],
   ["PATCH", "/sections/:sid", refuse],
   ["DELETE", "/sections/:sid", refuse],
   ["GET", "/sections/:sid/rows", (p) => (ROWS[p.sid] ?? []).map((r) => ({ ...r, importId: F.imports.find((i) => i.sectionId === p.sid)?.id }))],

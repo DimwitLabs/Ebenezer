@@ -343,6 +343,14 @@ export const catalogue: Catalogue = {
     { key: "paid_with", label: "Paid from", type: "text", example: "Millennia" },
     { key: "note", label: "Note", type: "text" },
   ],
+  sectionFields: [
+    { key: "name", label: "Name", type: "text", required: true, example: "Watches" },
+    { key: "valued", label: "How it is valued", type: "choice", choices: ["my own figure", "a yearly rate", "not valued"] },
+    { key: "rate", label: "Rate a year", type: "percent", example: "8" },
+    { key: "counts", label: "In net worth", type: "choice", choices: ["counted", "left out"] },
+    { key: "fields", label: "Also noted for each", type: "text", example: "Brand (text), Serviced on (date)" },
+    { key: "notes", label: "Notes for Ebenezer", type: "text" },
+  ],
   cardFields: [
     { key: "bank", label: "Bank", type: "text", required: true, example: "HDFC Bank" },
     { key: "name", label: "Card", type: "text", required: true, example: "Millennia" },

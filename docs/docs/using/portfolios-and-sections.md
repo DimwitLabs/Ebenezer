@@ -56,6 +56,8 @@ Every section also has **Notes for Ebenezer**, and I read them before I say anyt
 
 ## Custom Sections
 
+With an AI model connected, say what it is in a line, as in "my watches, I keep a value for each and note the brand", and I show you the section before anything is added. Or fill the form: a name and how it is valued are enough, and the rest starts with a name, a date bought, a cost and a value.
+
 A custom section has fields of your own, each a text, number, money, date or percent field. Renaming a field keeps its data. Removing one hides it, but the rows keep their old values.
 
 It is valued one of three ways:

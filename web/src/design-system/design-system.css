@@ -654,7 +654,8 @@ kbd { font: 600 0.625rem/1 var(--sans); padding: 2px 5px; border-radius: 5px; ba
   .stats.mini { gap: 10px; }
   :where(.stats.mini > .stat) > .stat-v { font-size: 1.125rem; }
   md-dialog.wide, md-dialog.narrow { width: 100%; height: 100%; max-width: 100%; max-height: 100%; --md-dialog-container-shape: 0; }
-  .snack { inset: calc(12px + env(safe-area-inset-top, 0px)) auto auto 50%; }
+  /* Above the bottom navigation bar. */
+  .snack { inset: auto 16px calc(96px + env(safe-area-inset-bottom, 0px)); margin: 0 auto; transform: none; max-width: none; }
   .fold-t { padding: 14px 16px; gap: 12px; }
   .fold-i { width: 36px; height: 36px; font-size: 1.25rem; }
   .fold-b { padding: 18px 16px 22px; }

@@ -11,6 +11,8 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -781,5 +783,51 @@ func TestLogoutClearsTheCacheOnly(t *testing.T) {
 	}
 	if got := w.Header().Get("Clear-Site-Data"); got != `"cache"` {
 		t.Fatalf("Clear-Site-Data = %q", got)
+	}
+}
+
+func TestAcknowledgedTipsStayQuiet(t *testing.T) {
+	ts := newTestServer(t)
+	c, pid, secs := setUp(t, ts)
+	c.must(http.StatusCreated, "POST", "/api/sections/"+secs["savings"]+"/rows", map[string]any{"account": "Bank", "balance": 100000}, nil)
+	type note struct {
+		Lines []struct{ Text string }
+	}
+	var sum struct {
+		Note     note
+		TabNotes map[string]note
+	}
+	said := func() []string {
+		c.must(http.StatusOK, "GET", "/api/portfolios/"+pid+"/summary", nil, &sum)
+		out := []string{}
+		for _, l := range sum.Note.Lines {
+			out = append(out, l.Text)
+		}
+		for _, n := range sum.TabNotes {
+			for _, l := range n.Lines {
+				out = append(out, l.Text)
+			}
+		}
+		return out
+	}
+	before := said()
+	if len(before) == 0 {
+		t.Fatal("a portfolio of idle cash should have a tip")
+	}
+	var p struct {
+		Settings map[string]any `json:"settings"`
+	}
+	// The figure differs, as it will the next time the same tip comes round.
+	heard := regexp.MustCompile(`\d`).ReplaceAllString(before[0], "7")
+	c.must(http.StatusOK, "PUT", "/api/portfolios/"+pid+"/acknowledged", map[string]any{"acknowledged": []map[string]string{{"text": heard, "comment": "It is the flat I live in"}}}, &p)
+	delete(p.Settings, "acknowledged")
+	c.must(http.StatusOK, "PATCH", "/api/portfolios/"+pid, map[string]any{"settings": p.Settings}, nil)
+	if after := said(); slices.Contains(after, before[0]) {
+		t.Errorf("%q was raised again: %v", before[0], after)
+	}
+	c.must(http.StatusBadRequest, "PUT", "/api/portfolios/"+pid+"/acknowledged", map[string]any{"acknowledged": []map[string]string{{"text": " "}}}, nil)
+	c.must(http.StatusOK, "PUT", "/api/portfolios/"+pid+"/acknowledged", map[string]any{"acknowledged": []any{}}, nil)
+	if after := said(); !slices.Contains(after, before[0]) {
+		t.Errorf("%q did not come back: %v", before[0], after)
 	}
 }

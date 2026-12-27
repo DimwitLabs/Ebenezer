@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/DimwitLabs/ebenezer/internal/openrouter"
 
@@ -221,6 +222,7 @@ func (s *Server) updatePortfolio(w http.ResponseWriter, r *http.Request) error {
 			return fail(http.StatusForbidden, "only the owner can choose who gets emailed")
 		}
 		body.Settings.Moves = p.Settings.Moves
+		body.Settings.Acknowledged = p.Settings.Acknowledged
 		body.Settings.Palette = p.Settings.Palette
 		body.Settings.Parts = p.Settings.Parts
 		p.Settings = *body.Settings
@@ -968,6 +970,39 @@ func (s *Server) setMove(w http.ResponseWriter, r *http.Request) error {
 	}
 	p, err = s.store.Portfolio(r.Context(), p.ID, u.ID)
 	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, p)
+	return nil
+}
+
+// setAcknowledged replaces the tips a portfolio's notes no longer raise.
+func (s *Server) setAcknowledged(w http.ResponseWriter, r *http.Request) error {
+	u, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Acknowledged []store.Ack `json:"acknowledged"`
+	}
+	if err := readJSON(r, &body); err != nil {
+		return err
+	}
+	if len(body.Acknowledged) > 50 {
+		return fail(http.StatusBadRequest, "that is more tips than I can keep quiet about; bring some back first")
+	}
+	for i := range body.Acknowledged {
+		k := &body.Acknowledged[i]
+		k.Text, k.Comment = strings.TrimSpace(k.Text), strings.TrimSpace(k.Comment)
+		if k.Text == "" || utf8.RuneCountInString(k.Text) > 500 || utf8.RuneCountInString(k.Comment) > 300 {
+			return fail(http.StatusBadRequest, "a tip is up to 500 characters and your reply up to 300")
+		}
+	}
+	p.Settings.Acknowledged = body.Acknowledged
+	if err := s.store.UpdatePortfolio(r.Context(), p); err != nil {
+		return err
+	}
+	if p, err = s.store.Portfolio(r.Context(), p.ID, u.ID); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, p)

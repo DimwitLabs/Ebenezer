@@ -106,6 +106,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/portfolios/{pid}/xirr-trend", s.wrap(s.xirrTrend))
 	mux.HandleFunc("GET /api/portfolios/{pid}/positions", s.wrap(s.positions))
 	mux.HandleFunc("PUT /api/portfolios/{pid}/moves", s.wrap(s.setMove))
+	mux.HandleFunc("PUT /api/portfolios/{pid}/acknowledged", s.wrap(s.setAcknowledged))
 	mux.HandleFunc("GET /api/portfolios/{pid}/report", s.wrap(s.reportPreview))
 	mux.HandleFunc("GET /api/portfolios/{pid}/ledger", s.wrap(s.ledger))
 	mux.HandleFunc("POST /api/portfolios/{pid}/ask", s.wrap(s.ask))

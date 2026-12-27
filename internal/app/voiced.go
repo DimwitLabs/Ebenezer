@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -74,7 +75,46 @@ func (a *App) slices(ctx context.Context, p *store.Portfolio, sum *PortfolioSumm
 		}
 		out = append(out, slice{sec.ID, l, fmt.Sprintf("This note is for the %s screen: this section only. Its holdings and how concentrated they are, its gains and losses, its return against the benchmark and after inflation, what trading has cost where there was trading, and anything falling due. The portfolio line is there for scale only.", sec.Name)})
 	}
+	// The focus is part of a note's key, so acknowledging a tip has every note written again without it.
+	if heard := acknowledged(p.Settings.Acknowledged); heard != "" {
+		for i := range out {
+			out[i].focus += "\n" + heard
+		}
+	}
 	return out, nil
+}
+
+func acknowledged(acks []store.Ack) string {
+	if len(acks) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("The reader has heard these points and does not want them raised again, in any words or with newer figures. This never covers something that falls due on a date: a later bill, renewal or maturity is still raised.")
+	for _, a := range acks {
+		b.WriteString("\n- " + a.Text)
+		if a.Comment != "" {
+			b.WriteString(" (their reply: " + a.Comment + ")")
+		}
+	}
+	return b.String()
+}
+
+var tipFigures = regexp.MustCompile(`\d[\d.,]*`)
+
+// shortcut: a tip counts as the same tip when only its figures differ, so one about a share stays quiet as the share moves; give rule lines their own keys if this ever hides too much.
+func shape(text string) string {
+	return strings.ToLower(strings.TrimSpace(tipFigures.ReplaceAllString(text, "#")))
+}
+
+// dated lines are reminders, which come round again with a new date and must not be silenced by an old acknowledgement.
+var dated = []string{"event", "event_busy", "newspaper"}
+
+func unheard(acks []store.Ack, lines []NoteLine) []NoteLine {
+	heard := map[string]bool{}
+	for _, k := range acks {
+		heard[shape(k.Text)] = true
+	}
+	return slices.DeleteFunc(lines, func(l NoteLine) bool { return heard[shape(l.Text)] && !slices.Contains(dated, l.Icon) })
 }
 
 // instructions returns the voice's own instructions; Ask's default ones are left out, as they are about the whole picture and most notes are about one part.
@@ -103,7 +143,23 @@ func (a *App) savedNotes(ctx context.Context, portfolioID string) (map[string]wr
 }
 
 // VoicedNotes returns the notes in the portfolio's voice; pending means the model is still writing changed notes, and the page looks again shortly.
-func (a *App) VoicedNotes(ctx context.Context, p *store.Portfolio, sum *PortfolioSummary, items []store.NewsItem) (note Note, tabs TabNotes, pending bool) {
+func (a *App) VoicedNotes(ctx context.Context, p *store.Portfolio, sum *PortfolioSummary, items []store.NewsItem) (Note, TabNotes, bool) {
+	note, tabs, pending := a.voicedNotes(ctx, p, sum, items)
+	keep := func(lines []NoteLine) []NoteLine { return unheard(p.Settings.Acknowledged, lines) }
+	note.Lines = keep(note.Lines)
+	for id, t := range tabs {
+		if len(t.Lines) == 0 {
+			continue
+		}
+		if t.Lines = keep(t.Lines); len(t.Lines) == 0 {
+			t.Quiet = tabbook[toneOr(p.Settings.Voice.Tone)].quiet
+		}
+		tabs[id] = t
+	}
+	return note, tabs, pending
+}
+
+func (a *App) voicedNotes(ctx context.Context, p *store.Portfolio, sum *PortfolioSummary, items []store.NewsItem) (note Note, tabs TabNotes, pending bool) {
 	v := p.Settings.Voice
 	note, tabs = a.Note(sum, items, v), a.TabNotes(sum, v.Tone)
 	if !p.AllowsAI(store.AIAll) {

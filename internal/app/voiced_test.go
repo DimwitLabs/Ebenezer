@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/DimwitLabs/ebenezer/internal/openrouter"
+	"github.com/DimwitLabs/ebenezer/internal/store"
 )
 
 const testLedger = `Section "Stocks" (stocks): value ₹69,366, put in ₹1.10L, XIRR (25.8%) a year, against (3.3%) for the same money in Nifty 50, over 646 days.
@@ -75,5 +76,17 @@ func TestWriteNoteThatKeepsNothingFails(t *testing.T) {
 	}
 	if w, _ := writeNote(context.Background(), c, "m", "p", "", slice{"today", testLedger, "f"}); !w.Failed {
 		t.Fatalf("an empty Today note was kept: %+v", w)
+	}
+}
+
+func TestAcknowledgedTipsSpareReminders(t *testing.T) {
+	acks := []store.Ack{{Text: "Flat is 52% of what you own."}, {Text: "Acme Health renews in 5 days, ₹12,000 due."}}
+	got := unheard(acks, []NoteLine{
+		{Icon: "pie_chart", Text: "Flat is 53.4% of what you own."},
+		{Icon: "event", Text: "Acme Health renews in 9 days, ₹13,500 due."},
+		{Icon: "savings", Text: "3% of what you own sits in savings."},
+	})
+	if len(got) != 2 || got[0].Icon != "event" || got[1].Icon != "savings" {
+		t.Errorf("kept %+v", got)
 	}
 }

@@ -73,6 +73,12 @@ type Voice struct {
 	Model string `json:"model"`
 }
 
+// Ack is a tip the reader has heard and does not want raised again, with what they said about it.
+type Ack struct {
+	Text    string `json:"text"`
+	Comment string `json:"comment,omitempty"`
+}
+
 type ReportSettings struct {
 	Enabled  bool     `json:"enabled"`
 	Time     string   `json:"time"`
@@ -89,9 +95,10 @@ type PortfolioSettings struct {
 	News         NewsSettings `json:"news"`
 	Voice        Voice        `json:"voice"`
 	// AI is how far the model reaches: AIOff, AIAsk (chats and imports the user starts) or AIAll (also the notes and the news read).
-	AI     string            `json:"ai"`
-	Report ReportSettings    `json:"report"`
-	Moves  map[string]string `json:"moves"`
+	AI           string            `json:"ai"`
+	Report       ReportSettings    `json:"report"`
+	Moves        map[string]string `json:"moves"`
+	Acknowledged []Ack             `json:"acknowledged,omitempty"`
 	// Parts makes this a grouped portfolio: the portfolios it merges, read-only, in place of sections of its own.
 	Parts []string `json:"parts,omitempty"`
 	// derived by the app, where the colour rules live, and saved whenever the colour changes

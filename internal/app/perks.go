@@ -34,9 +34,11 @@ func (a *App) CardPerks(ctx context.Context, p *store.Portfolio, bank, card stri
 	saved := store.CardPerks{Perks: []store.Perk{}}
 	key := a.aiKey(ctx, p, store.AIAsk)
 	if key != "" {
-		var err error
-		if saved, err = a.Store.CardPerks(ctx, bank, card); err != nil {
-			return saved, err
+		// What was kept only saves a second read, so failing to load it is no reason to refuse a first one.
+		if kept, err := a.Store.CardPerks(ctx, bank, card); err != nil {
+			slog.Error("[app/perks]: could not load the kept perks", "bank", bank, "card", card, "err", err)
+		} else {
+			saved = kept
 		}
 		if !again && len(saved.Perks) > 0 && time.Since(saved.ReadAt) < perksKept {
 			return saved, nil
@@ -56,7 +58,10 @@ func (a *App) CardPerks(ctx context.Context, p *store.Portfolio, bank, card stri
 			slog.Warn("[app/perks]: the model did not read the page", "page", link, "err", err)
 		} else {
 			c.Perks, c.ByAI = perks, true
-			return c, a.Store.SaveCardPerks(ctx, bank, card, c)
+			if err := a.Store.SaveCardPerks(ctx, bank, card, c); err != nil {
+				slog.Error("[app/perks]: could not keep the perks", "bank", bank, "card", card, "err", err)
+			}
+			return c, nil
 		}
 	}
 	if len(saved.Perks) > 0 {

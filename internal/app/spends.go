@@ -305,20 +305,27 @@ func expenseNote(e *Expenses, today time.Time) Note {
 	}
 	var lead, leadCat string
 	best := 0.0
+	// A share means nothing once refunds have pulled the month's total under the category itself.
+	share := func(v float64, phrase string) string {
+		if o.Total <= 0 || v > o.Total {
+			return ""
+		}
+		return fmt.Sprintf(phrase, PlainPct(v/o.Total, 0))
+	}
 	for c, v := range now {
 		if c == "" {
 			continue
 		}
 		if up := v - before[c]; before[c] > 0 && up > best && up > 0.1*before[c] {
 			best, leadCat = up, c
-			lead = fmt.Sprintf("%s is up %s on %s, and is now %s of everything you spend.", c, Rupees(up), o.LastMonth, PlainPct(v/math.Max(1, o.Total), 0))
+			lead = fmt.Sprintf("%s is up %s on %s%s.", c, Rupees(up), o.LastMonth, share(v, ", and is now %s of everything you spend"))
 		}
 	}
 	if lead == "" {
 		for c, v := range now {
 			if c != "" && v > best {
 				best, leadCat = v, c
-				lead = fmt.Sprintf("%s is your biggest spend this month at %s, %s of everything.", c, Rupees(v), PlainPct(v/math.Max(1, o.Total), 0))
+				lead = fmt.Sprintf("%s is your biggest spend this month at %s%s.", c, Rupees(v), share(v, ", %s of everything"))
 			}
 		}
 	}

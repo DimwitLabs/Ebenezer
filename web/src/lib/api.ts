@@ -81,6 +81,8 @@ export interface Field {
   choices?: string[];
   example?: string;
   info?: string;
+  nonzero?: boolean;
+  max?: number;
 }
 
 export interface Kind {

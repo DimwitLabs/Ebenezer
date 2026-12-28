@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-
-import { check, howFilled, preview } from "./rows";
+import type { Field } from "./api";
+import { check, flipSign, howFilled, negatives, preview } from "./rows";
 
 describe("howFilled", () => {
   const now = Date.parse("2026-12-11T12:00:00Z");
@@ -28,6 +28,22 @@ describe("preview", () => {
     expect(preview("funds", rows)[0].quantity).toBe(80);
   });
 
+  it("flags a zero amount and an over-long text where the field forbids them", () => {
+    const fields = [
+      { key: "amount", label: "Amount", type: "money", nonzero: true },
+      { key: "item", label: "What", type: "text", max: 5 },
+    ] as Field[];
+    expect(
+      check(
+        [
+          { amount: "0.00", item: "Coffee" },
+          { amount: "-40", item: "Tea" },
+        ],
+        fields,
+      ).map((c) => c.problems),
+    ).toEqual([["Amount is zero", "What is longer than 5 characters"], []]);
+  });
+
   it("flags a date that has the shape of one but does not exist", () => {
     const date = [{ key: "date", label: "Date", type: "date" as const, required: true }];
     expect(check([{ date: "2024-13-40" }], date)[0].problems).toEqual(["Date is not a date"]);
@@ -36,5 +52,10 @@ describe("preview", () => {
     expect(check([{ cost: "about two lakh" }, { cost: "2024-01-05" }, { cost: "12-34" }], cost).map((c) => c.problems)).toEqual(Array(3).fill(["Cost is not a number"]));
     expect(check([{ date: "2024-02-30" }], date)[0].problems).toEqual(["Date is not a date"]);
     expect(check([{ date: "2024-02-29" }, { date: "18/06/2024" }, { date: "2024-06-18 00:00:00" }, { date: "12 Apr 2023" }], date).every((c) => c.problems.length === 0)).toBe(true);
+  });
+
+  it("counts negative amounts and flips a sign either way", () => {
+    expect(negatives([{ amount: "-200" }, { amount: "(1,250.50)" }, { amount: "42" }, { amount: "" }], "amount")).toBe(2);
+    expect(["-200", "(1,250.50)", "42", "+7", " "].map(flipSign)).toEqual(["200", "1,250.50", "-42", "-7", ""]);
   });
 });

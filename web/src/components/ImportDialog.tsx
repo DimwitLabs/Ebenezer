@@ -5,7 +5,7 @@ import { applyMapping, guessMapping, parseCSV, type Table } from "../lib/csv";
 import { HISTORIES, sides } from "../lib/history";
 import { money, qty } from "../lib/format";
 import { useLoad } from "../lib/hooks";
-import { check, onlyFields, preview, type Checked, type Preview } from "../lib/rows";
+import { check, flipSign, negatives, onlyFields, preview, type Checked, type Preview } from "../lib/rows";
 import { usePortfolio, useSession } from "../lib/session";
 import { Badge } from "../design-system/Badge";
 import Dialog from "../design-system/Dialog";
@@ -452,6 +452,7 @@ function CheckStep({
   addSpends,
   setAddSpends,
   from,
+  onFlip,
 }: {
   fields: Field[];
   checked: Checked[];
@@ -473,8 +474,15 @@ function CheckStep({
   addSpends: boolean;
   setAddSpends: (on: boolean) => void;
   from: string;
+  onFlip: () => void;
 }) {
   const good = checked.filter((c) => c.problems.length === 0);
+  const refunds = exp
+    ? negatives(
+        good.map((c) => c.row),
+        "amount",
+      )
+    : 0;
   return (
     <>
       <Stats
@@ -487,6 +495,22 @@ function CheckStep({
           ...(exp ? [{ label: "in all", value: money(good.reduce((t, c) => t + (Number(String(c.row.amount).replace(/[,₹\s]/g, "")) || 0), 0)) }] : []),
         ]}
       />
+      {refunds * 2 > good.length && (
+        <div className="well gap">
+          <p className="help warnline">
+            <span className="ms" aria-hidden="true">
+              warning
+            </span>
+            {refunds.toLocaleString("en-IN")} of {good.length.toLocaleString("en-IN")} amounts are negative, and I read a negative amount as a refund. If this file writes money spent as negative, flip
+            them before you save.
+          </p>
+          <div>
+            <md-outlined-button onClick={onFlip}>
+              <md-icon slot="icon">swap_vert</md-icon>Flip every amount
+            </md-outlined-button>
+          </div>
+        </div>
+      )}
       {bad.length > 0 && (
         <div className="well gap">
           <RowsTable fields={fields} rows={bad.slice(0, 8).map((c) => c.row)} problems={bad.slice(0, 8).map((c) => c.problems.join("; "))} />
@@ -767,6 +791,14 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
       const good = checked.filter((c) => c.problems.length === 0).map((c) => onlyFields(c.row, fields));
       const tname = saveTemplate ? templateName.trim() : "";
       const source = file ? file.name : tname ? `Pasted with ${tname}` : "Pasted CSV";
+      // Before the rows: a save that fails or is cut short must not take the template's work with it.
+      if (tname) {
+        await put(`/portfolios/${p.id}/templates`, {
+          kind: tkind,
+          name: tname,
+          payload: { mapping, processed: !tidy, script: tidy?.code, summary: tidy?.summary, steps: tidy?.steps, snapshot, history },
+        });
+      }
       if (section) {
         const imp = await post<Import>(`/sections/${section.id}/import`, { source, rows: good, replace, basis: snapshot ? "snapshot" : undefined });
         let also = "";
@@ -790,13 +822,6 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
         const imp = await post<SpendImport>(`/portfolios/${p.id}/spends/import`, { source, rows: good.map((r) => ({ ...r, paid_with: key(String(r.paid_with ?? "")) })) });
         target.onSaved(await get<Expenses>(`/portfolios/${p.id}/expenses`));
         say(`Added ${imp.added} spend${imp.added === 1 ? "" : "s"}${imp.skipped ? `, ${imp.skipped} already there` : ""}`);
-      }
-      if (tname) {
-        await put(`/portfolios/${p.id}/templates`, {
-          kind: tkind,
-          name: tname,
-          payload: { mapping, processed: !tidy, script: tidy?.code, summary: tidy?.summary, steps: tidy?.steps, snapshot, history },
-        });
       }
       onDone();
     } catch (e) {
@@ -999,6 +1024,7 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
           addSpends={addSpends}
           setAddSpends={setAddSpends}
           from={who.trim()}
+          onFlip={() => setOutput((o) => o && o.map((r) => ({ ...r, amount: flipSign(r.amount ?? "") })))}
         />
       )}
     </Dialog>

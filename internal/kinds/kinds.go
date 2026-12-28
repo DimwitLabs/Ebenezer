@@ -9,6 +9,9 @@ type Field struct {
 	Example  string   `json:"example,omitempty"`
 	// Info is a line of help shown beside the field where a label alone would mislead.
 	Info string `json:"info,omitempty"`
+	// NonZero and Max say what the server refuses beyond the type, so the import can flag such a row before it is sent.
+	NonZero bool `json:"nonzero,omitempty"`
+	Max     int  `json:"max,omitempty"`
 }
 
 type Kind struct {
@@ -206,9 +209,9 @@ var SectionFields = []Field{
 // ExpenseFields take Paid from as a card, an account or "Cash" by name; the import matches whatever the file says to one of them.
 var ExpenseFields = []Field{
 	{Key: "date", Label: "Date", Type: "date", Required: true, Example: "2026-10-09"},
-	{Key: "item", Label: "What", Type: "text", Required: true, Example: "Swiggy"},
-	{Key: "amount", Label: "Amount", Type: "money", Required: true, Example: "486"},
-	{Key: "category", Label: "Category", Type: "text", Example: "Food delivery"},
+	{Key: "item", Label: "What", Type: "text", Required: true, Example: "Swiggy", Max: 120},
+	{Key: "amount", Label: "Amount", Type: "money", Required: true, Example: "486", NonZero: true},
+	{Key: "category", Label: "Category", Type: "text", Example: "Food delivery", Max: 40},
 	{Key: "paid_with", Label: "Paid from", Type: "text", Example: "Regalia"},
-	{Key: "note", Label: "Note", Type: "text"},
+	{Key: "note", Label: "Note", Type: "text", Max: 500},
 }

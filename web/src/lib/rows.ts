@@ -11,7 +11,15 @@ export interface Checked {
 }
 
 // Only what the server sets aside: a percent sign, brackets round the whole figure and one leading sign.
-const looksNumeric = (v: string) => amount(v.replace(/%/g, "").trim().replace(/^\((.*)\)$/, "$1").replace(/^[+-]/, "")) !== null;
+const figure = (v: string) =>
+  amount(
+    v
+      .replace(/%/g, "")
+      .trim()
+      .replace(/^\((.*)\)$/, "$1")
+      .replace(/^[+-]/, ""),
+  );
+const looksNumeric = (v: string) => figure(v) !== null;
 // A date must exist, not only look like one: 2024-13-40 has the shape and no day.
 function realDate(y: number, m: number, d: number): boolean {
   const t = new Date(Date.UTC(y, m - 1, d));
@@ -39,11 +47,25 @@ export function check(rows: Record<string, string>[], fields: Field[]): Checked[
         continue;
       }
       if ((f.type === "number" || f.type === "money" || f.type === "percent") && !looksNumeric(v)) flag(f, `${f.label} is not a number`);
+      if (f.nonzero && figure(v) === 0) flag(f, `${f.label} is zero`);
+      if (f.max && [...v].length > f.max) flag(f, `${f.label} is longer than ${f.max} characters`);
       if (f.type === "date" && !looksDate(v)) flag(f, `${f.label} is not a date`);
       if (f.type === "choice" && f.choices && !f.choices.includes(v)) flag(f, `${f.label} should be one of ${f.choices.join(", ")}`);
     }
     return { row, problems, bad };
   });
+}
+
+const minus = (v: string) => /^(-|\(.*\)$)/.test(v.trim());
+
+/** How many of the rows carry a negative figure under a key. */
+export const negatives = (rows: Record<string, string>[], key: string) => rows.filter((r) => minus(r[key] ?? "")).length;
+
+export function flipSign(v: string): string {
+  const t = v.trim();
+  if (!t) return t;
+  const inner = /^\((.*)\)$/.exec(t);
+  return inner ? inner[1] : t.startsWith("-") ? t.slice(1) : `-${t.replace(/^\+/, "")}`;
 }
 
 /** A section's rows in a line, saying how they got there: imported, and when, or added by hand. */

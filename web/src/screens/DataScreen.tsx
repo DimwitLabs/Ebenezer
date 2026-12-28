@@ -59,6 +59,11 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
   const trade = byKey("quantity") && byKey("price");
   const figure = byKey(lead) ?? byKey("amount") ?? (trade ? undefined : cols.find((f) => f.type === "money"));
   const rest = cols.filter((f) => f !== title && f !== when && f !== tag && f !== figure && !(trade && (f.key === "quantity" || f.key === "price")));
+  // A balance is what you set on its day; what it stands at after the spends paid from it since is shown under it, as every total counts it. A phone has room for the figure alone.
+  const now = (r: Row) => {
+    const set = toNumber(String(r.data.balance ?? ""));
+    return r.spent && set !== null ? <span className="sm">{`${money(set - r.spent)} now${phone ? "" : `, after ${money(r.spent)} spent`}`}</span> : null;
+  };
   const card = (r: Row): RowCard => {
     const q = toNumber(String(r.data.quantity ?? ""));
     const pr = toNumber(String(r.data.price ?? ""));
@@ -85,6 +90,7 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
         <b>
           {figure.type === "money" && r.data[figure.key] ? "₹" : ""}
           <FieldValue field={figure} row={r.data} fields={section.fields} />
+          {figure.key === "balance" && now(r)}
         </b>
       ) : null,
       details: rest.map((f) => [f.label, <FieldValue key={f.key} field={f} row={r.data} fields={section.fields} />]),
@@ -156,6 +162,7 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
                   {cols.map((f) => (
                     <td key={f.key} className={`${align(f)}${f.key === lead ? " lead" : ""}`}>
                       <FieldValue field={f} row={r.data} fields={section.fields} />
+                      {f.key === "balance" && now(r)}
                     </td>
                   ))}
                   {!section.grouped && (

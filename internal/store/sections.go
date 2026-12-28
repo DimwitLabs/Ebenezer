@@ -153,6 +153,8 @@ type Row struct {
 	Basis     string          `json:"basis,omitempty"`
 	ImportID  *string         `json:"importId,omitempty"`
 	CreatedAt time.Time       `json:"createdAt"`
+	// Spent is what has been paid from a savings account since its balance was set; worked out when read, never stored.
+	Spent float64 `json:"spent,omitempty"`
 }
 
 func (s *Store) Rows(ctx context.Context, sectionID string) ([]Row, error) {

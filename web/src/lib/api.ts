@@ -211,6 +211,8 @@ export interface Row {
   basis?: string;
   importId?: string;
   createdAt: string;
+  // What has been paid from a savings account since its balance was set.
+  spent?: number;
 }
 
 export interface Holding {

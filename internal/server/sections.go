@@ -211,6 +211,11 @@ func (s *Server) rows(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if sec.Kind == "savings" {
+		if err := s.app.MarkSpent(r.Context(), sec.PortfolioID, rows); err != nil {
+			return err
+		}
+	}
 	writeJSON(w, http.StatusOK, rows)
 	return nil
 }

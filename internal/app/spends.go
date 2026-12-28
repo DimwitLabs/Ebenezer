@@ -106,6 +106,21 @@ func (a *App) accounts(ctx context.Context, portfolioID string, spends []store.S
 	return out, nil
 }
 
+// MarkSpent sets on each savings row what has been spent from it since its balance was set, the same sum the totals take off.
+func (a *App) MarkSpent(ctx context.Context, portfolioID string, rows []store.Row) error {
+	spends, err := a.Store.Spends(ctx, portfolioID)
+	if err != nil {
+		return err
+	}
+	for i, r := range rows {
+		var data map[string]any
+		if json.Unmarshal(r.Data, &data) == nil {
+			rows[i].Spent = spentFrom("account:"+r.ID, balanceSince(r, data), spends)
+		}
+	}
+	return nil
+}
+
 func deductSpends(rows []store.Row, spends []store.Spend) []map[string]any {
 	out := make([]map[string]any, 0, len(rows))
 	for _, r := range rows {

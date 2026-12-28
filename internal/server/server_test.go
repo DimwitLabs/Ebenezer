@@ -736,6 +736,13 @@ func TestASettledImportComesOffNoBalance(t *testing.T) {
 	if got := bring("Fresh", false); got != 99800 {
 		t.Fatalf("an import that is not settled should come off the balance, got %v", got)
 	}
+	var rows []struct {
+		Spent float64 `json:"spent"`
+	}
+	c.must(http.StatusOK, "GET", "/api/sections/"+secs["savings"]+"/rows", nil, &rows)
+	if len(rows) != 1 || rows[0].Spent != 200 {
+		t.Fatalf("the account's row should say what was spent from it, got %+v", rows)
+	}
 }
 
 func TestRemovingAnImportTakesBackOnlyItsUnusedCategories(t *testing.T) {

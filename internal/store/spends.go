@@ -350,17 +350,27 @@ func (s *Store) ImportSpends(ctx context.Context, portfolioID, userID, source st
 		}
 	}
 	seen := map[string]int{}
+	// One round trip for the lot: a row at a time, a file of many thousand outlasts the request.
+	batch := &pgx.Batch{}
 	for _, sp := range spends {
 		first := spendHash(sp, 0)
 		hash := spendHash(sp, seen[first])
 		seen[first]++
-		tag, err := tx.Exec(ctx, s.q(`INSERT INTO {s}.spends (id, portfolio_id, day, item, amount, category, paid_with, note, import_id, row_hash)
+		batch.Queue(s.q(`INSERT INTO {s}.spends (id, portfolio_id, day, item, amount, category, paid_with, note, import_id, row_hash)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (portfolio_id, row_hash) DO NOTHING`),
 			NewID(), portfolioID, sp.Day, sp.Item, sp.Amount, sp.Category, sp.PaidWith, sp.Note, imp.ID, hash)
+	}
+	res := tx.SendBatch(ctx, batch)
+	for range spends {
+		tag, err := res.Exec()
 		if err != nil {
+			res.Close()
 			return nil, err
 		}
 		imp.Added += int(tag.RowsAffected())
+	}
+	if err := res.Close(); err != nil {
+		return nil, err
 	}
 	imp.Skipped = len(spends) - imp.Added
 	if _, err := tx.Exec(ctx, s.q(`UPDATE {s}.spend_imports SET added = $2, skipped = $3 WHERE id = $1`), imp.ID, imp.Added, imp.Skipped); err != nil {

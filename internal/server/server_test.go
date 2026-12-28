@@ -682,6 +682,37 @@ func (c *client) firstSignIn(email, password string) {
 	c.must(http.StatusOK, "PUT", "/api/me/password", map[string]string{"current": password, "new": password}, nil)
 }
 
+func TestALongImportIsSavedWholeAndKeepsItsRepeats(t *testing.T) {
+	ts := newTestServer(t)
+	c, pid, _ := setUp(t, ts)
+	rows := make([]map[string]string, 0, 20001)
+	for i := range 20000 {
+		rows = append(rows, map[string]string{"date": "2026-09-01", "item": fmt.Sprintf("Shop %d", i), "amount": "200"})
+	}
+	rows = append(rows, rows[0])
+	var imp struct {
+		Added   int `json:"added"`
+		Skipped int `json:"skipped"`
+	}
+	began := time.Now()
+	c.must(http.StatusOK, "POST", "/api/portfolios/"+pid+"/spends/import", map[string]any{"source": "a.csv", "rows": rows}, &imp)
+	if imp.Added != 20001 || imp.Skipped != 0 {
+		t.Fatalf("every row should be kept, the repeat too, got %+v", imp)
+	}
+	t.Logf("20,001 rows in %s", time.Since(began).Round(time.Millisecond))
+	var listed []struct {
+		Added int `json:"added"`
+	}
+	c.must(http.StatusOK, "GET", "/api/portfolios/"+pid+"/spend-imports", nil, &listed)
+	if len(listed) != 1 || listed[0].Added != 20001 {
+		t.Fatalf("the import should be listed with its count, got %+v", listed)
+	}
+	c.must(http.StatusOK, "POST", "/api/portfolios/"+pid+"/spends/import", map[string]any{"source": "a.csv", "rows": rows}, &imp)
+	if imp.Added != 0 || imp.Skipped != 20001 {
+		t.Fatalf("the same file again should add nothing, got %+v", imp)
+	}
+}
+
 func TestRemovingAnImportTakesBackOnlyItsUnusedCategories(t *testing.T) {
 	ts := newTestServer(t)
 	c, pid, _ := setUp(t, ts)

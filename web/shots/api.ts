@@ -349,10 +349,8 @@ function overview(spends: Spend[], cards: CardState[], today: Date): ExpenseOver
   const thisM = monthStart(today);
   const last = monthStart(today, 1);
   const lastCut = new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), Math.min(today.getUTCDate(), new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 0)).getUTCDate())));
-  const o: ExpenseOverview = { month: monthName(thisM), lastMonth: monthName(last), total: 0, count: 0, through: null, lastSoFar: 0, usual: 0, billsToCome: 0, bills: [], onCards: 0 };
+  const o: ExpenseOverview = { month: monthName(thisM), lastMonth: monthName(last), total: 0, count: 0, through: null, lastSoFar: 0, usual: 0, onCards: 0 };
   const months = new Map<number, number>();
-  const seen = new Map<string, Map<number, number[]>>();
-  const now = new Set<string>();
   for (const sp of spends) {
     const d = utc(sp.day);
     const m = monthStart(d).getTime();
@@ -360,25 +358,10 @@ function overview(spends: Spend[], cards: CardState[], today: Date): ExpenseOver
       o.total += sp.amount;
       o.count++;
       if (!o.through || sp.day > o.through) o.through = sp.day;
-      now.add(billKey(sp.item));
     } else if (d >= last && d <= lastCut) o.lastSoFar += sp.amount;
     if (m < thisM.getTime() && m >= monthStart(today, 6).getTime()) months.set(m, (months.get(m) ?? 0) + sp.amount);
-    if (m < thisM.getTime() && m >= monthStart(today, 3).getTime() && sp.amount > 0) {
-      const k = billKey(sp.item);
-      if (!seen.has(k)) seen.set(k, new Map());
-      const byMonth = seen.get(k)!;
-      byMonth.set(m, [...(byMonth.get(m) ?? []), sp.amount]);
-    }
   }
   o.usual = median([...months.values()]);
-  for (const [k, byMonth] of seen) {
-    if (byMonth.size < 2 || now.has(k) || !k) continue;
-    const amounts = [...byMonth.values()];
-    if (amounts.some((xs) => xs.length !== 1)) continue;
-    o.billsToCome += median(amounts.map((xs) => xs[0]));
-    o.bills.push(k);
-  }
-  o.bills.sort();
   o.onCards = cards.reduce((t, c) => t + c.owed - c.unpaid, 0);
   return o;
 }
@@ -437,7 +420,6 @@ function expenseNote(e: Omit<Expenses, "note" | "cardNote">): Note {
   const closing = soonestClosing(e.cards, 7);
   if (closing) add("credit_card", closingLine(closing), `card:${closing.id}`);
   for (const acc of e.accounts) if (acc.spent > 0) add("account_balance", `${acc.name} is at ${short(acc.balance)} after the spends since you set it.`);
-  if (n.lines.length < 3 && e.overview.bills.length) add("event_repeat", `Still to come this month, going by the last three: ${e.overview.bills.join(", ")}, about ${rupees(e.overview.billsToCome)}.`);
   n.sees = facts(e);
   return n;
 }

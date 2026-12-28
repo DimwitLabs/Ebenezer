@@ -9,7 +9,7 @@ Tell me what you spent and I keep the ledger. Every rupee that leaves you gets a
 
 ## The Month So Far
 
-The top of the Expenses screen is the month in one card: what you have spent since the 1st against the same day last month, what a usual month costs you (the middle of your last six), bills that usually come by now and have not, and what your cards have spent since their last statements.
+The top of the Expenses screen is the month in one card: what you have spent since the 1st against the same day last month, what a usual month costs you (the middle of your last six), and what your cards have spent since their last statements.
 
 Beside it is my note: the category that has grown most, spends still waiting to be told how they were paid, a card whose statement closes within the week, and what your bank balances stand at after the spends since you set them. The eye on the note shows the plain facts I wrote it from.
 

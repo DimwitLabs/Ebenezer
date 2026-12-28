@@ -14,7 +14,7 @@ import { useSnack } from "../design-system/Snack";
 import Spinner from "../design-system/Spinner";
 import Trends from "../components/Trends";
 import { ApiError, isNoAI, post, put, type ChatResult, type Expenses, type Note as NoteData, type PaidResult, type Spend } from "../lib/api";
-import { money, nameCase, sentence } from "../lib/format";
+import { money, sentence } from "../lib/format";
 import { useLoad } from "../lib/hooks";
 import { useGrouped, usePortfolio, useSession, useTo } from "../lib/session";
 import { dayLabel, shortDay, starters } from "../lib/spends";
@@ -76,16 +76,9 @@ function SpendHero({ e }: { e: Expenses }) {
       }
       stats={[
         { label: "A usual month", value: o.usual ? <Amount n={o.usual} /> : "—" },
-        { label: "Bills still to come", value: o.billsToCome ? <Amount n={o.billsToCome} /> : "None" },
         { label: "On cards, not billed yet", value: e.cards.length ? <Amount n={o.onCards} /> : "—" },
       ]}
-      foot={
-        o.bills.length > 0
-          ? `Still to come: ${o.bills.map(nameCase).join(", ")}, going by the last three months.`
-          : o.usual
-            ? "A usual month is the middle of your last six."
-            : "A usual month shows once you have a month behind you."
-      }
+      foot={o.usual ? "A usual month is the middle of your last six." : "A usual month shows once you have a month behind you."}
     />
   );
 }

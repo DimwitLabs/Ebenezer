@@ -95,7 +95,7 @@ func TestReportMoneyParts(t *testing.T) {
 		t.Errorf("spent %+v", d.Spent)
 	}
 	want := []line{{"Reserve", "Card bill, was due 13 Dec", "₹21,880", "down"}, {"Everyday", "Card bill, due 25 Dec, in 10 days", "₹38,420", ""},
-		{"Family health cover", "Premium, due 4 Jan, in 20 days", "₹24,800", ""}, {"Regular bills not seen yet this month", "Airtel postpaid", "about ₹799", ""}}
+		{"Family health cover", "Premium, due 4 Jan, in 20 days", "₹24,800", ""}}
 	if !slices.Equal(d.Bills, want) {
 		t.Errorf("bills %+v", d.Bills)
 	}

@@ -33,16 +33,14 @@ type Account struct {
 }
 
 type ExpenseOverview struct {
-	Month       string     `json:"month"`
-	LastMonth   string     `json:"lastMonth"`
-	Total       float64    `json:"total"`
-	Count       int        `json:"count"`
-	Through     *time.Time `json:"through"`
-	LastSoFar   float64    `json:"lastSoFar"`
-	Usual       float64    `json:"usual"`
-	BillsToCome float64    `json:"billsToCome"`
-	Bills       []string   `json:"bills"`
-	OnCards     float64    `json:"onCards"`
+	Month     string     `json:"month"`
+	LastMonth string     `json:"lastMonth"`
+	Total     float64    `json:"total"`
+	Count     int        `json:"count"`
+	Through   *time.Time `json:"through"`
+	LastSoFar float64    `json:"lastSoFar"`
+	Usual     float64    `json:"usual"`
+	OnCards   float64    `json:"onCards"`
 }
 
 type Expenses struct {
@@ -167,10 +165,8 @@ func overview(spends []store.Spend, cards []CardState, today time.Time) ExpenseO
 	this := monthStart(today)
 	last := this.AddDate(0, -1, 0)
 	lastCut := statementOn(last.Year(), last.Month(), today.Day())
-	o := ExpenseOverview{Month: this.Format("January"), LastMonth: last.Format("January"), Bills: []string{}}
+	o := ExpenseOverview{Month: this.Format("January"), LastMonth: last.Format("January")}
 	months := map[time.Time]float64{}
-	seen := map[string]map[time.Time][]float64{}
-	now := map[string]bool{}
 	for _, sp := range spends {
 		m := monthStart(sp.Day)
 		switch {
@@ -181,19 +177,11 @@ func overview(spends []store.Spend, cards []CardState, today time.Time) ExpenseO
 				d := sp.Day
 				o.Through = &d
 			}
-			now[billKey(sp.Item)] = true
 		case !sp.Day.Before(last) && !sp.Day.After(lastCut):
 			o.LastSoFar += sp.Amount
 		}
 		if m.Before(this) && !m.Before(this.AddDate(0, -6, 0)) {
 			months[m] += sp.Amount
-		}
-		if m.Before(this) && !m.Before(this.AddDate(0, -3, 0)) && sp.Amount > 0 {
-			k := billKey(sp.Item)
-			if seen[k] == nil {
-				seen[k] = map[time.Time][]float64{}
-			}
-			seen[k][m] = append(seen[k][m], sp.Amount)
 		}
 	}
 	var totals []float64
@@ -201,25 +189,6 @@ func overview(spends []store.Spend, cards []CardState, today time.Time) ExpenseO
 		totals = append(totals, t)
 	}
 	o.Usual = median(totals)
-	for k, byMonth := range seen {
-		if len(byMonth) < 2 || now[k] || k == "" {
-			continue
-		}
-		var amounts []float64
-		for _, xs := range byMonth {
-			if len(xs) != 1 {
-				amounts = nil
-				break
-			}
-			amounts = append(amounts, xs[0])
-		}
-		if len(amounts) < 2 {
-			continue
-		}
-		o.BillsToCome += median(amounts)
-		o.Bills = append(o.Bills, k)
-	}
-	sort.Strings(o.Bills)
 	for _, c := range cards {
 		o.OnCards += c.unbilled()
 	}
@@ -396,9 +365,6 @@ func expensesToCome(e *Expenses, today time.Time, room int) []NoteLine {
 	}
 	if days(first, today) < 28 {
 		add("bubble_chart", "After a few weeks of spends, Trends shows which categories are habits and which are one-offs.", "")
-	}
-	if len(e.Overview.Bills) == 0 && days(first, today) < 60 {
-		add("event_repeat", "Bills that come every month, like rent or electricity, show here once I have seen two months of them.", "")
 	}
 	if len(e.Cards) == 0 {
 		add("credit_card", "Add a card and I'll tell you when its statement closes and what is due.", "cards")

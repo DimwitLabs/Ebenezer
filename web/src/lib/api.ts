@@ -621,8 +621,6 @@ export interface ExpenseOverview {
   through: string | null;
   lastSoFar: number;
   usual: number;
-  billsToCome: number;
-  bills: string[];
   onCards: number;
 }
 

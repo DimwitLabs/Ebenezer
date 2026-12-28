@@ -230,6 +230,7 @@ md-tabs.tabs {
 .sec-sub { margin-top: 6px; color: var(--hero-ink2); font-weight: 500; }
 .sec-hero .stats { margin-top: 24px; }
 .hero :where(.stats.box) > .stat { background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 55%, transparent); }
+.hero .stats:has(> .stat:nth-child(2):last-child) { --cols: 2; }
 .sec-foot { margin-top: auto; padding-top: 18px; font-size: 0.8125rem; color: var(--hero-ink2); display: flex; gap: 8px; align-items: center; }
 .sec-foot .ms { font-size: 1.125rem; }
 /* Today's hero and every tab's are one height, so switching never jumps; spare room sits under the figure. */

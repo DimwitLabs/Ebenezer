@@ -20,7 +20,7 @@ The subject line carries the portfolio's name, its net worth, and the change sin
 - **News Summary:** My read of the news in one paragraph, the same one the News screen shows. It needs an AI model, and is left out when I have not written one. Without the Top Stories below it, it carries the link to all the news.
 - **Top Stories:** Stories judged signal, each with my reason. With few or none, say because no AI model is connected, a few recent unjudged stories fill in, marked as such. Humbug never does.
 - **Expense Summary:** What you have spent this month, how that compares with the same day last month and with a usual month, and the five biggest categories.
-- **Upcoming Bills:** Unpaid card bills with their due dates, insurance premiums due in the next 45 days, and regular bills this month has not seen yet.
+- **Upcoming Bills:** Unpaid card bills with their due dates and insurance premiums due in the next 45 days.
 - **Source Health:** Any source that failed the last health check, and nothing when all is well.
 
 A new report starts with the Summary, my note, the News Summary and the Top Stories. All the others wait under **More blocks**. A block with nothing to show is left out rather than sent empty.

@@ -242,7 +242,7 @@ func spentSoFar(e *Expenses, today time.Time) *spent {
 	return s
 }
 
-// billsDue lists unpaid card statements and premiums coming up, soonest first, then the regular bills this month has not seen yet.
+// billsDue lists unpaid card statements and premiums coming up, soonest first.
 func billsDue(e *Expenses, policies []map[string]any, today time.Time) []line {
 	type due struct {
 		on time.Time
@@ -279,13 +279,6 @@ func billsDue(e *Expenses, policies []map[string]any, today time.Time) []line {
 	var out []line
 	for _, d := range soon {
 		out = append(out, d.line)
-	}
-	if o := e.Overview; len(o.Bills) > 0 {
-		names := make([]string, len(o.Bills))
-		for i, b := range o.Bills {
-			names[i] = strings.ToUpper(b[:1]) + b[1:]
-		}
-		out = append(out, line{Name: "Regular bills not seen yet this month", Detail: strings.Join(names, ", "), Value: "about " + Rupees(o.BillsToCome)})
 	}
 	return out
 }

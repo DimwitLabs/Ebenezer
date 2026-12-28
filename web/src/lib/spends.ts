@@ -77,24 +77,30 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
+// The size of spend that half the money went on: twenty cups of tea cannot outvote one month's rent.
+export function bigLine(amounts: number[]): number {
+  const s = [...amounts].sort((a, b) => a - b);
+  const half = s.reduce((t, v) => t + v, 0) / 2;
+  let sum = 0;
+  return s.find((v) => (sum += v) >= half) ?? 0;
+}
+
 export const inWindow = (sp: Spend, end: string, days = WINDOW) => {
   const t = toTime(sp.day);
   return t <= toTime(end) && t > toTime(end) - days * DAY;
 };
 
 export function pointsAt(spends: Spend[], end: string, big: number): Point[] {
-  const by = new Map<string, { n: number; t: number }>();
+  const by = new Map<string, number[]>();
   for (const sp of spends) {
     if (sp.amount <= 0 || !inWindow(sp, end)) continue;
     const name = sp.category || "No category";
-    const v = by.get(name) ?? { n: 0, t: 0 };
-    v.n++;
-    v.t += sp.amount;
-    by.set(name, v);
+    by.set(name, [...(by.get(name) ?? []), sp.amount]);
   }
-  return [...by].map(([name, { n, t }]) => {
-    const a = t / n;
-    return { name, n, a, t, q: `${a > big ? "b" : "s"}${n >= OFTEN ? "o" : "r"}` as Quadrant };
+  // A category sits by its usual spend, so one large repair does not make every car spend look big.
+  return [...by].map(([name, xs]) => {
+    const [n, a] = [xs.length, median(xs)];
+    return { name, n, a, t: xs.reduce((t, v) => t + v, 0), q: `${a >= big ? "b" : "s"}${n >= OFTEN ? "o" : "r"}` as Quadrant };
   });
 }
 
@@ -103,7 +109,7 @@ export function trend(spends: Spend[], rangeDays: number | null, today = todayIS
   const first = spends.reduce((m, s) => Math.min(m, toTime(s.day)), toTime(today));
   const start = rangeDays === null ? first : toTime(today) - (rangeDays - 1) * DAY;
   const inRange = spends.filter((s) => toTime(s.day) >= start && toTime(s.day) <= toTime(today));
-  const big = Math.round(median(inRange.filter((s) => s.amount > 0).map((s) => s.amount)));
+  const big = bigLine(inRange.filter((s) => s.amount > 0).map((s) => s.amount));
   const firstEnd = Math.min(toTime(today), start + (WINDOW - 1) * DAY);
   const span = Math.round((toTime(today) - firstEnd) / DAY);
   const step = Math.max(7, Math.ceil(span / 59 / 7) * 7);
@@ -122,15 +128,9 @@ export function biggest(spends: Spend[], end: string, category: string | null, n
     .slice(0, n);
 }
 
-export function totals(spends: Spend[], end: string, category: string | null, days = WINDOW): { n: number; t: number } {
-  let n = 0;
-  let t = 0;
-  for (const s of spends) {
-    if (s.amount <= 0 || !inWindow(s, end, days) || (category !== null && (s.category || "No category") !== category)) continue;
-    n++;
-    t += s.amount;
-  }
-  return { n, t };
+export function totals(spends: Spend[], end: string, category: string | null, days = WINDOW): { n: number; t: number; a: number } {
+  const xs = spends.filter((s) => s.amount > 0 && inWindow(s, end, days) && (category === null || (s.category || "No category") === category)).map((s) => s.amount);
+  return { n: xs.length, t: xs.reduce((t, v) => t + v, 0), a: median(xs) };
 }
 
 // A smooth line through the stops, sampled eight times between each pair. It never overshoots a stop, so a bubble stays inside its quadrant.

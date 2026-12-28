@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Spend } from "./api";
-import { axisLabel, biggest, cardOnPage, glide, pointsAt, starters, trend } from "./spends";
+import { axisLabel, bigLine, biggest, cardOnPage, glide, pointsAt, starters, trend } from "./spends";
 
 const sp = (day: string, amount: number, category: string, item = "x"): Spend => ({ id: `${day}${amount}${item}`, day, item, amount, category, paidWith: "", asking: false, note: "" });
 
@@ -16,16 +16,27 @@ const spends = [
 ];
 
 describe("trend", () => {
-  it("sorts categories by how often and how big against the median", () => {
+  it("draws the big line by money, so many small spends cannot pull it down", () => {
+    expect(bigLine([...Array(20).fill(20), ...Array(5).fill(300), 4000, 30000])).toBe(30000);
+    expect(bigLine([100, 100, 100, 100])).toBe(100);
+    expect(bigLine([])).toBe(0);
+  });
+
+  it("places a category by its usual spend, not its average", () => {
+    const car = [sp("2026-10-01", 300, "Car"), sp("2026-10-02", 300, "Car"), sp("2026-10-03", 40000, "Car")];
+    expect(pointsAt(car, "2026-10-11", 1000)[0]).toMatchObject({ a: 300, t: 40600, q: "sr" });
+  });
+
+  it("sorts categories by how often and how big against the line", () => {
     const ps = pointsAt(spends, "2026-10-11", 215);
     expect(ps.find((p) => p.name === "Cabs")).toMatchObject({ n: 4, q: "so" });
     expect(ps.find((p) => p.name === "Bills")).toMatchObject({ n: 1, q: "br" });
     expect(ps.find((p) => p.name === "Old")).toBeUndefined();
   });
 
-  it("uses the median of the range's spends and steps back a week at a time", () => {
+  it("draws the line from the range's spends and steps back a week at a time", () => {
     const t = trend(spends, 90, "2026-10-11");
-    expect(t.big).toBe(210);
+    expect(t.big).toBe(2400);
     expect(t.frames.at(-1)?.end).toBe("2026-10-11");
     expect(t.frames.at(-2)?.end).toBe("2026-10-04");
     expect(t.frames.length).toBeLessThanOrEqual(60);

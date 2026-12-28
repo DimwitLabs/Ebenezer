@@ -51,7 +51,7 @@ function place(points: Point[], big: number, maxTotal: number, box: DOMRect, cel
   const lo = Math.max(1, big / 6);
   const out: Placed[] = points.map((p) => {
     const fx = p.n >= OFTEN ? 0.5 + 0.5 * lg(p.n, OFTEN, 30) : 0.5 * lg(p.n, 1, OFTEN);
-    const fy = p.a > big ? 0.5 + 0.5 * lg(p.a, big, big * 10) : 0.5 * lg(Math.max(p.a, lo), lo, big);
+    const fy = p.a >= big ? 0.5 + 0.5 * lg(p.a, big, big * 10) : 0.5 * lg(Math.max(p.a, lo), lo, big);
     return { p, x: L + fx * W, y: T + (1 - fy) * H, r: Math.max(small, Math.sqrt(p.t / maxTotal) * unit * 0.13) };
   });
   const keep = (b: Placed) => {
@@ -263,7 +263,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
           onChange={(k) => (setRange(k), setSel(null))}
         />
       </CardHead>
-      <p className="ch-sub">Your categories by how often and how much each time. Big is anything over your median spend for the range, {money(t.big)} now.</p>
+      <p className="ch-sub">Your categories by how often and how much each time. Big is a spend of {money(t.big)} or more: half your money in this range went on spends that size.</p>
       <div
         className="mx"
         ref={grid}
@@ -283,17 +283,17 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
         <div className="rowh">
           <b>
             Big
-            <Tip text={`${money(t.big)} is your median spend over this range: half your spends were bigger, half smaller. It moves with the range you pick.`} className="inf">
+            <Tip text={`Half the money you spent in this range went on spends of ${money(t.big)} or more, and half on smaller ones. It moves with the range you pick.`} className="inf">
               <span className="ms" aria-hidden="true">
                 info
               </span>
             </Tip>
           </b>
-          <small>over {money(t.big)} a time</small>
+          <small>{money(t.big)} or more a time</small>
         </div>
         <div className="rowh lo">
           <b>Small</b>
-          <small>{money(t.big)} or less</small>
+          <small>under {money(t.big)}</small>
         </div>
         {QUADRANTS.map((q) => (
           <div key={q} className={`cell q-${q}`} data-q={q}>
@@ -320,7 +320,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
           </div>
           <div className="fs">
             {now.n} {now.n === 1 ? "spend" : "spends"}
-            {now.n > 0 && `, usually ${money(now.t / now.n)} each,`} in the four weeks to {exact(frame.end)}
+            {now.n > 0 && `, usually ${money(now.a)} each,`} in the four weeks to {exact(frame.end)}
           </div>
           {last > 0 && (
             <>
@@ -340,7 +340,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
             {(
               [
                 ["Spends", was.n, now.n, String],
-                ["Usually", was.n ? was.t / was.n : 0, now.n ? now.t / now.n : 0, money],
+                ["Usually", was.a, now.a, money],
                 ["In all", was.t, now.t, money],
               ] as [string, number, number, (v: number) => string][]
             ).map(([l, p, v, f]) => (

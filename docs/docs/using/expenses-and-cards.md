@@ -42,7 +42,7 @@ Trends sorts your categories by how often you spend on them and how much each ti
 | **Big** | Occasional big ones | Regular big spends |
 | **Small** | Odds and ends | Habits that add up |
 
-Big means over your median spend for the range. Play the timeline to watch categories drift between quarters, or open one to see what it usually costs and its biggest spends.
+Big is the size of spend that half your money in the range went on, so a run of small spends cannot pull the line down. Play the timeline to watch categories drift between quarters, or open one to see what it usually costs and its biggest spends.
 
 ## Importing Expenses
 

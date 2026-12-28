@@ -7,8 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-29
+
+### Added
+
+- **Imports That Leave Balances Alone:** An expense import now asks whether your balances already count its spends. Left on, as it starts, the spends come off no account balance and no card bill, so years of history from another app cannot pull today's figures down.
+
+### Changed
+
+- **Balances After Spends, In Data:** A savings account in Data now shows what it stands at under the balance you set, once spends have been paid from it, the same figure every total already uses. The balance you set stays as you typed it.
+- **What Counts As Big In Trends:** The line between big and small now sits at the middle of what your categories usually cost in the range, so about half of them read as big. It used to be the middle spend by count, which many small spends pulled so low that nearly every category read as big. A category is also placed by its usual spend, not its average, so one large payment no longer moves it.
+
+### Removed
+
+- **Bills Still To Come:** The Expenses page and the emailed report no longer show a figure for bills I guessed were on their way. It was a guess from the last three months, set beside figures that are not guesses.
+
 ### Fixed
 
+- **A News Summary Cut Short:** My read on the news could stop in the middle of a word when a model spent its room on thinking. I now ask once more with more room, give the read more to begin with, and if it still runs out I end it at the last whole sentence.
+- **A Statement For The Right Card:** With two cards from one bank, such as Platinum and Platinum Reserve, a statement now goes to the card it names, the longer name first. Where it names neither, or a card that only starts like one of yours, I ask which card it is for and no longer guess.
+- **Statement Totals Read From The Right Column:** A summary table with columns I have no name for, such as Opening Balance and New Credits before Closing Balance, no longer gives me the first figure in the row. Each figure is taken from under its own heading.
+- **Perks When Keeping Them Fails:** A card's perks are shown even when I cannot keep them for next time, where that used to end in a server error.
+- **Dates Along A Long Range:** The timeline under Trends now reads in months over six months or a year, and in years over a longer run, where it used to show a day with no year.
+- **Accounts Matched Past Punctuation:** An import now matches "SBI - Current" in your file to your "SBI (Current)" account.
+- **Names In Capitals:** A name you typed in capitals, like SBI - PPF, keeps its abbreviations. A gold bond the exchange calls 2.50%GOLDBONDS2029SR-IX now reads SGB 2.50% 2029 Series IX, in the app and in the report.
+- **Zero Amounts In An Expense Import:** A row with an amount of zero, or with a description longer than I keep, no longer fails the whole import at the last step. I flag it at Tidy up and leave it out, as I do any other row I cannot read.
+- **Very Long Imports:** An expense file of many thousand rows now saves in a second or two. Before, it took long enough that the page could give up and show an error while I went on saving the rows behind it.
+- **Templates Kept When A Save Fails:** I save the template before the rows, so a save that goes wrong no longer takes your mapping and tidying with it.
+- **Expense Imports Under Data:** Recent imports now lists expense imports too, each with a way to remove it. They were only reachable from the ledger's filter.
+- **Amounts The Wrong Way Round:** When most amounts in an expense file are negative, I say so before you save and offer to flip them. Some apps write money spent as negative, which I would read as refunds.
+- **Shares That Made No Sense:** My note on the month no longer gives a category's share of everything when refunds have pulled the month's total below that category.
 - **Long Imports:** An import of many thousand rows no longer hangs the browser at Tidy up. The rows show a hundred at a time, with any row that needs fixing always in view.
 
 ## [0.3.0] - 2026-12-28

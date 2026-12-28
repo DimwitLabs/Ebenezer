@@ -273,6 +273,19 @@ func (s *Server) importSpends(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func (s *Server) spendImports(w http.ResponseWriter, r *http.Request) error {
+	_, p, err := s.portfolio(r)
+	if err != nil {
+		return err
+	}
+	is, err := s.store.SpendImports(r.Context(), p.ID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, is)
+	return nil
+}
+
 func (s *Server) deleteSpendImport(w http.ResponseWriter, r *http.Request) error {
 	_, p, err := s.portfolio(r)
 	if err != nil {

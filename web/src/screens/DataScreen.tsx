@@ -20,7 +20,7 @@ import SectionDialog from "../components/SectionDialog";
 import StatementDialog from "../components/StatementDialog";
 import { useSnack } from "../design-system/Snack";
 import TemplateDialog from "../components/TemplateDialog";
-import { del, post, type Holding, type Import, type Row, type Section, type Template } from "../lib/api";
+import { del, post, type Holding, type Import, type Row, type Section, type SpendImport, type Template } from "../lib/api";
 import { ago, andList, date, money, nameCase, plural, qty, toNumber } from "../lib/format";
 import { howFilled } from "../lib/rows";
 import { useLoad, usePhone } from "../lib/hooks";
@@ -273,6 +273,7 @@ export default function DataScreen() {
   const sections = useLoad<Section[]>(`/portfolios/${p.id}/sections`);
   const templates = useLoad<Template[]>(`/portfolios/${p.id}/templates`);
   const imports = useLoad<Import[]>(`/portfolios/${p.id}/imports`);
+  const spendImports = useLoad<SpendImport[]>(grouped ? null : `/portfolios/${p.id}/spend-imports`);
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useState<Open>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -355,6 +356,24 @@ export default function DataScreen() {
       setFromImport(null);
       changed();
       say("Import undone");
+    } catch (e) {
+      say((e as Error).message, true);
+    }
+  };
+
+  const removeSpendImport = async (i: SpendImport) => {
+    if (
+      !(await confirm({
+        title: "Remove This Import?",
+        message: `The ${plural(i.added, "spend")} “${i.source}” brought in ${i.added === 1 ? "comes" : "come"} out of Expenses together.`,
+        action: "Remove all",
+      }))
+    )
+      return;
+    try {
+      await del(`/portfolios/${p.id}/spend-imports/${i.id}`);
+      spendImports.reload();
+      say("Import removed");
     } catch (e) {
       say((e as Error).message, true);
     }
@@ -494,8 +513,18 @@ export default function DataScreen() {
                       onClick={i.undoneAt ? undefined : () => viewImport(i)}
                     />
                   ))}
+                  {(spendImports.data ?? []).slice(0, 8).map((i) => (
+                    <Item
+                      key={i.id}
+                      icon="receipt_long"
+                      title="Expenses"
+                      detail={`${i.source} · ${i.added} added${i.skipped ? `, ${i.skipped} already there` : ""} · ${ago(i.createdAt)}`}
+                      chevron
+                      onClick={() => removeSpendImport(i)}
+                    />
+                  ))}
                 </div>
-                {(imports.data ?? []).length === 0 && <p className="help">Nothing imported yet.</p>}
+                {(imports.data ?? []).length + (spendImports.data ?? []).length === 0 && <p className="help">Nothing imported yet.</p>}
               </div>
               <div className="card s6">
                 <CardHead title="Templates" />

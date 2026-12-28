@@ -77,12 +77,11 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-// The size of spend that half the money went on: twenty cups of tea cannot outvote one month's rent.
-export function bigLine(amounts: number[]): number {
-  const s = [...amounts].sort((a, b) => a - b);
-  const half = s.reduce((t, v) => t + v, 0) / 2;
-  let sum = 0;
-  return s.find((v) => (sum += v) >= half) ?? 0;
+// The middle of what each category usually costs, so half the categories always read as big and the grid is never half empty.
+export function bigLine(spends: Spend[]): number {
+  const by = new Map<string, number[]>();
+  for (const s of spends) if (s.amount > 0) by.set(s.category, [...(by.get(s.category) ?? []), s.amount]);
+  return median([...by.values()].map(median));
 }
 
 export const inWindow = (sp: Spend, end: string, days = WINDOW) => {
@@ -109,7 +108,7 @@ export function trend(spends: Spend[], rangeDays: number | null, today = todayIS
   const first = spends.reduce((m, s) => Math.min(m, toTime(s.day)), toTime(today));
   const start = rangeDays === null ? first : toTime(today) - (rangeDays - 1) * DAY;
   const inRange = spends.filter((s) => toTime(s.day) >= start && toTime(s.day) <= toTime(today));
-  const big = bigLine(inRange.filter((s) => s.amount > 0).map((s) => s.amount));
+  const big = bigLine(inRange);
   const firstEnd = Math.min(toTime(today), start + (WINDOW - 1) * DAY);
   const span = Math.round((toTime(today) - firstEnd) / DAY);
   const step = Math.max(7, Math.ceil(span / 59 / 7) * 7);

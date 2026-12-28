@@ -263,7 +263,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
           onChange={(k) => (setRange(k), setSel(null))}
         />
       </CardHead>
-      <p className="ch-sub">Your categories by how often and how much each time. Big is a spend of {money(t.big)} or more: half your money in this range went on spends that size.</p>
+      <p className="ch-sub">Your categories by how often and how much each time. Big is {money(t.big)} or more a time: half your categories usually cost that much.</p>
       <div
         className="mx"
         ref={grid}
@@ -283,7 +283,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
         <div className="rowh">
           <b>
             Big
-            <Tip text={`Half the money you spent in this range went on spends of ${money(t.big)} or more, and half on smaller ones. It moves with the range you pick.`} className="inf">
+            <Tip text={`Half your categories usually cost ${money(t.big)} or more a time in this range, and half cost less. It moves with the range you pick.`} className="inf">
               <span className="ms" aria-hidden="true">
                 info
               </span>

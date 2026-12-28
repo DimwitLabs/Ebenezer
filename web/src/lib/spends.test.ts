@@ -16,9 +16,9 @@ const spends = [
 ];
 
 describe("trend", () => {
-  it("draws the big line by money, so many small spends cannot pull it down", () => {
-    expect(bigLine([...Array(20).fill(20), ...Array(5).fill(300), 4000, 30000])).toBe(30000);
-    expect(bigLine([100, 100, 100, 100])).toBe(100);
+  it("draws the big line at the middle of what each category usually costs", () => {
+    const tea = Array.from({ length: 20 }, (_, i) => sp("2026-10-01", 20, "Tea", `t${i}`));
+    expect(bigLine([...tea, sp("2026-10-01", 300, "Lunch"), sp("2026-10-02", 4000, "Groceries"), sp("2026-10-03", 30000, "Rent")])).toBe(2150);
     expect(bigLine([])).toBe(0);
   });
 
@@ -36,7 +36,7 @@ describe("trend", () => {
 
   it("draws the line from the range's spends and steps back a week at a time", () => {
     const t = trend(spends, 90, "2026-10-11");
-    expect(t.big).toBe(2400);
+    expect(t.big).toBe(1302.5);
     expect(t.frames.at(-1)?.end).toBe("2026-10-11");
     expect(t.frames.at(-2)?.end).toBe("2026-10-04");
     expect(t.frames.length).toBeLessThanOrEqual(60);

@@ -53,3 +53,19 @@ func TestChatTriesOnceMoreWhenThinkingUsedTheRoom(t *testing.T) {
 		t.Errorf("got %q, %v, asked %v", got, err, asked)
 	}
 }
+
+func TestChatAsksAgainForProseCutShortByThinking(t *testing.T) {
+	asked := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if asked++; asked == 1 {
+			_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"length","message":{"content":"Half a sent"}}],"usage":{"completion_tokens":1500,"completion_tokens_details":{"reasoning_tokens":1250}}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"stop","message":{"content":"A whole sentence."}}]}`))
+	}))
+	defer srv.Close()
+	got, err := Client{Key: "k", URL: srv.URL, HTTP: srv.Client()}.Chat(context.Background(), Request{Model: "m", MaxTokens: 1500})
+	if err != nil || got != "A whole sentence." || asked != 2 {
+		t.Errorf("got %q, %v, asked %d times", got, err, asked)
+	}
+}

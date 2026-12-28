@@ -41,19 +41,31 @@ func readPrompt(persona, instructions string, items []store.NewsItem) (system, u
 	return system + readRules, b.String(), signal, noise
 }
 
+// wholeSentences drops a last sentence the model ran out of room for, so a read never stops mid-word.
+func wholeSentences(s string) string {
+	if s == "" || strings.ContainsAny(s[len(s)-1:], ".!?*)\"") {
+		return s
+	}
+	end := strings.LastIndex(s, ". ")
+	if end < 0 {
+		return s
+	}
+	return s[:end+1]
+}
+
 func writeRead(ctx context.Context, c openrouter.Client, model, system, user string) (string, error) {
 	reply, err := c.Chat(ctx, openrouter.Request{
 		Model:       model,
 		Messages:    []openrouter.Message{{Role: "system", Content: system}, {Role: "user", Content: user}},
 		Temperature: 0.4,
-		MaxTokens:   1500,
+		MaxTokens:   2500,
 		Think:       500,
 	})
 	if err != nil {
 		return "", err
 	}
 	// The read is one paragraph, whatever line breaks the model put in.
-	text := strings.Join(strings.Fields(reply), " ")
+	text := wholeSentences(strings.Join(strings.Fields(reply), " "))
 	if text == "" || Redacted(text) {
 		return "", errors.New("the model's reply was empty or redacted")
 	}

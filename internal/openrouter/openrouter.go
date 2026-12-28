@@ -125,11 +125,12 @@ func parse(resp *http.Response, raw []byte, r Request) (string, error) {
 	choice := out.Choices[0]
 	text := strings.TrimSpace(choice.Message.Content)
 	slog.Info("[openrouter/chat]: replied", "model", r.Model, "finish", choice.FinishReason, "chars", len(text), "prompt_tokens", out.Usage.Prompt, "reply_tokens", out.Usage.Completion, "thinking_tokens", out.Usage.Details.Reasoning, "max_tokens", r.MaxTokens)
+	// A reply cut short because thinking used the room is asked for once more with more of it, prose as much as JSON.
+	if choice.FinishReason == "length" && out.Usage.Details.Reasoning > out.Usage.Completion/2 && !r.retried {
+		return "", thoughtOut{fmt.Sprintf("the model spent %d of its %d tokens thinking and ran out before it finished; try again", out.Usage.Details.Reasoning, out.Usage.Completion)}
+	}
 	// Cut-off JSON can't be read at all; cut-off prose is still an answer, so only a JSON reply fails here.
 	if choice.FinishReason == "length" && r.JSON {
-		if out.Usage.Details.Reasoning > out.Usage.Completion/2 && !r.retried {
-			return "", thoughtOut{fmt.Sprintf("the model spent %d of its %d tokens thinking and ran out before it finished; try again", out.Usage.Details.Reasoning, out.Usage.Completion)}
-		}
 		return "", fmt.Errorf("the model ran out of room after %d tokens before it finished", out.Usage.Completion)
 	}
 	if text == "" {

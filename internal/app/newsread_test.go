@@ -80,3 +80,17 @@ func TestNoNewsReadBelowTheAllLevel(t *testing.T) {
 		}
 	}
 }
+
+func TestAReadNeverStopsMidSentence(t *testing.T) {
+	for in, want := range map[string]string{
+		"**NMDC** paid less dividend than in 2024. **L&T**'s AI comp": "**NMDC** paid less dividend than in 2024.",
+		"One whole sentence. And another one.":                        "One whole sentence. And another one.",
+		"12 other stories were noise (mostly filings)":                "12 other stories were noise (mostly filings)",
+		"No sentence end at all":                                      "No sentence end at all",
+		"":                                                            "",
+	} {
+		if got := wholeSentences(in); got != want {
+			t.Errorf("wholeSentences(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

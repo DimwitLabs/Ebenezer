@@ -106,16 +106,62 @@ export function years(days: number): string {
   return `${y.toFixed(y < 10 ? 1 : 0)} years`;
 }
 
-const KEEP = new Set(["ETF", "NAV", "IDCW", "ELSS", "SBI", "HDFC", "ICICI", "LIC", "ITC", "TCS", "NTPC", "ONGC", "BSE", "NSE", "UTI", "IT", "PSU", "II", "III"]);
+const KEEP = new Set([
+  "ETF",
+  "NAV",
+  "IDCW",
+  "ELSS",
+  "SBI",
+  "HDFC",
+  "ICICI",
+  "LIC",
+  "ITC",
+  "TCS",
+  "NTPC",
+  "ONGC",
+  "BSE",
+  "NSE",
+  "UTI",
+  "IT",
+  "PSU",
+  "SGB",
+  "PPF",
+  "EPF",
+  "VPF",
+  "NPS",
+  "FD",
+  "RD",
+  "NSC",
+  "KVP",
+  "SSY",
+  "ULIP",
+  "HUF",
+  "NRE",
+  "NRO",
+  "PNB",
+  "IDFC",
+  "IDBI",
+  "HSBC",
+  "RBL",
+  "UPI",
+  "EMI",
+]);
+// A word with a digit in it is a code, like a bond series, and a run of I, V and X is a numeral.
+const CODE = /\d|^[IVX]+$/;
+
+// The exchange runs a gold bond's name together: 2.50%GOLDBONDS2029SR-IX.
+const GOLD_BOND = /^([\d.]+)% ?GOLD ?BONDS? ?(\d{4}) ?(SR|TR)[- ]?([IVX]+)$/i;
 
 export function nameCase(s: string): string {
+  const sgb = GOLD_BOND.exec(s.trim());
+  if (sgb) return `SGB ${sgb[1]}% ${sgb[2]} ${sgb[3].toUpperCase() === "SR" ? "Series" : "Tranche"} ${sgb[4].toUpperCase()}`;
   if (!s || s !== s.toUpperCase()) return s;
   return s
     .toLowerCase()
     .split(/(\s+|-|\(|\))/)
     .map((w) => {
       const bare = w.replace(/\.$/, "").toUpperCase();
-      if (KEEP.has(bare)) return w.toUpperCase();
+      if (KEEP.has(bare) || CODE.test(bare)) return w.toUpperCase();
       if (bare === "LTD") return "Ltd";
       return w.charAt(0).toUpperCase() + w.slice(1);
     })

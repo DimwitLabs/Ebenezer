@@ -420,27 +420,33 @@ func (a *App) reportData(ctx context.Context, p *store.Portfolio) (d reportData,
 	return d, nil
 }
 
-var keepUpper = map[string]bool{"ETF": true, "NAV": true, "IDCW": true, "ELSS": true, "SBI": true, "HDFC": true, "ICICI": true,
-	"LIC": true, "ITC": true, "TCS": true, "NTPC": true, "ONGC": true, "BSE": true, "NSE": true, "UTI": true, "IT": true, "PSU": true, "SGB": true}
+var keepUpper = map[string]bool{"ETF": true, "NAV": true, "IDCW": true, "ELSS": true, "SBI": true, "HDFC": true, "ICICI": true, "LIC": true, "ITC": true, "TCS": true, "NTPC": true, "ONGC": true, "BSE": true, "NSE": true, "UTI": true, "IT": true, "PSU": true, "SGB": true, "PPF": true, "EPF": true, "VPF": true, "NPS": true, "FD": true, "RD": true, "NSC": true, "KVP": true, "SSY": true, "ULIP": true, "HUF": true, "NRE": true, "NRO": true, "PNB": true, "IDFC": true, "IDBI": true, "HSBC": true, "RBL": true, "UPI": true, "EMI": true}
+
+// A word with a digit in it is a code, like a bond series, and a run of I, V and X is a numeral.
+var codeWord = regexp.MustCompile(`\d|^[IVX]+$`)
+var nameParts = regexp.MustCompile(`[^\s()-]+`)
+
+// The exchange runs a gold bond's name together: 2.50%GOLDBONDS2029SR-IX.
+var goldBond = regexp.MustCompile(`^(?i)([\d.]+)% ?GOLD ?BONDS? ?(\d{4}) ?(SR|TR)[- ]?([IVX]+)$`)
 
 // NameCase recases exchange names, which arrive in capitals.
 func NameCase(s string) string {
+	if m := goldBond.FindStringSubmatch(strings.TrimSpace(s)); m != nil {
+		return fmt.Sprintf("SGB %s%% %s %s %s", m[1], m[2], map[string]string{"SR": "Series", "TR": "Tranche"}[strings.ToUpper(m[3])], strings.ToUpper(m[4]))
+	}
 	if s == "" || s != strings.ToUpper(s) {
 		return s
 	}
-	words := strings.Fields(strings.ToLower(s))
-	for i, w := range words {
-		bare := strings.ToUpper(strings.Trim(w, ".()"))
+	return nameParts.ReplaceAllStringFunc(s, func(w string) string {
+		bare := strings.TrimSuffix(w, ".")
 		switch {
-		case keepUpper[bare]:
-			words[i] = strings.ToUpper(w)
+		case keepUpper[bare] || codeWord.MatchString(bare):
+			return w
 		case bare == "LTD":
-			words[i] = "Ltd"
-		default:
-			words[i] = strings.ToUpper(w[:1]) + w[1:]
+			return "Ltd"
 		}
-	}
-	return strings.Join(words, " ")
+		return w[:1] + strings.ToLower(w[1:])
+	})
 }
 
 func dayName(iso string) string {

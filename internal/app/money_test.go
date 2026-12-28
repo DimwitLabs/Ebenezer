@@ -13,6 +13,9 @@ func TestIndianMoney(t *testing.T) {
 		Pct(-0.371):                            "(37.1%)",
 		Pct(0.02):                              "+2.0%",
 		NameCase("NIPPON INDIA ETF GOLD BEES"): "Nippon India ETF Gold Bees",
+		NameCase("SBI - PPF"):                  "SBI - PPF",
+		NameCase("2.50%GOLDBONDS2029SR-IX"):    "SGB 2.50% 2029 Series IX",
+		NameCase("TATA STEEL LTD. (NEW)"):      "Tata Steel Ltd (New)",
 	}
 	for got, want := range cases {
 		if got != want {

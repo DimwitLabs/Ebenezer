@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 
 import type { Spend, SpendCategory } from "../lib/api";
 import { money } from "../lib/format";
-import { biggest, colorOf, glide, iconOf, OFTEN, QUADRANT_MEANS, QUADRANT_NAME, shortDay, totals, trend, weeksBefore, type Point, type Quadrant } from "../lib/spends";
+import { axisLabel, biggest, colorOf, fullDay, glide, iconOf, OFTEN, QUADRANT_MEANS, QUADRANT_NAME, shortDay, totals, trend, weeksBefore, type Point, type Quadrant } from "../lib/spends";
 import Tip from "../design-system/Tip";
 import { Badge, IconBadge } from "../design-system/Badge";
 import { CardHead } from "../design-system/CardHead";
@@ -237,7 +237,11 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
   const was = totals(spends, prevEnd, sel);
   const point = sel ? frame.points.find((p) => p.name === sel) : undefined;
   const path = series.map((v, i) => `${i ? "L" : "M"}${px(i).toFixed(1)} ${py(v).toFixed(1)}`).join(" ");
-  const ticks = last > 0 ? [...new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last])] : [];
+  const [from, to] = [t.frames[0].end, t.frames[last].end];
+  const mark = axisLabel(from, to);
+  const exact = from.slice(0, 4) === to.slice(0, 4) ? shortDay : fullDay;
+  // Two marks that would read the same, as two in one month do, show once.
+  const ticks = (last > 0 ? [...new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last])] : []).filter((i, k, all) => k === 0 || mark(t.frames[i].end) !== mark(t.frames[all[k - 1]].end));
 
   return (
     <div className={`card trends${playing ? " playing" : ""}`}>
@@ -316,7 +320,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
           </div>
           <div className="fs">
             {now.n} {now.n === 1 ? "spend" : "spends"}
-            {now.n > 0 && `, usually ${money(now.t / now.n)} each,`} in the four weeks to {shortDay(frame.end)}
+            {now.n > 0 && `, usually ${money(now.t / now.n)} each,`} in the four weeks to {exact(frame.end)}
           </div>
           {last > 0 && (
             <>
@@ -326,8 +330,8 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
                 <circle cx={px(w)} cy={py(series[w])} r="4" fill="currentColor" />
               </svg>
               <div className="sd">
-                <span>{shortDay(t.frames[0].end)}</span>
-                <span>{shortDay(t.frames[last].end)}</span>
+                <span>{mark(from)}</span>
+                <span>{mark(to)}</span>
               </div>
             </>
           )}
@@ -397,7 +401,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
             aria-valuemin={0}
             aria-valuemax={last}
             aria-valuenow={w}
-            aria-valuetext={shortDay(frame.end)}
+            aria-valuetext={exact(frame.end)}
             onKeyDown={(e) => {
               if (e.key.startsWith("Arrow")) setPlaying(false);
               if (e.key === "ArrowLeft") setAt(Math.max(0, w - 1));
@@ -417,7 +421,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
             <div className="knob" style={{ left: `${(w / last) * 100}%` }} />
             {ticks.map((i) => (
               <span key={i} className="tick" style={{ left: `${(i / last) * 100}%` }}>
-                {shortDay(t.frames[i].end)}
+                {mark(t.frames[i].end)}
               </span>
             ))}
           </div>

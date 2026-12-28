@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Spend } from "./api";
-import { biggest, cardOnPage, glide, pointsAt, starters, trend } from "./spends";
+import { axisLabel, biggest, cardOnPage, glide, pointsAt, starters, trend } from "./spends";
 
 const sp = (day: string, amount: number, category: string, item = "x"): Spend => ({ id: `${day}${amount}${item}`, day, item, amount, category, paidWith: "", asking: false, note: "" });
 
@@ -84,5 +84,13 @@ describe("starters", () => {
       on(sp("2026-10-07", 90, "Food", "UPI/DR/4411/ZOMATO"), "card:2"),
     ];
     expect(texts(mine)).toEqual(["uber 1,250 on reserve", "rent 32,000 from savings", "how much on cabs this month?", "what do I owe on reserve?"]);
+  });
+});
+
+describe("axisLabel", () => {
+  it("reads as days, then months, then years as the range grows", () => {
+    expect(axisLabel("2026-09-01", "2026-11-01")("2026-10-12")).toBe("12 Oct");
+    expect(axisLabel("2026-01-01", "2026-12-28")("2026-10-12")).toBe("Oct 2026");
+    expect(axisLabel("2019-01-01", "2026-12-28")("2024-10-12")).toBe("2024");
   });
 });

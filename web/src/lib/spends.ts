@@ -33,7 +33,15 @@ export function dayLabel(d: string, today = todayISO()): string {
 /** The card a page is about, from its link: ".../hdfc-bank/regalia-gold-credit-card/" is "Regalia Gold Credit Card". */
 export const cardOnPage = (link: string) => nameCase((link.match(/([^/]+-cards?)\/?$/)?.[1] ?? "").replace(/-/g, " ").toUpperCase());
 
-export const shortDay = (d: string) => new Date(toTime(d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const dated = (o: Intl.DateTimeFormatOptions) => (d: string) => new Date(toTime(d)).toLocaleDateString("en-IN", { ...o, timeZone: "UTC" });
+export const shortDay = dated({ day: "numeric", month: "short" });
+export const fullDay = dated({ day: "numeric", month: "short", year: "numeric" });
+
+// Dates along a range read as days while they sit close, then months, then years, so marks months apart never show a day without its year.
+export function axisLabel(from: string, to: string): (d: string) => string {
+  const span = (toTime(to) - toTime(from)) / DAY;
+  return span > 3 * 366 ? dated({ year: "numeric" }) : span > 93 ? dated({ month: "short", year: "numeric" }) : shortDay;
+}
 
 export type Quadrant = "bo" | "br" | "so" | "sr";
 

@@ -62,7 +62,7 @@ type Expenses struct {
 func spentFrom(key string, since time.Time, spends []store.Spend) float64 {
 	total := 0.0
 	for _, sp := range spends {
-		if sp.PaidWith == key && sp.Day.After(since) {
+		if sp.PaidWith == key && !sp.Settled && sp.Day.After(since) {
 			total += sp.Amount
 		}
 	}

@@ -155,6 +155,8 @@ type Spend struct {
 	Asking   bool      `json:"asking"`
 	Note     string    `json:"note"`
 	ImportID *string   `json:"importId,omitempty"`
+	// Settled spends came in an import whose balances and bills already held them, so they come off nothing.
+	Settled bool `json:"-"`
 }
 
 const spendColumns = `id::text, day, item, amount::float8, category, paid_with, asking, note, import_id::text`
@@ -168,7 +170,8 @@ func (s *Store) Spends(ctx context.Context, portfolioID string) ([]Spend, error)
 }
 
 func (s *Store) ownSpends(ctx context.Context, portfolioID string) ([]Spend, error) {
-	rows, err := s.pool.Query(ctx, s.q(`SELECT `+spendColumns+` FROM {s}.spends WHERE portfolio_id = $1 ORDER BY day DESC, created_at DESC, id`), portfolioID)
+	rows, err := s.pool.Query(ctx, s.q(`SELECT `+spendColumns+`, COALESCE((SELECT i.settled FROM {s}.spend_imports i WHERE i.id = import_id), false)
+		FROM {s}.spends WHERE portfolio_id = $1 ORDER BY day DESC, created_at DESC, id`), portfolioID)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +179,7 @@ func (s *Store) ownSpends(ctx context.Context, portfolioID string) ([]Spend, err
 	out := []Spend{}
 	for rows.Next() {
 		var sp Spend
-		if err := rows.Scan(&sp.ID, &sp.Day, &sp.Item, &sp.Amount, &sp.Category, &sp.PaidWith, &sp.Asking, &sp.Note, &sp.ImportID); err != nil {
+		if err := rows.Scan(&sp.ID, &sp.Day, &sp.Item, &sp.Amount, &sp.Category, &sp.PaidWith, &sp.Asking, &sp.Note, &sp.ImportID, &sp.Settled); err != nil {
 			return nil, err
 		}
 		out = append(out, sp)
@@ -323,6 +326,7 @@ type SpendImport struct {
 	Source    string    `json:"source"`
 	Added     int       `json:"added"`
 	Skipped   int       `json:"skipped"`
+	Settled   bool      `json:"settled,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -332,15 +336,15 @@ func spendHash(sp Spend, n int) string {
 }
 
 // ImportSpends numbers repeats inside one file rather than dropping them, as an export lists two identical coffees on one day as two rows.
-func (s *Store) ImportSpends(ctx context.Context, portfolioID, userID, source string, spends []Spend, cats []SpendCategory) (*SpendImport, error) {
+func (s *Store) ImportSpends(ctx context.Context, portfolioID, userID, source string, settled bool, spends []Spend, cats []SpendCategory) (*SpendImport, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	imp := &SpendImport{ID: NewID(), Source: source, CreatedAt: time.Now()}
-	if _, err := tx.Exec(ctx, s.q(`INSERT INTO {s}.spend_imports (id, portfolio_id, source, added, skipped, user_id) VALUES ($1, $2, $3, 0, 0, $4)`),
-		imp.ID, portfolioID, source, userID); err != nil {
+	imp := &SpendImport{ID: NewID(), Source: source, Settled: settled, CreatedAt: time.Now()}
+	if _, err := tx.Exec(ctx, s.q(`INSERT INTO {s}.spend_imports (id, portfolio_id, source, added, skipped, user_id, settled) VALUES ($1, $2, $3, 0, 0, $4, $5)`),
+		imp.ID, portfolioID, source, userID, settled); err != nil {
 		return nil, err
 	}
 	for _, c := range cats {
@@ -380,7 +384,7 @@ func (s *Store) ImportSpends(ctx context.Context, portfolioID, userID, source st
 }
 
 func (s *Store) SpendImports(ctx context.Context, portfolioID string) ([]SpendImport, error) {
-	rows, err := s.pool.Query(ctx, s.q(`SELECT id::text, source, added, skipped, created_at FROM {s}.spend_imports WHERE portfolio_id = $1 ORDER BY created_at DESC`), portfolioID)
+	rows, err := s.pool.Query(ctx, s.q(`SELECT id::text, source, added, skipped, settled, created_at FROM {s}.spend_imports WHERE portfolio_id = $1 ORDER BY created_at DESC`), portfolioID)
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +392,7 @@ func (s *Store) SpendImports(ctx context.Context, portfolioID string) ([]SpendIm
 	out := []SpendImport{}
 	for rows.Next() {
 		var i SpendImport
-		if err := rows.Scan(&i.ID, &i.Source, &i.Added, &i.Skipped, &i.CreatedAt); err != nil {
+		if err := rows.Scan(&i.ID, &i.Source, &i.Added, &i.Skipped, &i.Settled, &i.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, i)

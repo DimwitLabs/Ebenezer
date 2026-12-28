@@ -165,13 +165,19 @@ const counted = (rows: Record<string, string>[], key: string): [string, number][
 };
 
 const low = (s: string) => s.trim().toLowerCase();
+// Punctuation aside, so "SBI - Current" is "SBI (Current)".
+const plain = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 
 // A name that fits one card or account is matched; one that fits two, like "Savings", is left for the person.
 function guessMethod(e: Expenses, v: string): string | undefined {
   if (!v.trim()) return BLANK;
-  const exact = e.methods.filter((m) => low(m.name) === low(v) || (m.also && low(m.also) === low(v)));
+  const exact = e.methods.filter((m) => plain(m.name) === plain(v) || (m.also && plain(m.also) === plain(v)));
   if (exact.length === 1) return exact[0].name;
-  const loose = e.methods.filter((m) => low(v).includes(low(m.name)) || low(m.name).includes(low(v)) || (m.also && low(v).includes(low(m.also))));
+  const loose = e.methods.filter((m) => plain(v).includes(plain(m.name)) || plain(m.name).includes(plain(v)) || (m.also && plain(v).includes(plain(m.also))));
   return loose.length === 1 ? loose[0].name : undefined;
 }
 
@@ -406,7 +412,7 @@ function MatchStep({
               />
               <p className="help">
                 {unmatched.length > 0 ? `${unmatched.map(([v]) => `“${v}”`).join(", ")} could be more than one of yours, or none, so ${unmatched.length === 1 ? "it needs" : "they need"} you. ` : ""}
-                Spends from a savings account come off its balance if they are after the day you set it.
+                Whether these come off a balance or a card bill is yours to say at the last step.
               </p>
             </div>
           ) : (
@@ -453,6 +459,8 @@ function CheckStep({
   setAddSpends,
   from,
   onFlip,
+  settled,
+  setSettled,
 }: {
   fields: Field[];
   checked: Checked[];
@@ -475,6 +483,8 @@ function CheckStep({
   setAddSpends: (on: boolean) => void;
   from: string;
   onFlip: () => void;
+  settled: boolean;
+  setSettled: (on: boolean) => void;
 }) {
   const good = checked.filter((c) => c.problems.length === 0);
   const refunds = exp
@@ -571,6 +581,18 @@ function CheckStep({
             detail={replace ? `Every row now in ${section.name} is removed first.` : "Rows already there are kept. A repeat is skipped, and fills in whatever the row there left blank."}
           />
         )}
+        {exp && !section && (
+          <SwitchRow
+            checked={settled}
+            onChange={setSettled}
+            title="My balances already count these"
+            detail={
+              settled
+                ? "These spends come off no account balance and no card bill. They are history."
+                : "Spends after the day you set a balance come off it, and spends since a card's last statement go on its bill."
+            }
+          />
+        )}
         <SwitchRow
           checked={saveTemplate}
           onChange={setSaveTemplate}
@@ -645,6 +667,7 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
   const [history, setHistory] = useState(false);
   const [who, setWho] = useState("");
   const [addSpends, setAddSpends] = useState(false);
+  const [settled, setSettled] = useState(true);
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -819,7 +842,7 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
         say(`Added ${res.added} card${res.added === 1 ? "" : "s"}${res.skipped ? `, ${res.skipped} already there` : ""}`);
       } else if (target.kind === "expenses") {
         const key = (n: string) => target.expenses.methods.find((m) => m.name === n)?.key ?? "";
-        const imp = await post<SpendImport>(`/portfolios/${p.id}/spends/import`, { source, rows: good.map((r) => ({ ...r, paid_with: key(String(r.paid_with ?? "")) })) });
+        const imp = await post<SpendImport>(`/portfolios/${p.id}/spends/import`, { source, settled, rows: good.map((r) => ({ ...r, paid_with: key(String(r.paid_with ?? "")) })) });
         target.onSaved(await get<Expenses>(`/portfolios/${p.id}/expenses`));
         say(`Added ${imp.added} spend${imp.added === 1 ? "" : "s"}${imp.skipped ? `, ${imp.skipped} already there` : ""}`);
       }
@@ -1024,6 +1047,8 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
           addSpends={addSpends}
           setAddSpends={setAddSpends}
           from={who.trim()}
+          settled={settled}
+          setSettled={setSettled}
           onFlip={() => setOutput((o) => o && o.map((r) => ({ ...r, amount: flipSign(r.amount ?? "") })))}
         />
       )}

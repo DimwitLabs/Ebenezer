@@ -228,8 +228,9 @@ func (s *Server) importSpends(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var body struct {
-		Source string              `json:"source"`
-		Rows   []map[string]string `json:"rows"`
+		Source  string              `json:"source"`
+		Settled bool                `json:"settled"`
+		Rows    []map[string]string `json:"rows"`
 	}
 	if err := readJSONUpTo(r, &body, 16<<20); err != nil {
 		return err
@@ -265,7 +266,7 @@ func (s *Server) importSpends(w http.ResponseWriter, r *http.Request) error {
 	if source == "" || len(source) > 120 {
 		source = "Imported spends"
 	}
-	imp, err := s.store.ImportSpends(r.Context(), p.ID, u.ID, source, spends, cats)
+	imp, err := s.store.ImportSpends(r.Context(), p.ID, u.ID, source, body.Settled, spends, cats)
 	if err != nil {
 		return err
 	}

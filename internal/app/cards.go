@@ -53,7 +53,7 @@ func StateOf(c store.Card, spends []store.Spend, today time.Time) CardState {
 	st := CardState{Card: c, LastStatement: c.StatementOn, Billed: c.StatementBalance, PaidOff: c.Paid}
 	var mine []store.Spend
 	for _, sp := range spends {
-		if sp.PaidWith == key && sp.Day.After(c.StatementOn) {
+		if sp.PaidWith == key && !sp.Settled && sp.Day.After(c.StatementOn) {
 			mine = append(mine, sp)
 		}
 	}

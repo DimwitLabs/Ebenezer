@@ -713,6 +713,31 @@ func TestALongImportIsSavedWholeAndKeepsItsRepeats(t *testing.T) {
 	}
 }
 
+func TestASettledImportComesOffNoBalance(t *testing.T) {
+	ts := newTestServer(t)
+	c, pid, secs := setUp(t, ts)
+	c.must(http.StatusCreated, "POST", "/api/sections/"+secs["savings"]+"/rows", map[string]any{"account": "Bank", "balance": 100000, "as_of": "2026-01-01"}, nil)
+	var e struct {
+		Accounts []struct {
+			Key     string  `json:"key"`
+			Balance float64 `json:"balance"`
+		} `json:"accounts"`
+	}
+	c.must(http.StatusOK, "GET", "/api/portfolios/"+pid+"/expenses", nil, &e)
+	bring := func(item string, settled bool) float64 {
+		rows := []map[string]string{{"date": "2026-09-01", "item": item, "amount": "200", "paid_with": e.Accounts[0].Key}}
+		c.must(http.StatusOK, "POST", "/api/portfolios/"+pid+"/spends/import", map[string]any{"source": item, "settled": settled, "rows": rows}, nil)
+		c.must(http.StatusOK, "GET", "/api/portfolios/"+pid+"/expenses", nil, &e)
+		return e.Accounts[0].Balance
+	}
+	if got := bring("History", true); got != 100000 {
+		t.Fatalf("a settled import should leave the balance alone, got %v", got)
+	}
+	if got := bring("Fresh", false); got != 99800 {
+		t.Fatalf("an import that is not settled should come off the balance, got %v", got)
+	}
+}
+
 func TestRemovingAnImportTakesBackOnlyItsUnusedCategories(t *testing.T) {
 	ts := newTestServer(t)
 	c, pid, _ := setUp(t, ts)

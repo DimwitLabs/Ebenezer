@@ -278,6 +278,7 @@ CREATE TABLE IF NOT EXISTS {s}.spend_imports (
 	user_id      uuid REFERENCES {s}.users (id) ON DELETE SET NULL,
 	created_at   timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE {s}.spend_imports ADD COLUMN IF NOT EXISTS settled boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS {s}.spend_categories (
 	portfolio_id uuid NOT NULL REFERENCES {s}.portfolios (id) ON DELETE CASCADE,

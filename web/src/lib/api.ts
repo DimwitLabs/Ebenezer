@@ -609,6 +609,7 @@ export interface SpendImport {
   source: string;
   added: number;
   skipped: number;
+  settled?: boolean;
   createdAt: string;
 }
 

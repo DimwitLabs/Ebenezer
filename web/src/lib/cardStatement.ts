@@ -1,4 +1,4 @@
-import type { Page } from "./cas";
+import type { Line, Page } from "./cas";
 
 export interface CardStatement {
   bank?: string;
@@ -75,12 +75,20 @@ function cardName(lines: string[], issuer?: RegExp): string | undefined {
   for (const text of lines.slice(0, 60)) {
     const m = /^(.*?)\s*\b(?:(?:credit|charge)\s+)?card\b/i.exec(text);
     if (!m) continue;
-    let name = m[1].replace(/[®™©]/g, "");
+    let name = m[1].replace(/[®™©℠]/g, "").replace(/(?<=[a-z])(SM|TM)\b/g, "");
     if (issuer) name = name.replace(new RegExp(issuer.source, "gi"), "");
     name = name.replace(NOT_A_NAME, "").replace(/\s+/g, " ").trim();
     if (/^[A-Za-z][A-Za-z0-9+ ]{1,39}$/.test(name) && name.split(" ").length <= 4) return name;
   }
   return undefined;
+}
+
+// Where each letter of a line sits across the page, by its place in the text; null when the line carries no positions.
+function across(line: Line): ((at: number, end: number) => number) | null {
+  const xs = [...line.glyphs].sort((a, b) => a.x0 - b.x0);
+  if (xs.length === 0 || xs.length !== line.text.replace(/\s/g, "").length) return null;
+  const nth = (i: number) => xs[Math.min(xs.length - 1, line.text.slice(0, i).replace(/\s/g, "").length)];
+  return (at, end) => (nth(at).x0 + nth(Math.max(at, end - 1)).x1) / 2;
 }
 
 const all = (text: string, pattern: string) =>
@@ -90,7 +98,8 @@ const all = (text: string, pattern: string) =>
  * shortcut: knows the larger Indian issuers by name and follows the labels most Indian issuers print, and a table whose labels sit a line above their values; a layout it misses leaves the field unset for the person to type, so move to a model-written reader if that proves common.
  */
 export function readCardStatement(pages: Page[]): CardStatement {
-  const lines = pages.flat().map((l) => l.text);
+  const rows = pages.flat();
+  const lines = rows.map((l) => l.text);
   const out: CardStatement = { spends: [] };
   const found: Partial<Record<(typeof LABELS)[number][0], string>> = {};
   lines.forEach((text, i) => {
@@ -104,8 +113,18 @@ export function readCardStatement(pages: Page[]): CardStatement {
       const pattern = kind === "date" ? DATE : AMOUNT;
       const strip = (t: string) => (kind === "amount" ? t.replace(new RegExp(DATE, "g"), (d) => " ".repeat(d.length)) : t);
       const inline = all(strip(text), pattern).filter((v) => v.at >= labels[0].end);
-      // Values on the label's own line follow their label; otherwise they are the next line's, in the labels' order.
-      const values = inline.length > 0 ? labels.map((l, n) => inline.find((v) => v.at >= l.end && (n === labels.length - 1 || v.at < labels[n + 1].at))) : all(strip(lines[i + 1] ?? ""), pattern);
+      // Values on the label's own line follow their label. Otherwise they sit under it, a line or two down: each label takes the value
+      // beneath it, as a table has columns this reader has no label for; without positions they are taken in the labels' order.
+      const below = [rows[i + 1], rows[i + 2]].find((r) => r && all(strip(r.text), pattern).length > 0);
+      const under = below ? all(strip(below.text), pattern) : [];
+      const [lx, vx] = [across(rows[i]), below ? across(below) : null];
+      const beneath = (l: (typeof labels)[number]) => {
+        const x = lx!(l.at, l.end);
+        const reach = Math.max(40, Math.abs(lx!(l.end - 1, l.end) - lx!(l.at, l.at + 1)));
+        const near = under.map((v) => ({ v, d: Math.abs(vx!(v.at, v.at + v.text.length) - x) })).sort((a, b) => a.d - b.d)[0];
+        return near && near.d <= reach ? near.v : undefined;
+      };
+      const values = inline.length > 0 ? labels.map((l, n) => inline.find((v) => v.at >= l.end && (n === labels.length - 1 || v.at < labels[n + 1].at))) : lx && vx ? labels.map(beneath) : under;
       labels.forEach((l, n) => {
         const v = values[n];
         // A total marked Cr is money the bank owes the person, so nothing is due.
@@ -136,6 +155,55 @@ export function readCardStatement(pages: Page[]): CardStatement {
     if (/[A-Za-z]/.test(description)) out.spends.push({ date, description, amount: amount(m[4]) });
   }
   return out;
+}
+
+const words = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[®™©℠]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+const nameWords = (s: string) =>
+  words(s)
+    .replace(/\b(credit|charge|card|cards)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** All of a statement's text in plain lower-case words, for finding a card's name in it. */
+export const statementWords = (pages: Page[]) =>
+  ` ${words(
+    pages
+      .flat()
+      .map((l) => l.text)
+      .join(" "),
+  )} `;
+
+export interface CardMatch<C> {
+  card: C | null;
+  // The cards to ask about when the statement does not settle it; empty when it does.
+  among: C[];
+}
+
+/**
+ * Finds which saved card a statement is for. A card whose name is written in the statement wins, the longest name first, so
+ * "Platinum Reserve" is never taken for "Platinum". Where the statement names a card that only starts like a saved one, or the
+ * bank has several cards and none is named, it is not guessed: the person is asked.
+ */
+export function matchCard<C extends { bank: string; name: string }>(st: CardStatement, text: string, cards: C[]): CardMatch<C> {
+  const ofBank = cards.filter((c) => st.bank && words(c.bank) === words(st.bank));
+  if (ofBank.length === 0) return { card: null, among: [] };
+  const read = nameWords(st.name ?? "");
+  const named = ofBank
+    .filter((c) => nameWords(c.name) && new RegExp(` ${nameWords(c.name).replace(/ /g, " (?:sm |tm )?")}(?:sm|tm)? `).test(text))
+    .sort((a, b) => nameWords(b.name).length - nameWords(a.name).length);
+  const best = named.length === 1 || (named.length > 1 && nameWords(named[1].name).length < nameWords(named[0].name).length) ? named[0] : undefined;
+  const exact = read ? ofBank.find((c) => nameWords(c.name) === read) : undefined;
+  if (best && exact && best !== exact) return { card: null, among: [exact, best] };
+  // "Platinum Reserve" read where only "Platinum" is saved may be that card or a new one.
+  if (best) return read.startsWith(`${nameWords(best.name)} `) ? { card: null, among: [best] } : { card: best, among: [] };
+  if (exact) return { card: exact, among: [] };
+  if (ofBank.length === 1 && !read) return { card: ofBank[0], among: [] };
+  return { card: null, among: ofBank };
 }
 
 const cell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);

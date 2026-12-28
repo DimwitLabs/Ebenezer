@@ -17,7 +17,7 @@ import { useSnack } from "../design-system/Snack";
 import Spinner from "../design-system/Spinner";
 import { Stats } from "../design-system/Stat";
 import { post, type CardState, type Expenses } from "../lib/api";
-import { readCardStatement, type CardStatement } from "../lib/cardStatement";
+import { matchCard, readCardStatement, statementWords, type CardStatement } from "../lib/cardStatement";
 import { daysTo, money, plainPct, plural, short } from "../lib/format";
 import { useLoad } from "../lib/hooks";
 import { useGrouped, usePortfolio, useTo } from "../lib/session";
@@ -128,7 +128,7 @@ function CardTile({ c, onSpends, onPaid, onPerks, onEdit }: { c: CardState; onSp
   );
 }
 
-function StatementUpload({ onStatement, onClose }: { onStatement: (st: CardStatement) => void; onClose: () => void }) {
+function StatementUpload({ onStatement, onClose }: { onStatement: (st: CardStatement, text: string) => void; onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -146,7 +146,7 @@ function StatementUpload({ onStatement, onClose }: { onStatement: (st: CardState
         onPages={(pages) => {
           const st = readCardStatement(pages);
           if (!st.on && st.balance === undefined && st.limit === undefined) throw new Error("I couldn't find that statement's date or total. Add the card by hand.");
-          onStatement(st);
+          onStatement(st, statementWords(pages));
         }}
       />
       <p className="help">The file and its password never leave this tab. It fills the card in for you to check, and can bring in its spends.</p>
@@ -165,6 +165,7 @@ export default function CardsScreen() {
   const { data: e, error, setData } = useLoad<Expenses>(`/portfolios/${p.id}/expenses`);
   const [editing, setEditing] = useState<{ card: CardState | null; statement?: CardStatement } | null>(null);
   const [importing, setImporting] = useState<"statement" | "csv" | null>(null);
+  const [asking, setAsking] = useState<{ statement: CardStatement; among: CardState[] } | null>(null);
 
   useEffect(() => {
     if (e && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -194,17 +195,25 @@ export default function CardsScreen() {
     }
   };
 
-  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
-  const fromStatement = (st: CardStatement) => {
-    const ofBank = e.cards.filter((c) => st.bank && same(c.bank, st.bank));
-    // The name is a guess, so a bank's only card takes its statement whatever name was read.
-    const card = ofBank.find((c) => st.name && same(c.name, st.name)) ?? (ofBank.length === 1 ? ofBank[0] : null);
+  const fill = (card: CardState | null, st: CardStatement) => {
     // An older statement's figures would wind the card back, so only its spends are kept.
     const older = !!card && !!st.on && st.on < card.statementOn.slice(0, 10);
-    setImporting(null);
+    setAsking(null);
     setEditing({ card, statement: older ? { spends: st.spends } : st });
-    say(older ? "That statement is older than this card's, so I kept the card's figures." : "Filled in from your statement. Check the figures.");
+    say(
+      older
+        ? "That statement is older than this card's, so I kept the card's figures."
+        : card
+          ? `Filled in ${card.nickname || card.name} from your statement. Check the figures.`
+          : "Filled in from your statement. Check the figures.",
+    );
+  };
+
+  const fromStatement = (st: CardStatement, text: string) => {
+    setImporting(null);
+    const { card, among } = matchCard(st, text, e.cards);
+    if (among.length > 0) setAsking({ statement: st, among });
+    else fill(card, st);
   };
 
   return (
@@ -271,6 +280,21 @@ export default function CardsScreen() {
       </div>
       {perks && <PerksDialog card={perks} onClose={() => setPerks(null)} />}
       {importing === "statement" && <StatementUpload onStatement={fromStatement} onClose={() => setImporting(null)} />}
+      {asking && (
+        <Dialog title="Which Card Is This Statement For?" icon="credit_card" narrow onClose={() => setAsking(null)}>
+          <p className="help">
+            {asking.statement.name
+              ? `It reads as ${asking.statement.bank} ${asking.statement.name}, which I can't tell apart from your cards.`
+              : "The statement doesn't say which of your cards it is for."}
+          </p>
+          <div className="pick">
+            {asking.among.map((c) => (
+              <Tile key={c.id} icon="credit_card" title={c.nickname || c.name} hint={`${c.bank} ${c.name}`} onClick={() => fill(c, asking.statement)} />
+            ))}
+            <Tile icon="add_card" title="A new card" hint="Add it from this statement" onClick={() => fill(null, asking.statement)} />
+          </div>
+        </Dialog>
+      )}
       {importing === "csv" && <ImportDialog target={{ kind: "cards", onSaved: setData }} onClose={() => setImporting(null)} onDone={() => setImporting(null)} />}
       {editing && (
         <CardDialog

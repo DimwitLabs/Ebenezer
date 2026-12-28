@@ -967,7 +967,7 @@ function buildSpends(): Spend[] {
       else add(day, pick(["Kurta for Diwali", "School shoes", "Bedsheets", "Kitchen things"]), 900 + Math.round(r() * 3600), "Shopping", AMEX);
     }
   }
-  // An everyday spend seen once a month would read as a bill still to come, so each gets a second visit that month.
+  // shortcut: an everyday spend seen once in a month gets a second visit, left from the removed bills guess; delete at the next screenshot re-shoot, as it changes the sample spends.
   const bills = new Set(["Rent for the flat", "Electricity bill", "Phone bill", "Internet bill", "Streaming subscription", "Gym membership", "Monthly groceries"]);
   const seen = new Map<string, Spend[]>();
   for (const sp of out) if (!bills.has(sp.item)) seen.set(`${sp.item}|${sp.day.slice(0, 7)}`, [...(seen.get(`${sp.item}|${sp.day.slice(0, 7)}`) ?? []), sp]);

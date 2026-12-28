@@ -77,7 +77,7 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-// The middle of what each category usually costs, so half the categories always read as big and the grid is never half empty.
+// The middle of what each category usually costs over the range, so about half the categories read as big.
 export function bigLine(spends: Spend[]): number {
   const by = new Map<string, number[]>();
   for (const s of spends) if (s.amount > 0) by.set(s.category, [...(by.get(s.category) ?? []), s.amount]);
@@ -108,7 +108,7 @@ export function trend(spends: Spend[], rangeDays: number | null, today = todayIS
   const first = spends.reduce((m, s) => Math.min(m, toTime(s.day)), toTime(today));
   const start = rangeDays === null ? first : toTime(today) - (rangeDays - 1) * DAY;
   const inRange = spends.filter((s) => toTime(s.day) >= start && toTime(s.day) <= toTime(today));
-  const big = bigLine(inRange);
+  const big = Math.round(bigLine(inRange));
   const firstEnd = Math.min(toTime(today), start + (WINDOW - 1) * DAY);
   const span = Math.round((toTime(today) - firstEnd) / DAY);
   const step = Math.max(7, Math.ceil(span / 59 / 7) * 7);

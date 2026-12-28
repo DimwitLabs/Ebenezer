@@ -36,7 +36,7 @@ describe("trend", () => {
 
   it("draws the line from the range's spends and steps back a week at a time", () => {
     const t = trend(spends, 90, "2026-10-11");
-    expect(t.big).toBe(1302.5);
+    expect(t.big).toBe(1303);
     expect(t.frames.at(-1)?.end).toBe("2026-10-11");
     expect(t.frames.at(-2)?.end).toBe("2026-10-04");
     expect(t.frames.length).toBeLessThanOrEqual(60);

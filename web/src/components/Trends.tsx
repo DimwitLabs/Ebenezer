@@ -240,8 +240,10 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
   const [from, to] = [t.frames[0].end, t.frames[last].end];
   const mark = axisLabel(from, to);
   const exact = from.slice(0, 4) === to.slice(0, 4) ? shortDay : fullDay;
-  // Two marks that would read the same, as two in one month do, show once.
-  const ticks = (last > 0 ? [...new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last])] : []).filter((i, k, all) => k === 0 || mark(t.frames[i].end) !== mark(t.frames[all[k - 1]].end));
+  // Two marks that would read the same, as two in one month do, show once: the later, so the end of the track keeps its date.
+  const ticks = (last > 0 ? [...new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last])] : []).filter(
+    (i, k, all) => k === all.length - 1 || mark(t.frames[i].end) !== mark(t.frames[all[k + 1]].end),
+  );
 
   return (
     <div className={`card trends${playing ? " playing" : ""}`}>

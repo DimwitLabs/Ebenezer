@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { useEffect, useState } from "react";
 
 import { post, type Expenses, type TidyChange, type TidyProposal } from "../lib/api";
@@ -134,9 +135,9 @@ export default function CategoryTidy({ onClose, onDone }: { onClose: () => void;
                 placeholder="Optional. Reply and Tidy suggests again, like: keep Zepto apart"
                 maxLength={500}
               />
-              <md-filled-tonal-button type="submit" disabled={!reply.trim() || busy}>
+              <Button variant="tonal" type="submit" disabled={!reply.trim() || busy}>
                 {busy ? "Working…" : "Suggest again"}
-              </md-filled-tonal-button>
+              </Button>
             </form>
           </>
         )

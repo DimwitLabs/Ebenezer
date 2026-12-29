@@ -1,5 +1,7 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import Dialog from "../design-system/Dialog";
 import Tip from "../design-system/Tip";
+import LinkButton from "../design-system/LinkButton";
 
 const SECURITY = "https://github.com/DimwitLabs/Ebenezer/blob/main/SECURITY.md";
 
@@ -62,10 +64,10 @@ export default function PrivacyDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <md-text-button href={SECURITY} target="_blank">
+          <LinkButton variant="text" href={SECURITY} target="_blank">
             Read the security notes
-          </md-text-button>
-          <md-filled-button onClick={onClose}>Done</md-filled-button>
+          </LinkButton>
+          <Button onClick={onClose}>Done</Button>
         </>
       }
     >

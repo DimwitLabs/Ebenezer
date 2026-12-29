@@ -1,3 +1,4 @@
+import { Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 
 import type { Spend, SpendCategory } from "../lib/api";
@@ -310,11 +311,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
             <IconBadge icon={sel ? iconOf(categories, sel) : "receipt_long"} color={sel ? colorOf(sel) : "var(--md-sys-color-primary)"} />
             <b>{sel ?? "Everything"}</b>
             <small>{point ? QUADRANT_NAME[point.q] : `${frame.points.length} categories`}</small>
-            {sel && (
-              <md-icon-button className="clr" onClick={() => setSel(null)} aria-label="Show everything" title="Show everything">
-                <md-icon>close</md-icon>
-              </md-icon-button>
-            )}
+            {sel && <IconButton className="clr" onClick={() => setSel(null)} aria-label="Show everything" title="Show everything" icon={<Icon>close</Icon>} />}
           </div>
           <div className="fv">
             <strong>{money(now.t)}</strong>
@@ -391,9 +388,15 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
       </div>
       {last > 0 && (
         <div className="tl">
-          <md-icon-button className="play" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause" : "Play through the range"} title={playing ? "Pause" : "Play"}>
-            <md-icon>{playing ? "pause" : "play_arrow"}</md-icon>
-          </md-icon-button>
+          <IconButton
+            variant="filled"
+            shape="square"
+            className="play"
+            onClick={() => setPlaying(!playing)}
+            aria-label={playing ? "Pause" : "Play through the range"}
+            title={playing ? "Pause" : "Play"}
+            icon={<Icon>{playing ? "pause" : "play_arrow"}</Icon>}
+          />
           <div
             className="track"
             ref={track}

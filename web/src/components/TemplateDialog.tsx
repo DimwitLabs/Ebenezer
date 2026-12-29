@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import type { Template } from "../lib/api";
@@ -49,7 +50,9 @@ export default function TemplateDialog({ template, onClose, onDelete }: { templa
             <div className={`peek${all ? " all" : ""}`}>
               <pre className="tpl-code">{script}</pre>
             </div>
-            <md-text-button onClick={() => setAll(!all)}>{all ? "Show less" : "Show all"}</md-text-button>
+            <Button variant="text" onClick={() => setAll(!all)}>
+              {all ? "Show less" : "Show all"}
+            </Button>
           </Step>
         )}
       </Recipe>

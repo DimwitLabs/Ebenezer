@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { Page } from "../lib/cas";
@@ -73,10 +74,9 @@ export default function StatementFile({ file, onFile, onPages, onError, hint, bu
           }}
         >
           <TextField label="Statement password" type="password" value={password} onChange={setPassword} autoFocus autocomplete="off" />
-          <md-filled-tonal-button type="submit" disabled={!password || reading}>
-            <md-icon slot="icon">lock_open</md-icon>
+          <Button variant="tonal" type="submit" disabled={!password || reading} icon={<Icon>lock_open</Icon>}>
             Open
-          </md-filled-tonal-button>
+          </Button>
         </form>
       )}
     </>

@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { useNavigate } from "react-router-dom";
 
 import { usePortfolio } from "../lib/session";
@@ -13,7 +14,9 @@ export default function SeesDialog({ help, text, error, written, onClose }: { he
     return (
       <Dialog title="What Ebenezer Sees" icon="visibility" narrow onClose={onClose}>
         <Empty icon="cloud_off" title="Nothing Left This Ebenezer" line="I wrote this note myself from fixed rules. No model saw your figures.">
-          <md-text-button onClick={() => navigate(`/p/${p.slug}/settings#ebenezer`)}>Change how much AI I use</md-text-button>
+          <Button variant="text" onClick={() => navigate(`/p/${p.slug}/settings#ebenezer`)}>
+            Change how much AI I use
+          </Button>
         </Empty>
       </Dialog>
     );

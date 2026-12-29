@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useRef, useState, type FormEvent } from "react";
 
 import { ApiError, isNoAI, post, put, type Field, type MetalRates, type Row, type RowRead, type Section } from "../lib/api";
@@ -152,11 +153,13 @@ export function TellRow({ chat, fields, what, added, add: save, onForm, onNoAI }
                 filled.length > 0 && (
                   <div className="chatacts">
                     {x.read.ready && (
-                      <md-filled-tonal-button onClick={() => void add(i, x.read.row)}>
-                        <md-icon slot="icon">done</md-icon>Add it
-                      </md-filled-tonal-button>
+                      <Button variant="tonal" onClick={() => void add(i, x.read.row)} icon={<Icon>done</Icon>}>
+                        Add it
+                      </Button>
                     )}
-                    <md-text-button onClick={() => onForm(x.read.row)}>Edit in the form</md-text-button>
+                    <Button variant="text" onClick={() => onForm(x.read.row)}>
+                      Edit in the form
+                    </Button>
                   </div>
                 )
               )
@@ -290,9 +293,9 @@ export default function RowDialog({ section, row, onClose, onDone, onAdded }: Pr
               icon="history"
               title="Don't know what you paid?"
               action={
-                <md-filled-tonal-button type="button" onClick={() => setValues((s) => ({ ...s, cost: String(metal.then!.cost) }))}>
+                <Button variant="tonal" type="button" onClick={() => setValues((s) => ({ ...s, cost: String(metal.then!.cost) }))}>
                   Use {money(metal.then.cost)}
-                </md-filled-tonal-button>
+                </Button>
               }
             >
               {metal.then.line}

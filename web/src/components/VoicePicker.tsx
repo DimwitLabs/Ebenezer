@@ -96,7 +96,10 @@ export default function VoicePicker({ value, onChange, about = "notes" }: { valu
           autoFocus={picked}
           placeholder="e.g. sardonic"
           onChange={(v) => {
-            const w = v.toLowerCase().replace(/[^a-z-]/g, "").slice(0, 20);
+            const w = v
+              .toLowerCase()
+              .replace(/[^a-z-]/g, "")
+              .slice(0, 20);
             setTyped(w);
             onChange({ ...value, tone: w });
           }}

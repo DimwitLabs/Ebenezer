@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { useMemo, useRef, useState } from "react";
 
 import { get, post, type HeldOn, type Import, type Row, type Section } from "../lib/api";
@@ -283,7 +284,11 @@ export default function StatementDialog({ portfolioId, onClose, onDone }: Props)
                   <div className={`peek masked${all ? " all" : ""}`}>
                     <pre className="tpl-code">{sent.join("\n")}</pre>
                   </div>
-                  {sent.length > PEEK && <md-text-button onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${sent.length} lines`}</md-text-button>}
+                  {sent.length > PEEK && (
+                    <Button variant="text" onClick={() => setAll(!all)}>
+                      {all ? "Show less" : `Show all ${sent.length} lines`}
+                    </Button>
+                  )}
                 </Step>
                 <Step n={3} title="Your Model Writes A Reader" note="It runs here, on the real file" />
                 <Step n={4} title="You Check It" note="Nothing is saved until you tick it" />
@@ -323,9 +328,9 @@ export default function StatementDialog({ portfolioId, onClose, onDone }: Props)
                   placeholder="Change something, like “the units are in the fourth column”"
                   maxLength={500}
                 />
-                <md-filled-tonal-button type="submit" disabled={!change.trim() || reading}>
+                <Button variant="tonal" type="submit" disabled={!change.trim() || reading}>
                   {reading ? "Working…" : "Change"}
-                </md-filled-tonal-button>
+                </Button>
               </form>
             </>
           )}

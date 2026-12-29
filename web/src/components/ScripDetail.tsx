@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { type ReactNode, useState } from "react";
 
 import { post, type Position, type ScripView } from "../lib/api";
@@ -122,10 +123,9 @@ export default function ScripDetail({ pid, position, news, actions }: { pid: str
       <Stats look="plain" className="facts" items={facts.map(([label, value, tone]) => ({ label, value, tone }))} />
       <div className="scrip-act">
         {news && (
-          <md-filled-tonal-button onClick={fetchNews} disabled={checking}>
-            {checking ? <Spinner size={18} slot="icon" label="Fetching news" /> : <md-icon slot="icon">refresh</md-icon>}
+          <Button variant="tonal" onClick={fetchNews} disabled={checking} icon={checking ? <Spinner size={18} label="Fetching news" /> : <Icon>refresh</Icon>}>
             {checking ? "Fetching" : "Fetch latest news"}
-          </md-filled-tonal-button>
+          </Button>
         )}
         {actions}
       </div>

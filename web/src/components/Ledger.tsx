@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useMemo, useRef, useState } from "react";
 
 import type { MdMenu } from "@material/web/menu/menu.js";
@@ -207,52 +208,44 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
     <div className="card led">
       <CardHead title="Ledger">
         <div className="acts">
-          {!grouped && (
-            <md-icon-button onClick={() => setEditing("new")} aria-label="Add a spend by hand" title="Add by hand">
-              <md-icon>add</md-icon>
-            </md-icon-button>
-          )}
-          <md-icon-button onClick={() => setQuery(query === null ? "" : null)} aria-label="Search the ledger" title="Search">
-            <md-icon>{query === null ? "search" : "search_off"}</md-icon>
-          </md-icon-button>
+          {!grouped && <IconButton onClick={() => setEditing("new")} aria-label="Add a spend by hand" title="Add by hand" icon={<Icon>add</Icon>} />}
+          <IconButton onClick={() => setQuery(query === null ? "" : null)} aria-label="Search the ledger" title="Search" icon={<Icon>{query === null ? "search" : "search_off"}</Icon>} />
           <span className="anchor">
-            <md-icon-button id="led-filter" onClick={() => menu.current && (menu.current.open = !menu.current.open)} aria-label="Filter the ledger" title="Filter">
-              <md-icon>filter_list</md-icon>
-            </md-icon-button>
+            <IconButton id="led-filter" onClick={() => menu.current && (menu.current.open = !menu.current.open)} aria-label="Filter the ledger" title="Filter" icon={<Icon>filter_list</Icon>} />
             <md-menu ref={menu} anchor="led-filter" positioning="popover" className="ledmenu">
               <md-menu-item onClick={() => setFilter({ kind: "all" })}>
                 <div slot="headline">Everything</div>
               </md-menu-item>
               {e.spends.some((s) => s.asking) && (
                 <md-menu-item onClick={() => setFilter({ kind: "asking" })}>
-                  <md-icon slot="start">help</md-icon>
+                  <Icon slot="start">help</Icon>
                   <div slot="headline">Needs how you paid</div>
                 </md-menu-item>
               )}
               <md-divider role="separator" />
               {e.categories.map((c) => (
                 <md-menu-item key={c.name} onClick={() => setFilter({ kind: "category", name: c.name })}>
-                  <md-icon slot="start">{c.icon}</md-icon>
+                  <Icon slot="start">{c.icon}</Icon>
                   <div slot="headline">{c.name}</div>
                 </md-menu-item>
               ))}
               <md-divider role="separator" />
               {e.methods.map((m) => (
                 <md-menu-item key={m.key} onClick={() => setFilter({ kind: "method", key: m.key })}>
-                  <md-icon slot="start">{METHOD_ICON[m.kind]}</md-icon>
+                  <Icon slot="start">{METHOD_ICON[m.kind]}</Icon>
                   <div slot="headline">{m.name}</div>
                 </md-menu-item>
               ))}
               {e.categories.length > 0 && !grouped && (
                 <md-menu-item onClick={() => setManaging(true)}>
-                  <md-icon slot="start">edit</md-icon>
+                  <Icon slot="start">edit</Icon>
                   <div slot="headline">Edit categories</div>
                 </md-menu-item>
               )}
               {e.imports.length > 0 && <md-divider role="separator" />}
               {e.imports.map((i) => (
                 <md-menu-item key={i.id} onClick={() => setFilter({ kind: "import", id: i.id })}>
-                  <md-icon slot="start">move_to_inbox</md-icon>
+                  <Icon slot="start">move_to_inbox</Icon>
                   <div slot="headline">{i.source}</div>
                   <div slot="supporting-text">
                     {i.added} spends, {new Date(i.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
@@ -284,14 +277,10 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
         </div>
       ) : (
         <div className="month">
-          <md-icon-button onClick={() => step(-1)} aria-label="Earlier month">
-            <md-icon>chevron_left</md-icon>
-          </md-icon-button>
+          <IconButton onClick={() => step(-1)} aria-label="Earlier month" icon={<Icon>chevron_left</Icon>} />
           <b>{monthName}</b>
           <span className="tot num">{money(total)}</span>
-          <md-icon-button onClick={() => step(1)} aria-label="Later month" disabled={month >= todayISO().slice(0, 7)}>
-            <md-icon>chevron_right</md-icon>
-          </md-icon-button>
+          <IconButton onClick={() => step(1)} aria-label="Later month" disabled={month >= todayISO().slice(0, 7)} icon={<Icon>chevron_right</Icon>} />
         </div>
       )}
       {imp && (
@@ -300,9 +289,9 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
             {imp.added} spends came in with this import on {new Date(imp.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.
           </span>
           {!grouped && (
-            <md-text-button className="danger" onClick={() => void removeImport()}>
+            <Button variant="text" tone="danger" onClick={() => void removeImport()}>
               Remove all
-            </md-text-button>
+            </Button>
           )}
         </div>
       )}

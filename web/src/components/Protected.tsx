@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import type { Protection } from "../lib/api";
 import { date, daysTo, money, plural } from "../lib/format";
 import Amount from "../design-system/Amount";
@@ -31,9 +32,9 @@ export default function Protected({ p, owed, onOpen }: { p: Protection; owed: nu
       <div className="prot-h">
         <IconBadge icon="shield" size={32} tone="tertiary" />
         <h3>Protected</h3>
-        <md-text-button trailingIcon onClick={onOpen}>
-          Insurance<md-icon slot="icon">chevron_right</md-icon>
-        </md-text-button>
+        <Button variant="text" trailingIcon icon={<Icon>chevron_right</Icon>} onClick={onOpen}>
+          Insurance
+        </Button>
       </div>
       <Stats
         look="tile"

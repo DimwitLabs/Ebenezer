@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useMemo, useState } from "react";
 
 import { post, put, type InstanceSettings, type InstanceView, type Model, type SecretName, type TestResult } from "../lib/api";
@@ -58,10 +59,9 @@ export function TestRow({ result, ok = "Connection works", bad = "Connection fai
 
 export function TestButton({ pending, onClick, disabled, children }: { pending: Pending; onClick: () => void; disabled?: boolean; children: string }) {
   return (
-    <md-text-button onClick={onClick} disabled={disabled || pending === "busy"}>
-      {pending === "busy" ? <Spinner size={18} slot="icon" label="Testing" /> : <md-icon slot="icon">bolt</md-icon>}
+    <Button variant="text" onClick={onClick} disabled={disabled || pending === "busy"} icon={pending === "busy" ? <Spinner size={18} label="Testing" /> : <Icon>bolt</Icon>}>
       {children}
-    </md-text-button>
+    </Button>
   );
 }
 
@@ -242,7 +242,7 @@ export function useMailForm(inst: Inst) {
       <span>Gmail, Outlook or Zoho? Pick yours to fill in the server for it.</span>
       {PROVIDERS.map(([name, p]) => (
         <md-assist-chip key={name} label={name} onClick={() => set(p)}>
-          <md-icon slot="icon">mail</md-icon>
+          <Icon slot="icon">mail</Icon>
         </md-assist-chip>
       ))}
     </div>

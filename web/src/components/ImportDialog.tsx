@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 
 import { get, post, put, type Expenses, type Field, type Import, type Kind, type Section, type SpendImport, type Template } from "../lib/api";
@@ -67,9 +68,9 @@ function RowsTable({ fields, rows, problems }: { fields: Field[]; rows: Record<s
         </tbody>
       </table>
       {rows.length > upTo && (
-        <md-text-button onClick={() => setUpTo((n) => n + PAGE)}>
+        <Button variant="text" onClick={() => setUpTo((n) => n + PAGE)}>
           Show {Math.min(PAGE, rows.length - upTo)} more of {(rows.length - upTo).toLocaleString("en-IN")}
-        </md-text-button>
+        </Button>
       )}
     </div>
   );
@@ -250,10 +251,10 @@ function BringStep({
                 <b>{file.name}</b>
                 <span className="help">{file.rows.toLocaleString("en-IN")} rows</span>
               </span>
-              <md-text-button onClick={() => picker.current?.click()}>Choose another</md-text-button>
-              <md-icon-button onClick={onDropFile} aria-label="Remove this file" title="Remove">
-                <md-icon>close</md-icon>
-              </md-icon-button>
+              <Button variant="text" onClick={() => picker.current?.click()}>
+                Choose another
+              </Button>
+              <IconButton onClick={onDropFile} aria-label="Remove this file" title="Remove" icon={<Icon>close</Icon>} />
             </div>
           ) : (
             <DropZone icon="upload_file" title="Drop a CSV here" hint="or click to choose one" accept=".csv,text/csv" onFile={onFile} />
@@ -515,9 +516,9 @@ function CheckStep({
             them before you save.
           </p>
           <div>
-            <md-outlined-button onClick={onFlip}>
-              <md-icon slot="icon">swap_vert</md-icon>Flip every amount
-            </md-outlined-button>
+            <Button variant="outlined" onClick={onFlip} icon={<Icon>swap_vert</Icon>}>
+              Flip every amount
+            </Button>
           </div>
         </div>
       )}
@@ -944,8 +945,12 @@ export default function ImportDialog({ target, onClose, onDone }: Props) {
             {similar.payload.script ? "It matches the columns and tidies the rows the way it did last time." : "It matches the columns the way it did last time."}
           </p>
           <div className="oa">
-            <md-filled-tonal-button onClick={() => applyTemplate(similar.id)}>Use it</md-filled-tonal-button>
-            <md-text-button onClick={() => setSimilar(null)}>No thanks</md-text-button>
+            <Button variant="tonal" onClick={() => applyTemplate(similar.id)}>
+              Use it
+            </Button>
+            <Button variant="text" onClick={() => setSimilar(null)}>
+              No thanks
+            </Button>
           </div>
         </div>
       )}

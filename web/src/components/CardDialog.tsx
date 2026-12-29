@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -292,10 +293,9 @@ export default function CardDialog({
                 icon="travel_explore"
                 title="Not sure of the interest and fee?"
                 action={
-                  <md-filled-tonal-button onClick={() => void look()} disabled={looking || !bank.trim() || !name.trim()}>
-                    {looking && <Spinner size={18} slot="icon" label="Looking" />}
+                  <Button variant="tonal" onClick={() => void look()} disabled={looking || !bank.trim() || !name.trim()} icon={looking && <Spinner size={18} label="Looking" />}>
                     {looking ? "Looking" : "Look them up"}
-                  </md-filled-tonal-button>
+                  </Button>
                 }
               >
                 I can look up {name || "the card"}'s usual terms online.
@@ -332,9 +332,9 @@ export default function CardDialog({
                     {terms.source && `${terms.source}, just now. `}
                     Your own statement has the terms that apply to you.
                   </p>
-                  <md-filled-tonal-button onClick={fill}>
-                    <md-icon slot="icon">done</md-icon>Fill these in
-                  </md-filled-tonal-button>
+                  <Button variant="tonal" onClick={fill} icon={<Icon>done</Icon>}>
+                    Fill these in
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -343,8 +343,14 @@ export default function CardDialog({
                 title={`I couldn't find ${name}'s terms`}
                 action={
                   <>
-                    <md-text-button onClick={() => setTerms(null)}>Try again</md-text-button>
-                    {!statement && <md-filled-tonal-button onClick={onUpload}>Upload a statement</md-filled-tonal-button>}
+                    <Button variant="text" onClick={() => setTerms(null)}>
+                      Try again
+                    </Button>
+                    {!statement && (
+                      <Button variant="tonal" onClick={onUpload}>
+                        Upload a statement
+                      </Button>
+                    )}
                   </>
                 }
               >

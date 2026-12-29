@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import { del, patch, post, type Field, type FieldType, type Section } from "../lib/api";
@@ -182,7 +183,17 @@ export default function SectionDialog({ portfolioId, section, existing = [], onC
   };
 
   const remove = async () => {
-    if (!section || !(await confirm({ title: `Delete ${section.name}?`, message: section.rows ? `Its ${section.rows.toLocaleString("en-IN")} ${section.rows === 1 ? "row goes" : "rows go"} with it. This can't be undone.` : "It has no rows yet. This can't be undone.", action: "Delete" }))) return;
+    if (
+      !section ||
+      !(await confirm({
+        title: `Delete ${section.name}?`,
+        message: section.rows
+          ? `Its ${section.rows.toLocaleString("en-IN")} ${section.rows === 1 ? "row goes" : "rows go"} with it. This can't be undone.`
+          : "It has no rows yet. This can't be undone.",
+        action: "Delete",
+      }))
+    )
+      return;
     try {
       await del(`/sections/${section.id}`);
       say(`${section.name} deleted`);
@@ -314,14 +325,12 @@ export default function SectionDialog({ portfolioId, section, existing = [], onC
                     aria-label="Field type"
                     options={(catalogue?.fieldTypes ?? []).map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
                   />
-                  <md-icon-button onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} aria-label="Remove field">
-                    <md-icon>delete</md-icon>
-                  </md-icon-button>
+                  <IconButton onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} aria-label="Remove field" icon={<Icon>delete</Icon>} />
                 </div>
               ))}
-              <md-text-button onClick={() => setFields((fs) => [...fs, { key: "", label: "", type: "text" }])}>
-                <md-icon slot="icon">add</md-icon>Add a field
-              </md-text-button>
+              <Button variant="text" onClick={() => setFields((fs) => [...fs, { key: "", label: "", type: "text" }])} icon={<Icon>add</Icon>}>
+                Add a field
+              </Button>
               {editing && <p className="help">Renaming a field keeps its data. Removing one hides it from the table but the rows keep their old values.</p>}
             </div>
             {valuation !== "none" && (

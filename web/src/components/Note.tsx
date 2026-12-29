@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import { setAcknowledged, type Summary } from "../lib/api";
@@ -17,11 +18,7 @@ export interface Note {
 
 function Go({ action }: { action?: Note["action"] }) {
   if (!action) return null;
-  return (
-    <md-icon-button className="note-go" onClick={action.onClick} aria-label={action.label} title={action.label}>
-      <md-icon>arrow_forward</md-icon>
-    </md-icon-button>
-  );
+  return <IconButton className="note-go" onClick={action.onClick} aria-label={action.label} title={action.label} icon={<Icon>arrow_forward</Icon>} />;
 }
 
 // The same tip with newer figures is still the same tip, as the server has it.
@@ -70,10 +67,12 @@ function AckDialog({ tips, onClose }: { tips: string[]; onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <md-text-button onClick={onClose}>Cancel</md-text-button>
-          <md-filled-button onClick={save} disabled={busy || chosen.length === 0}>
+          <Button variant="text" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={save} disabled={busy || chosen.length === 0}>
             Acknowledge
-          </md-filled-button>
+          </Button>
         </>
       }
     >
@@ -124,13 +123,9 @@ export function EbenezerNote({
           <span>{meta}</span>
         </div>
         {ack && tips.length > 0 && (
-          <md-icon-button className="note-see note-ack" onClick={() => setAcking(true)} aria-label="Acknowledge tips" title="Acknowledge tips, so I stop raising them">
-            <md-icon>back_hand</md-icon>
-          </md-icon-button>
+          <IconButton className="note-see note-ack" onClick={() => setAcking(true)} aria-label="Acknowledge tips" title="Acknowledge tips, so I stop raising them" icon={<Icon>back_hand</Icon>} />
         )}
-        <md-icon-button className="note-see" onClick={() => setSeeing(true)} aria-label="What Ebenezer sees" title="What Ebenezer sees">
-          <md-icon>visibility</md-icon>
-        </md-icon-button>
+        <IconButton className="note-see" onClick={() => setSeeing(true)} aria-label="What Ebenezer sees" title="What Ebenezer sees" icon={<Icon>visibility</Icon>} />
       </div>
       {writing ? (
         <Empty icon="edit_note" title="Writing This Note" line="I'm reading your ledger. My note appears here in a moment." />

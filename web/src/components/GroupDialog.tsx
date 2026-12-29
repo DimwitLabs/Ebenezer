@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import { post, type AILevel, type Portfolio } from "../lib/api";
@@ -68,7 +69,11 @@ export default function GroupDialog({ onClose }: { onClose: () => void }) {
           icon="warning"
           tone="note"
           title={`${andList(stricter)} ${stricter.length > 1 ? "Are" : "Is"} More Private Than This`}
-          action={<md-filled-tonal-button onClick={() => setChosen(null)}>Use {levelName(lowest)}</md-filled-tonal-button>}
+          action={
+            <Button variant="tonal" onClick={() => setChosen(null)}>
+              Use {levelName(lowest)}
+            </Button>
+          }
         >
           In this view {stricter.length > 1 ? "their" : "its"} holdings would go to the AI too.
         </Band>

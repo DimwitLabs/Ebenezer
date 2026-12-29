@@ -1,3 +1,4 @@
+import { Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useCallback, useEffect, useState } from "react";
 
 import { IconBadge } from "../design-system/Badge";
@@ -73,9 +74,7 @@ export default function PerksDialog({ card, onClose }: { card: Card; onClose: ()
           }
           detail={`${data.source} · read ${data.byAi ? "by AI " : ""}on ${shortDay(data.readAt)}`}
         >
-          <md-icon-button aria-label="Look again" title="Look again" onClick={() => look(true)}>
-            <md-icon>refresh</md-icon>
-          </md-icon-button>
+          <IconButton aria-label="Look again" title="Look again" onClick={() => look(true)} icon={<Icon>refresh</Icon>} />
         </Item>
       )}
     </Dialog>

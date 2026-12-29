@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { post, type Field } from "../lib/api";
@@ -307,10 +308,9 @@ export default function TidyStep({ pid, fields, columns, unused, mapping, holdin
           </div>
           <pre className={`script${whole ? " whole" : ""}`}>{whole ? tidy.code : `${lines.slice(0, 2).map(cut).join("\n")}${lines.length > 2 ? "\n…" : ""}`}</pre>
           <div className="linerow">
-            <md-text-button onClick={() => setWhole(!whole)} aria-expanded={whole}>
-              <md-icon slot="icon">{whole ? "expand_less" : "expand_more"}</md-icon>
+            <Button variant="text" onClick={() => setWhole(!whole)} aria-expanded={whole} icon={<Icon>{whole ? "expand_less" : "expand_more"}</Icon>}>
               {whole ? "Show less of the script" : "Show the whole script"}
-            </md-text-button>
+            </Button>
             {again && (
               <span>
                 <span className="ms" aria-hidden="true">
@@ -348,9 +348,9 @@ export default function TidyStep({ pid, fields, columns, unused, mapping, holdin
         }}
       >
         <TextField className="compact" aria-label="What to change" value={change} onChange={setChange} placeholder="Like “leave out rows before 2024”" maxLength={500} />
-        <md-filled-tonal-button type="submit" disabled={!change.trim() || busy}>
+        <Button variant="tonal" type="submit" disabled={!change.trim() || busy}>
           {busy ? "Working…" : "Change"}
-        </md-filled-tonal-button>
+        </Button>
       </form>
       {!waiting && (
         <div className="well">
@@ -381,9 +381,13 @@ export default function TidyStep({ pid, fields, columns, unused, mapping, holdin
                       })}
                       <td className="rowacts">
                         {failed.has(i) && (
-                          <md-icon-button onClick={() => toggle(i)} aria-label={out ? "Keep this row" : "Leave this row out"} title={out ? "Keep this row" : "Leave this row out"}>
-                            <md-icon>{out ? "add_circle_outline" : "remove_circle_outline"}</md-icon>
-                          </md-icon-button>
+                          <IconButton
+                            size="xs"
+                            onClick={() => toggle(i)}
+                            aria-label={out ? "Keep this row" : "Leave this row out"}
+                            title={out ? "Keep this row" : "Leave this row out"}
+                            icon={<Icon>{out ? "add_circle_outline" : "remove_circle_outline"}</Icon>}
+                          />
                         )}
                       </td>
                     </tr>
@@ -392,9 +396,9 @@ export default function TidyStep({ pid, fields, columns, unused, mapping, holdin
               </tbody>
             </table>
             {fixed.length > upTo && (
-              <md-text-button onClick={() => setUpTo((n) => n + PAGE)}>
+              <Button variant="text" onClick={() => setUpTo((n) => n + PAGE)}>
                 Show {Math.min(PAGE, fixed.length - upTo)} more of {(fixed.length - upTo).toLocaleString("en-IN")}
-              </md-text-button>
+              </Button>
             )}
           </div>
         </div>

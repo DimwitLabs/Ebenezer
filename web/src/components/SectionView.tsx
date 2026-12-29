@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -98,20 +99,20 @@ function HoldingDialog({
   const actions = (
     <>
       {p.from && (
-        <md-text-button onClick={() => (onMove(p, "", `Moved back to ${nameOf(p.from)}.`), onClose())}>
-          <md-icon slot="icon">undo</md-icon>Move back to {nameOf(p.from)}
-        </md-text-button>
+        <Button variant="text" onClick={() => (onMove(p, "", `Moved back to ${nameOf(p.from)}.`), onClose())} icon={<Icon>undo</Icon>}>
+          Move back to {nameOf(p.from)}
+        </Button>
       )}
       {suggest && (
-        <md-text-button onClick={() => move(suggest)}>
-          <md-icon slot="icon">diamond</md-icon>Count under {suggest.name}
-        </md-text-button>
+        <Button variant="text" onClick={() => move(suggest)} icon={<Icon>diamond</Icon>}>
+          Count under {suggest.name}
+        </Button>
       )}
       {rest.length > 0 && (
         <span className="anchor">
-          <md-text-button id="count-elsewhere" onClick={() => menu.current?.show()}>
-            <md-icon slot="icon">drive_file_move</md-icon>Count elsewhere
-          </md-text-button>
+          <Button variant="text" id="count-elsewhere" onClick={() => menu.current?.show()} icon={<Icon>drive_file_move</Icon>}>
+            Count elsewhere
+          </Button>
           <md-menu ref={menu} anchor="count-elsewhere" positioning="popover">
             {rest.map((t) => (
               <md-menu-item key={t.to} onClick={() => move(t)}>
@@ -141,7 +142,11 @@ function HoldingDialog({
       </div>
       {metalOnly(section, p) && <p className="help">Metal value only; making charges and stones are not counted.</p>}
       {bare && (
-        <Empty icon="info" title="No More To Show" line={`A balance with no dated money in or out, so there's no return to work out.${Math.abs(p.value) < Math.abs(total) - 0.5 ? ` It's ${plainPct(Math.abs(p.value) / total)} of ${section.name.toLowerCase()}.` : ""}`} />
+        <Empty
+          icon="info"
+          title="No More To Show"
+          line={`A balance with no dated money in or out, so there's no return to work out.${Math.abs(p.value) < Math.abs(total) - 0.5 ? ` It's ${plainPct(Math.abs(p.value) / total)} of ${section.name.toLowerCase()}.` : ""}`}
+        />
       )}
       {p.isin ? <ScripDetail pid={pid} position={p} news={section.kind === "stocks"} actions={actions} /> : p.from && <div className="scrip-act">{actions}</div>}
     </Dialog>
@@ -207,7 +212,9 @@ export default function SectionView({ summary, section, goldName, onMove }: { su
     return (
       <div className="card">
         <Empty icon={section.icon} title={`Nothing in ${section.name} yet`}>
-          <md-filled-tonal-button onClick={() => navigate(to("/data"), { state: { section: section.id } })}>Bring it in</md-filled-tonal-button>
+          <Button variant="tonal" onClick={() => navigate(to("/data"), { state: { section: section.id } })}>
+            Bring it in
+          </Button>
         </Empty>
       </div>
     );
@@ -285,9 +292,7 @@ export default function SectionView({ summary, section, goldName, onMove }: { su
               desc={sort.desc}
               onChange={(key) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== "name" }))}
             />
-            <md-icon-button onClick={() => setQuery(query === null ? "" : null)} aria-label={`Search ${section.name}`} title="Search">
-              <md-icon>{query === null ? "search" : "search_off"}</md-icon>
-            </md-icon-button>
+            <IconButton onClick={() => setQuery(query === null ? "" : null)} aria-label={`Search ${section.name}`} title="Search" icon={<Icon>{query === null ? "search" : "search_off"}</Icon>} />
           </div>
         </CardHead>
         {query !== null && (
@@ -337,9 +342,9 @@ export default function SectionView({ summary, section, goldName, onMove }: { su
           })}
         </div>
         {rows.length > PAGE && (
-          <md-text-button className="adder-b" onClick={() => setAll(!all)}>
+          <Button variant="text" className="adder-b" onClick={() => setAll(!all)}>
             {all ? "Show fewer" : `Show all ${rows.length}`}
-          </md-text-button>
+          </Button>
         )}
       </div>
       {open && (

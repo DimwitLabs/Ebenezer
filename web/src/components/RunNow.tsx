@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { del, post, type Job, type JobRun } from "../lib/api";
@@ -85,23 +86,18 @@ export default function RunNow({ job, onDone, label = "Run now", disabled, icon 
   };
   if (job?.running) {
     return (
-      <md-outlined-button onClick={stop}>
-        <md-icon slot="icon">stop</md-icon>Stop
-      </md-outlined-button>
+      <Button variant="outlined" onClick={stop} icon={<Icon>stop</Icon>}>
+        Stop
+      </Button>
     );
   }
   if (icon) {
-    return (
-      <md-icon-button onClick={run} disabled={!job || running || disabled} aria-label={label} title={label}>
-        <md-icon>play_arrow</md-icon>
-      </md-icon-button>
-    );
+    return <IconButton size="xs" onClick={run} disabled={!job || running || disabled} aria-label={label} title={label} icon={<Icon>play_arrow</Icon>} />;
   }
   return (
-    <md-filled-tonal-button onClick={run} disabled={!job || running || disabled}>
-      <md-icon slot="icon">play_arrow</md-icon>
+    <Button variant="tonal" onClick={run} disabled={!job || running || disabled} icon={<Icon>play_arrow</Icon>}>
       {starting ? "Starting" : label}
-    </md-filled-tonal-button>
+    </Button>
   );
 }
 

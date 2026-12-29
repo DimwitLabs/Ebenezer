@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import type { NewsDigest } from "../lib/api";
@@ -29,10 +30,9 @@ export default function NewsRead({ read }: { read: NewsDigest | null }) {
         {boldParts(read.text).map((part, i) => (part.bold ? <b key={i}>{part.text}</b> : part.text))}
       </p>
       {long && (
-        <md-text-button onClick={() => setOpen(!open)} aria-expanded={open}>
-          <md-icon slot="icon">{open ? "expand_less" : "expand_more"}</md-icon>
+        <Button variant="text" size="xs" onClick={() => setOpen(!open)} aria-expanded={open} icon={<Icon>{open ? "expand_less" : "expand_more"}</Icon>}>
           {open ? "Less" : "More"}
-        </md-text-button>
+        </Button>
       )}
       {seeing && <SeesDialog help="The plain text sent to the model to write this read, along with your instructions from Settings." text={read.sees} onClose={() => setSeeing(false)} />}
     </div>

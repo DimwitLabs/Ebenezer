@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -70,9 +71,7 @@ function PolicyCard({ p, onEdit }: { p: Policy; onEdit: () => void }) {
   return (
     <div className="pcard">
       <ListRow icon={ICON[p.type] ?? "shield"} title={p.name} sub={[p.type, p.insurer].filter(Boolean).join(" · ")}>
-        <md-icon-button onClick={onEdit} aria-label={`Change ${p.name} in Data`}>
-          <md-icon>edit</md-icon>
-        </md-icon-button>
+        <IconButton onClick={onEdit} aria-label={`Change ${p.name} in Data`} icon={<Icon>edit</Icon>} />
       </ListRow>
       <b className="pcard-v num">
         <Amount n={p.cover} />
@@ -96,7 +95,9 @@ export default function Policies({ section, summary }: { section: Section; summa
     return (
       <div className="card">
         <Empty icon={section.icon} title="No policies yet">
-          <md-filled-tonal-button onClick={() => navigate(to("/data"), { state: { section: section.id, action: "add" } })}>Add a policy</md-filled-tonal-button>
+          <Button variant="tonal" onClick={() => navigate(to("/data"), { state: { section: section.id, action: "add" } })}>
+            Add a policy
+          </Button>
         </Empty>
       </div>
     );

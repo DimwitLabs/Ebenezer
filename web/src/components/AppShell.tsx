@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -148,13 +149,23 @@ export default function AppShell() {
       <div className="main">
         <header className="bar">
           <span className="anchor">
-            <md-outlined-button id="pf-anchor" className="pf" aria-haspopup="menu" onClick={toggleMenu} aria-label="Switch portfolio">
-              <span slot="icon" className="pfi ms" style={{ "--sw": portfolio?.color } as CSSProperties}>
-                {portfolio?.icon ?? "account_balance_wallet"}
-              </span>
+            <Button
+              variant="outlined"
+              size="xs"
+              id="pf-anchor"
+              className="pf"
+              aria-haspopup="menu"
+              onClick={toggleMenu}
+              aria-label="Switch portfolio"
+              icon={
+                <span className="pfi ms" style={{ "--sw": portfolio?.color } as CSSProperties}>
+                  {portfolio?.icon ?? "account_balance_wallet"}
+                </span>
+              }
+            >
               <span className="pfn">{portfolio?.name ?? "Portfolio"}</span>
-              <md-icon className="caret">unfold_more</md-icon>
-            </md-outlined-button>
+              <Icon className="caret">unfold_more</Icon>
+            </Button>
             <md-menu ref={menu} anchor="pf-anchor" positioning="popover" className="pfmenu">
               {portfolios.map((p) => (
                 <md-menu-item key={p.id} selected={p.id === portfolio?.id} onClick={() => switchTo(p.id)}>
@@ -166,17 +177,17 @@ export default function AppShell() {
                     {p.settings.parts?.length ? `${p.settings.parts.length} portfolios` : people(p.people ?? [], user?.name)}
                     {worth[p.id] !== undefined && (worth[p.id] === 0 ? " · nothing in it yet" : ` · ${short(worth[p.id])}`)}
                   </div>
-                  {p.id === portfolio?.id && <md-icon slot="end">check</md-icon>}
+                  {p.id === portfolio?.id && <Icon slot="end">check</Icon>}
                 </md-menu-item>
               ))}
               <md-divider role="separator" />
               <md-menu-item onClick={() => navigate("/welcome")}>
-                <md-icon slot="start">add</md-icon>
+                <Icon slot="start">add</Icon>
                 <div slot="headline">New portfolio</div>
               </md-menu-item>
               {portfolios.filter((p) => !p.settings.parts?.length).length >= 2 && (
                 <md-menu-item onClick={() => setGrouping(true)}>
-                  <md-icon slot="start">join</md-icon>
+                  <Icon slot="start">join</Icon>
                   <div slot="headline">New grouped portfolio</div>
                 </md-menu-item>
               )}
@@ -188,18 +199,16 @@ export default function AppShell() {
             </Badge>
           )}
           <div className="r">
-            <md-icon-button className="admin-btn" onClick={() => navigate("/admin")} aria-label="Your account and this Ebenezer" title="Your account and this Ebenezer">
-              <md-icon>{user?.isOwner ? "admin_panel_settings" : "person"}</md-icon>
-            </md-icon-button>
-            <md-icon-button onClick={() => setReporting(true)} aria-label="Report a bug" title="Report a bug">
-              <md-icon>bug_report</md-icon>
-            </md-icon-button>
-            <md-icon-button onClick={cycleTheme} aria-label={`Theme: ${theme}`} title={`Theme: ${theme}`}>
-              <md-icon>{THEME_ICON[theme]}</md-icon>
-            </md-icon-button>
-            <md-icon-button onClick={signOut} aria-label="Sign out" title="Sign out">
-              <md-icon>logout</md-icon>
-            </md-icon-button>
+            <IconButton
+              className="admin-btn"
+              onClick={() => navigate("/admin")}
+              aria-label="Your account and this Ebenezer"
+              title="Your account and this Ebenezer"
+              icon={<Icon>{user?.isOwner ? "admin_panel_settings" : "person"}</Icon>}
+            />
+            <IconButton onClick={() => setReporting(true)} aria-label="Report a bug" title="Report a bug" icon={<Icon>bug_report</Icon>} />
+            <IconButton onClick={cycleTheme} aria-label={`Theme: ${theme}`} title={`Theme: ${theme}`} icon={<Icon>{THEME_ICON[theme]}</Icon>} />
+            <IconButton onClick={signOut} aria-label="Sign out" title="Sign out" icon={<Icon>logout</Icon>} />
           </div>
         </header>
         <main className="view">

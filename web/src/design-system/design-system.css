@@ -223,7 +223,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .ydw-dialog { background: var(--card); }
 .ydw-dialog-footer { align-items: center; }
 .ydw-dialog-body { color: var(--md-sys-color-on-surface); }
-.dlg-b > :last-child { margin-bottom: 0; }
+.dlg-b > :last-child:not(dialog) { margin-bottom: 0; }
 :is(.ydw-dialog-footer, .ydw-dialog-actions) .l { margin-right: auto; }
 :is(.ydw-dialog-footer, .ydw-dialog-actions) span.l { font-size: 0.8125rem; color: var(--text2); }
 /* On a phone a footer's buttons share the row, and one alone fills it. */

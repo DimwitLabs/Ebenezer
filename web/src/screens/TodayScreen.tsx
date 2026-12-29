@@ -243,19 +243,19 @@ function WealthTiles({ summary, minDays }: { summary: Summary; minDays: number }
   const wait = r.days === 0 ? "no dated money in yet" : `shows after ${minDays} days, at ${r.days}`;
   return (
     <>
-      <Stat className="card tile s3" label="Wealth XIRR" value={ready ? pct(r.xirr) : "—"} tone={ready ? tone(r.xirr) : undefined} sub={ready ? "a year, every rupee counted" : wait} />
+      <Stat className="s3" label="Wealth XIRR" value={ready ? pct(r.xirr) : "—"} tone={ready ? tone(r.xirr) : undefined} sub={ready ? "a year, every rupee counted" : wait} />
       <Stat
-        className="card tile s3"
+        className="s3"
         label={`Same money in ${summary.benchmark}`}
         value={ready ? pct(r.benchmark) : "—"}
         tone={ready ? tone(r.benchmark) : undefined}
         sub={ready ? "a year, on the same days" : wait}
       />
-      <Stat className="card tile s3" label={`After ${r.inflation}% inflation`} value={ready ? pct(real) : "—"} tone={ready ? tone(real) : undefined} sub={ready ? "a year, in today's rupees" : wait} />
+      <Stat className="s3" label={`After ${r.inflation}% inflation`} value={ready ? pct(real) : "—"} tone={ready ? tone(real) : undefined} sub={ready ? "a year, in today's rupees" : wait} />
       {summary.liabilities > 0 ? (
-        <Stat className="card tile s3" label="You owe" value={<Amount n={summary.liabilities} />} sub={`against ${short(summary.assets)} owned`} />
+        <Stat className="s3" label="You owe" value={<Amount n={summary.liabilities} />} sub={`against ${short(summary.assets)} owned`} />
       ) : (
-        <Stat className="card tile s3" label="You own" value={<Amount n={summary.assets} />} sub="nothing owed" />
+        <Stat className="s3" label="You own" value={<Amount n={summary.assets} />} sub="nothing owed" />
       )}
     </>
   );

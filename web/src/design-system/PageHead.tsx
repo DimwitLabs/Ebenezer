@@ -5,7 +5,7 @@ export function PageHead({ title, status, className, children }: { title: ReactN
     <div className={`head${className ? ` ${className}` : ""}`}>
       <div>
         <h1>{title}</h1>
-        {status && <p className="status">{status}</p>}
+        {status && <div className="status">{status}</div>}
       </div>
       {children && <div className="acts">{children}</div>}
     </div>

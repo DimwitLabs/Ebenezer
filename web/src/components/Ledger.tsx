@@ -21,9 +21,7 @@ export function Pick({ methods, chosen, onPick }: { methods: Method[]; chosen?: 
   return (
     <div className={`paypick${chosen ? " done" : ""}`}>
       {methods.map((m) => (
-        <button key={m.key} type="button" className={chosen === m.key ? "on" : ""} disabled={!!chosen} onClick={() => onPick(m.key)}>
-          <md-ripple />
-          <md-focus-ring />
+        <button key={m.key} type="button" className={`ydw-state ydw-focus${chosen === m.key ? " on" : ""}`} disabled={!!chosen} onClick={() => onPick(m.key)}>
           <span className="ms" aria-hidden="true">
             {METHOD_ICON[m.kind]}
           </span>

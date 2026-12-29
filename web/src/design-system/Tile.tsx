@@ -20,9 +20,7 @@ export function Tile({
   children?: ReactNode;
 }) {
   return (
-    <button type="button" className={`ptile${add ? " add" : ""}`} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
-      <md-ripple disabled={disabled} />
-      <md-focus-ring />
+    <button type="button" className={`ptile${add ? " add" : ""} ydw-state ydw-focus`} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
       {children}
       <span className="ms big" aria-hidden="true">
         {icon}

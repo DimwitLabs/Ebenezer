@@ -34,17 +34,13 @@ export function Item({ icon, title, detail, children, tone, className, chevron, 
   );
   if (href)
     return (
-      <a className={cls} href={href} target="_blank" rel="noreferrer noopener" onClick={onClick} onAuxClick={(e) => e.button === 1 && onClick?.()}>
-        <md-ripple />
-        <md-focus-ring />
+      <a className={`${cls} ydw-state ydw-focus`} href={href} target="_blank" rel="noreferrer noopener" onClick={onClick} onAuxClick={(e) => e.button === 1 && onClick?.()}>
         {body}
       </a>
     );
   if (!onClick) return <div className={cls}>{body}</div>;
   return (
-    <button type="button" className={cls} onClick={onClick}>
-      <md-ripple />
-      <md-focus-ring />
+    <button type="button" className={`${cls} ydw-state ydw-focus`} onClick={onClick}>
       {body}
     </button>
   );

@@ -110,9 +110,7 @@ export default function CategoryDialog({ e, onClose, onSaved }: { e: Expenses; o
                 <Editor e={e} c={c} onDone={() => setOpen(null)} onSaved={onSaved} />
               </div>
             ) : (
-              <button key={c.name} type="button" className="cat" onClick={() => setOpen(c.name)}>
-                <md-ripple />
-                <md-focus-ring />
+              <button key={c.name} type="button" className="cat ydw-state ydw-focus" onClick={() => setOpen(c.name)}>
                 <CategoryIcon e={e} name={c.name} small />
                 <span>
                   <b>{c.name}</b>

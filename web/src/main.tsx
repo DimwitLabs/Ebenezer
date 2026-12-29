@@ -4,7 +4,6 @@ import "./design-system/layers.css";
 import "@dimwitlabs/youdimwit/styles.css";
 import "./design-system/design-system.css";
 import "./styles.css";
-import "./lib/md";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

@@ -16,7 +16,6 @@ interface Props {
 function Head({ icon, title, summary, badge, chevron }: { icon: string; title: string; summary?: string; badge?: string; chevron: string }) {
   return (
     <>
-      <md-focus-ring />
       <span className="fold-i ms" aria-hidden="true">
         {icon}
       </span>
@@ -45,14 +44,14 @@ export default function Fold({ id = "", icon, title, summary, badge, to, childre
   if (to)
     return (
       <section className="card fold">
-        <Link to={to} className="fold-t">
+        <Link to={to} className="fold-t ydw-state ydw-focus">
           <Head icon={icon} title={title} summary={summary} badge={badge} chevron="chevron_right" />
         </Link>
       </section>
     );
   return (
     <section className={`card fold${open ? " open" : ""}`} id={id}>
-      <button type="button" className="fold-t" id={`${id}-t`} aria-expanded={open} aria-controls={`${id}-b`} onClick={() => setOpen(!open)}>
+      <button type="button" className="fold-t ydw-state ydw-focus" id={`${id}-t`} aria-expanded={open} aria-controls={`${id}-b`} onClick={() => setOpen(!open)}>
         <Head icon={icon} title={title} summary={summary} badge={badge} chevron="expand_more" />
       </button>
       {open && (

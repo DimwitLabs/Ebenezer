@@ -140,9 +140,7 @@ export default function ReportCard({ jobs, smtpReady }: { jobs: ReturnType<typeo
               <p className="help">Pick one and it joins the end of the report.</p>
               <div className="picks">
                 {rest.map((x) => (
-                  <button key={x.key} type="button" aria-label={`Add ${x.title}`} onClick={(e) => pick(e.currentTarget, x.key)}>
-                    <md-ripple />
-                    <md-focus-ring />
+                  <button className="ydw-state ydw-focus" key={x.key} type="button" aria-label={`Add ${x.title}`} onClick={(e) => pick(e.currentTarget, x.key)}>
                     <span className="ms ord-i" aria-hidden="true">
                       {x.icon}
                     </span>

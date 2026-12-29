@@ -35,8 +35,7 @@ export function PhoneTabs({ show, onShow }: { show: Show | "cards"; onShow: (s: 
   return (
     <div className="ptabs" role="tablist">
       {tabs.map(([k, l]) => (
-        <button key={k} type="button" role="tab" aria-selected={show === k} className={show === k ? "on" : ""} onClick={() => onShow(k)}>
-          <md-ripple />
+        <button key={k} type="button" role="tab" aria-selected={show === k} className={`ydw-state ydw-focus${show === k ? " on" : ""}`} onClick={() => onShow(k)}>
           {l}
         </button>
       ))}

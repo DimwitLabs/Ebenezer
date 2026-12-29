@@ -370,13 +370,12 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
             <button
               key={p.name}
               type="button"
-              className={`bb${r >= 40 ? " lg" : ""}${bare ? " bare" : ""}${p.name === sel ? " on" : ""}${gone ? " gone" : ""}`}
+              className={`bb${r >= 40 ? " lg" : ""}${bare ? " bare" : ""}${p.name === sel ? " on" : ""}${gone ? " gone" : ""} ydw-state ydw-focus`}
               inert={gone}
               style={{ width: r * 2, height: r * 2, transform: `translate(${x - r}px, ${y - r}px)`, ["--c" as string]: colorOf(p.name), ["--on-c" as string]: inkOn(colorOf(p.name)) }}
               title={`${p.name}: ${p.n} ${p.n === 1 ? "spend" : "spends"}, usually ${money(p.a)}, ${money(p.t)} in all`}
               onClick={() => setSel(p.name === sel ? null : p.name)}
             >
-              <md-focus-ring />
               <span className="ms" aria-hidden="true">
                 {iconOf(categories, p.name)}
               </span>

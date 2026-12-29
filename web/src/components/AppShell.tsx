@@ -102,11 +102,9 @@ export default function AppShell() {
               to={to(n.to)}
               end={n.to === "/" || n.end}
               viewTransition
-              className={({ isActive }) => (isActive ? "active" : n.end && pathname.endsWith("/expenses/cards") ? "parent" : "")}
+              className={({ isActive }) => `ydw-focus${isActive ? " active" : n.end && pathname.endsWith("/expenses/cards") ? " parent" : ""}`}
             >
-              <span className="ind">
-                <md-ripple htmlFor={n.id} />
-                <md-focus-ring htmlFor={n.id} />
+              <span className="ind ydw-state">
                 <span className="ms" aria-hidden="true">
                   {n.icon}
                 </span>
@@ -116,9 +114,7 @@ export default function AppShell() {
           ))}
         </nav>
         <div className="spacer" />
-        <button type="button" id="nav-guard" className="guard" onClick={() => setKeeping(true)} title="How your data is kept">
-          <md-ripple htmlFor="nav-guard" />
-          <md-focus-ring htmlFor="nav-guard" />
+        <button type="button" id="nav-guard" className="guard ydw-state ydw-focus" onClick={() => setKeeping(true)} title="How your data is kept">
           <span className="ms" aria-hidden="true">
             shield_lock
           </span>
@@ -127,10 +123,8 @@ export default function AppShell() {
             <span>How your data is kept</span>
           </span>
         </button>
-        <NavLink to="/admin" id="nav-admin" viewTransition className={({ isActive }) => `who${isActive ? " active" : ""}`} title="Your account and this Ebenezer">
-          <span className="ind">
-            <md-ripple htmlFor="nav-admin" />
-            <md-focus-ring htmlFor="nav-admin" />
+        <NavLink to="/admin" id="nav-admin" viewTransition className={({ isActive }) => `who ydw-focus${isActive ? " active" : ""}`} title="Your account and this Ebenezer">
+          <span className="ind ydw-state">
             <span className="ms" aria-hidden="true">
               {user?.isOwner ? "admin_panel_settings" : "person"}
             </span>

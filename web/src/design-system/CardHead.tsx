@@ -19,8 +19,7 @@ export function CardHead({ title, help, fold, children }: { title: ReactNode; he
           if (!(e.target as Element).closest("button, a, [role=button], md-icon-button, md-filled-tonal-button, md-text-button, md-filled-button, md-outlined-button")) fold.onToggle();
         }}
       >
-        <button type="button" className="ch-t" aria-expanded={fold.open} aria-controls={fold.id} onClick={fold.onToggle}>
-          <md-focus-ring />
+        <button type="button" className="ch-t ydw-state ydw-focus" aria-expanded={fold.open} aria-controls={fold.id} onClick={fold.onToggle}>
           <span className="ms ch-c" aria-hidden="true">
             expand_more
           </span>

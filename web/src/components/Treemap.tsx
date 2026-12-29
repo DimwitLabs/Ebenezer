@@ -110,13 +110,12 @@ export default function Treemap({ blocks, noun, selected, onToggle }: { blocks: 
           <button
             key={b.key}
             type="button"
-            className={`tblock${on ? " on" : selected.size ? " dim" : ""}`}
+            className={`tblock${on ? " on" : selected.size ? " dim" : ""} ydw-state ydw-focus`}
             aria-pressed={on}
             title={`${b.label} · ${pc}% · ${short(b.value)}${count}`}
             onClick={() => onToggle(b.key)}
             style={{ left: x, top: y, width: w, height: h, ["--h" as string]: (i * 47 + 150) % 360, ["--i" as string]: i, ["--big" as string]: `${big}px`, ["--name" as string]: `${name}px` }}
           >
-            <md-focus-ring />
             {roomy && <b>{b.label}</b>}
             {(roomy || fits) && (
               <span>

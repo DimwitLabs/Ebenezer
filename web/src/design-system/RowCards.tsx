@@ -21,8 +21,7 @@ export function RowCards({ cards }: { cards: RowCard[] }) {
         return (
           <li key={c.key} className={[on && "open", c.pick && "pick", c.pick?.on && "on"].filter(Boolean).join(" ") || undefined}>
             {c.pick && <Checkbox checked={c.pick.on} aria-label={c.pick.label} onChange={c.pick.toggle} />}
-            <button type="button" className="rc-head" aria-expanded={on} onClick={() => setOpen(on ? null : c.key)}>
-              <md-ripple />
+            <button type="button" className="rc-head ydw-state ydw-focus" aria-expanded={on} onClick={() => setOpen(on ? null : c.key)}>
               <span className="rc-main">
                 {c.title}
                 {c.meta && <span className="rc-meta">{c.meta}</span>}

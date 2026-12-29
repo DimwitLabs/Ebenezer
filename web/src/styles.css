@@ -9,19 +9,19 @@
   color: var(--text2); text-decoration: none; font-size: 0.75rem; font-weight: 500; line-height: 1rem; letter-spacing: normal;
   -webkit-tap-highlight-color: transparent;
 }
-.nav .ind { position: relative; width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; --md-focus-ring-shape: 16px; }
+.nav .ind { position: relative; width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
 .nav .ms { font-size: 1.5rem; }
 .nav a.active { color: var(--text); font-weight: 700; }
 .nav a.active .ind { background: var(--sc); color: var(--on-sc); }
 .nav a.active .ms { font-variation-settings: "FILL" 1, "wght" 400, "opsz" 24; }
 .brand .word small { font-size: 0.6875rem; line-height: 1rem; font-weight: 500; letter-spacing: 0; color: var(--text3); }
-.guard { position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; margin-bottom: 12px; border-radius: 16px; background: var(--note); color: var(--noteink); --md-focus-ring-shape: 16px; }
+.guard { position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; margin-bottom: 12px; border-radius: 16px; background: var(--note); color: var(--noteink); }
 .guard .ms { font-size: 1.25rem; }
 .guard .lbl { display: none; }
 .guard b { display: block; font-size: 0.8125rem; font-weight: 650; line-height: 1.125rem; }
 .guard b + span { font-size: 0.6875rem; line-height: 1rem; opacity: 0.9; }
 .who { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 0 6px; color: var(--text2); font-size: 0.75rem; font-weight: 500; line-height: 1rem; text-align: center; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.who .ind { position: relative; width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; --md-focus-ring-shape: 16px; }
+.who .ind { position: relative; width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
 .who .ms { font-size: 1.5rem; }
 .who.active { color: var(--text); font-weight: 700; }
 .who.active .ind { background: var(--sc); color: var(--on-sc); }
@@ -30,6 +30,8 @@
 .main { min-width: 0; display: flex; flex-direction: column; overflow-x: clip; }
 .bar { position: sticky; top: 0; z-index: 15; width: 100%; max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 20px 0 28px; background: var(--bg); }
 .bar .r { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+/* The whole destination is the target, so its indicator answers a hover anywhere on it. */
+:is(.nav a, .who):hover .ind::before { opacity: var(--md-sys-state-hover-state-layer-opacity); }
 .anchor { position: relative; min-width: 0; }
 .pf { max-width: min(60vw, 360px); --pad: 10px; padding-inline-start: 6px; --icon: 1rem; color: var(--md-sys-color-on-surface); font-weight: 500; }
 .pf .caret { --ydw-icon-size: 1.125rem; margin: 0 -2px 0 4px; vertical-align: middle; color: var(--md-sys-color-on-surface-variant); }
@@ -48,14 +50,14 @@
   .brand { padding: 0 16px; }
   .brand .word { display: flex; flex-direction: column; }
   .nav { gap: 4px; }
-  .nav a { position: relative; flex-direction: row; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 28px; font-size: 0.875rem; line-height: 1.25rem; --md-focus-ring-shape: 28px; }
+  .nav a { position: relative; flex-direction: row; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 28px; font-size: 0.875rem; line-height: 1.25rem; }
   /* The ripple fills the whole row but takes its corners from .ind, so .ind carries the row's. */
   .nav .ind { position: static; width: 24px; height: 24px; border-radius: 28px; background: none !important; }
   .nav a.active { background: var(--sc); color: var(--on-sc); }
-  .who { flex-direction: row; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 28px; font-size: 0.875rem; line-height: 1.25rem; text-align: left; --md-focus-ring-shape: 28px; }
+  .who { flex-direction: row; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 28px; font-size: 0.875rem; line-height: 1.25rem; text-align: left; }
   .who .ind { position: static; width: 24px; height: 24px; border-radius: 28px; background: none !important; }
   .who.active { background: var(--sc); color: var(--on-sc); }
-  .guard { width: auto; height: auto; gap: 12px; justify-content: flex-start; padding: 10px 16px; border-radius: 18px; margin-bottom: 8px; text-align: left; --md-focus-ring-shape: 18px; }
+  .guard { width: auto; height: auto; gap: 12px; justify-content: flex-start; padding: 10px 16px; border-radius: 18px; margin-bottom: 8px; text-align: left; }
   .guard .lbl { display: block; }
 }
 
@@ -259,7 +261,7 @@
 .builder > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .picks { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 8px; padding: 6px 0 10px; max-width: 560px; }
 @container (min-width: 720px) { .builder > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start; } }
-.picks button { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 16px; background: none; color: var(--text); text-align: left; cursor: pointer; --md-focus-ring-shape: 16px; }
+.picks button { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 16px; background: none; color: var(--text); text-align: left; cursor: pointer; }
 .picks button > .ms:last-child { flex: none; font-size: 1.25rem; color: var(--accent); }
 .ord-h { display: grid; place-items: center; flex: none; width: 40px; height: 48px; border: 0; border-radius: 12px; padding: 0; background: none; color: inherit; cursor: grab; touch-action: none; }
 .ord-h:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -432,7 +434,7 @@ td.num .fixin { text-align: right; }
 .under .fld.time { max-width: 220px; }
 
 .tmap { position: relative; border-radius: 16px; overflow: hidden; }
-.tblock { position: absolute; border: 2px solid var(--card); border-radius: 12px; padding: clamp(6px, 1vw, 14px); display: flex; flex-direction: column; justify-content: space-between; gap: 4px; text-align: left; font: inherit; overflow: hidden; cursor: pointer; --md-focus-ring-shape: 12px;
+.tblock { position: absolute; border: 2px solid var(--card); border-radius: 12px; padding: clamp(6px, 1vw, 14px); display: flex; flex-direction: column; justify-content: space-between; gap: 4px; text-align: left; font: inherit; overflow: hidden; cursor: pointer;
   background: light-dark(oklch(0.87 0.07 var(--h)), oklch(0.4 0.07 var(--h))); color: light-dark(oklch(0.28 0.07 var(--h)), oklch(0.93 0.04 var(--h))); transition: opacity 0.15s, background 0.15s; }
 .tblock:hover { background: light-dark(oklch(0.82 0.09 var(--h)), oklch(0.45 0.09 var(--h))); }
 .tblock.on { background: light-dark(oklch(0.6 0.13 var(--h)), oklch(0.7 0.12 var(--h))); color: light-dark(var(--on-swatch), oklch(0.2 0.05 var(--h))); }
@@ -472,7 +474,7 @@ td.num .fixin { text-align: right; }
 .undo { align-self: flex-start; margin-top: 4px; }
 .ask-pay { margin-top: 12px; }
 .paypick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.paypick button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 10px; border-radius: 8px; background: var(--card); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.8125rem; font-weight: 500; --md-focus-ring-shape: 8px; }
+.paypick button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 10px; border-radius: 8px; background: var(--card); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.8125rem; font-weight: 500; }
 .paypick button .ms { font-size: 1rem; color: var(--text2); }
 .paypick button.on { background: var(--sc); color: var(--on-sc); box-shadow: none; }
 .paypick.done button:not(.on) { display: none; }
@@ -562,7 +564,7 @@ td.num .fixin { text-align: right; }
 .fb div span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc + .fb { margin-top: 14px; }
 .bl { position: absolute; inset: 0; pointer-events: none; }
-.bb { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--c); color: var(--on-c); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; pointer-events: auto; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform var(--spring-slow-dur) var(--spring-slow), width var(--spring-slow-dur) var(--spring-slow), height var(--spring-slow-dur) var(--spring-slow), box-shadow 0.2s, scale var(--spring-slow-dur) var(--spring-slow), opacity 0.2s; --md-focus-ring-shape: 50%; }
+.bb { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--c); color: var(--on-c); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; pointer-events: auto; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform var(--spring-slow-dur) var(--spring-slow), width var(--spring-slow-dur) var(--spring-slow), height var(--spring-slow-dur) var(--spring-slow), box-shadow 0.2s, scale var(--spring-slow-dur) var(--spring-slow), opacity 0.2s; }
 .bb.gone { scale: 0; opacity: 0; }
 @starting-style { .bb { scale: 0; opacity: 0; } }
 .bb:hover { box-shadow: 0 4px 12px rgb(0 0 0 / 22%); }
@@ -589,7 +591,7 @@ td.num .fixin { text-align: right; }
 .tick:last-of-type { translate: -100% 0; }
 
 .cats { display: flex; flex-direction: column; gap: 4px; }
-.cat { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-radius: 16px; text-align: left; --md-focus-ring-shape: 16px; }
+.cat { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-radius: 16px; text-align: left; }
 .cat > span:nth-of-type(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cat > .ms { color: var(--text3); font-size: 1.125rem; }
 .cat.on { flex-direction: column; align-items: stretch; background: var(--surface); padding: 12px 16px 16px; }
@@ -670,7 +672,7 @@ td.num .fixin { text-align: right; }
 .perks-from { gap: 12px; padding: 12px 0 0; border-top: 1px solid var(--line); }
 .perks-from .item-i { width: 36px; height: 36px; }
 .perks-from .ydw-icon-button { margin-right: -8px; }
-.cards .ptile.add { box-shadow: none; border: 2px dashed var(--line); border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; color: var(--text2); --md-focus-ring-shape: 28px; }
+.cards .ptile.add { box-shadow: none; border: 2px dashed var(--line); border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; color: var(--text2); }
 .cards .ptile.add .ms.big { background: none; color: var(--accent); font-size: 2rem; }
 .cards .ptile.add b { font-weight: 500; font-size: 0.875rem; }
 .cards .ptile.add .h { min-height: 0; max-width: 220px; }

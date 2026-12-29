@@ -43,9 +43,7 @@ export function ListRow({
   );
   if (!onClick) return <div className="hrow">{body}</div>;
   return (
-    <button type="button" className="hrow" onClick={onClick}>
-      <md-ripple />
-      <md-focus-ring />
+    <button type="button" className="hrow ydw-state ydw-focus" onClick={onClick}>
       {body}
     </button>
   );

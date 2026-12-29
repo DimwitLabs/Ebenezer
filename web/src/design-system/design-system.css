@@ -20,8 +20,6 @@ body {
   a { color: inherit; }
   :is(button, a):focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 }
-/* Buttons that carry an md-focus-ring draw their own. */
-:is(button, a):has(> md-focus-ring):focus-visible { outline: none; }
 h1, h2, h3, h4, p { margin: 0; }
 .num { font-variant-numeric: tabular-nums; }
 .dim { color: var(--text2); }
@@ -75,7 +73,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .chips { margin-bottom: 16px; }
 .ydw-tabs.tabs { margin-bottom: 20px; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 320px; }
-.days button { position: relative; aspect-ratio: 1; border-radius: 50%; font-size: 0.875rem; font-weight: 500; color: var(--text2); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); --md-focus-ring-shape: 50%; }
+.days button { position: relative; aspect-ratio: 1; border-radius: 50%; font-size: 0.875rem; font-weight: 500; color: var(--text2); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); }
 .days button[aria-pressed="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: none; }
 
 .head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
@@ -116,7 +114,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .card-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; min-height: 40px; }
 .card-h h3 { font-family: var(--brand); font-size: 1.125rem; line-height: 1.5rem; font-weight: var(--brand-weight); letter-spacing: -0.1px; }
 .card-h .help { margin-top: 2px; }
-.ch-t { flex: 0 1 auto; min-width: 0; position: relative; display: flex; align-items: flex-start; gap: 8px; text-align: left; color: inherit; --md-focus-ring-shape: 12px; }
+.ch-t { flex: 0 1 auto; min-width: 0; position: relative; display: flex; align-items: flex-start; gap: 8px; text-align: left; color: inherit; }
 /* The head reaches over the card's padding, so all of a folded card is one target, and it lifts as a whole; its own buttons keep their own hover. */
 .card-h.ch-fold { cursor: pointer; margin: -24px -24px -10px; padding: 24px; border-radius: 28px; }
 .card-h.ch-fold.shut { margin-bottom: -24px; }
@@ -225,7 +223,7 @@ td:has(> .compact), td:has(> md-checkbox) { padding-block: 6px; }
 .radio b { display: block; font-weight: 500; }
 .radio span span { font-size: 0.8125rem; color: var(--text2); }
 .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; margin-bottom: 8px; }
-.icons button { position: relative; height: 46px; border-radius: 14px; display: grid; place-items: center; color: var(--text2); --md-focus-ring-shape: 14px; }
+.icons button { position: relative; height: 46px; border-radius: 14px; display: grid; place-items: center; color: var(--text2); }
 .icons button[aria-pressed="true"] { background: var(--pc); color: var(--on-pc); }
 .frow { display: grid; grid-template-columns: minmax(0, 1fr) 150px 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .frow .fld.compact { min-width: 0; }
@@ -297,7 +295,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .ptile {
   position: relative; text-align: left; padding: 14px 16px; border-radius: 20px; background: var(--card);
   display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; grid-template-areas: "icon name chk" "icon hint chk"; column-gap: 14px; row-gap: 2px; align-items: center;
-  --md-focus-ring-shape: 20px;
+ 
 }
 .ptile[aria-pressed="true"] { background: var(--pc); color: var(--on-pc); }
 .ptile .ms.big { grid-area: icon; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.375rem; background: var(--sc); color: var(--on-sc); }
@@ -317,7 +315,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .fold { padding: 0; scroll-margin-top: 80px; }
 .fold-t {
   position: relative; width: 100%; display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 28px; text-align: left;
-  transition: background-color 0.15s; --md-focus-ring-shape: 28px;
+  transition: background-color 0.15s;
 }
 .fold-t:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
 .fold.open .fold-t { border-radius: 28px 28px 0 0; }
@@ -383,7 +381,7 @@ a.item { color: inherit; text-decoration: none; }
 /* A border would curl up the rounded corners of a link row, so its divider is drawn straight. */
 a.item:where(:has(~ .item)) { border-bottom: 0; }
 a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: auto 8px 0; border-bottom: 1px solid var(--line); }
-:where(button, a).item { position: relative; width: calc(100% + 16px); margin-inline: -8px; padding-inline: 8px; border-radius: 12px; text-align: left; --md-ripple-hover-opacity: 0.05; --md-focus-ring-shape: 12px; }
+:where(button, a).item { position: relative; width: calc(100% + 16px); margin-inline: -8px; padding-inline: 8px; border-radius: 12px; text-align: left; }
 .item-go { flex: none; color: var(--text2); }
 
 @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
@@ -446,12 +444,12 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 /* A connected button group, as Material 3 Expressive draws it: round ends, tight inner corners, and the picked one goes fully round. */
 /* The end radius is half the button height, not 999px: a radius too big for the box makes the browser shrink every corner, the small ones to nothing. */
 .seg { --seg-h: 36px; --seg-end: calc(var(--seg-h) / 2); --seg-in: 8px; display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 2px; width: fit-content; max-width: 100%; }
-.seg button { position: relative; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--text2); padding: 0 16px; min-height: var(--seg-h); background: var(--surface); border-radius: var(--seg-in); --md-focus-ring-shape: var(--seg-in); transition: background 0.15s ease, color 0.15s ease, border-radius 0.2s cubic-bezier(0.2, 0, 0, 1); }
+.seg button { position: relative; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--text2); padding: 0 16px; min-height: var(--seg-h); background: var(--surface); border-radius: var(--seg-in); transition: background 0.15s ease, color 0.15s ease, border-radius 0.2s cubic-bezier(0.2, 0, 0, 1); }
 .seg button:first-child { border-start-start-radius: var(--seg-end); border-end-start-radius: var(--seg-end); }
 .seg button:last-child { border-start-end-radius: var(--seg-end); border-end-end-radius: var(--seg-end); }
 .seg button:active { --seg-in: 4px; }
 .seg button:hover { color: var(--text); }
-.seg button[aria-checked="true"] { background: var(--pc); color: var(--on-pc); border-radius: var(--seg-end); --md-focus-ring-shape: var(--seg-end); }
+.seg button[aria-checked="true"] { background: var(--pc); color: var(--on-pc); border-radius: var(--seg-end); }
 .seg .ms { font-size: 1.125rem; }
 .seg svg { width: 18px; height: 18px; flex: none; }
 .seg.tones { --seg-h: 40px; width: 100%; grid-auto-columns: 1fr; }
@@ -467,7 +465,7 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .seg button[aria-checked="true"] .seg-n { background: var(--card); color: var(--text); }
 
 .hlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
-.hrow { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 12px; text-align: left; font: inherit; color: inherit; --md-ripple-hover-opacity: 0.05; --md-focus-ring-shape: 12px; }
+.hrow { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 12px; text-align: left; font: inherit; color: inherit; }
 .hrow::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
 .av { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.3px; background: var(--sc); color: var(--on-sc); }
 .ht { flex: 1; min-width: 0; }
@@ -493,7 +491,6 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .msg.me .bub { background: var(--pc); color: var(--on-pc); border-bottom-right-radius: 6px; }
 .msg.eb .bub { background: var(--note); color: var(--noteink); border-bottom-left-radius: 6px; }
 .bub.thinking { display: inline-flex; align-items: center; gap: 10px; color: var(--text2); }
-.bub.thinking md-circular-progress { --md-circular-progress-size: 24px; }
 .chat { display: flex; flex-direction: column; min-height: 0; padding: 24px 24px 16px; }
 .msgs { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; margin-right: -18px; padding-right: 12px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent; }
 .msgs .msg.eb { align-items: flex-start; }
@@ -508,7 +505,7 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .stage h2 { font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; margin-top: 16px; letter-spacing: -0.2px; }
 .stage > p { color: var(--text2); margin-top: 6px; max-width: 420px; line-height: 1.375rem; }
 .starters { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; margin-top: 16px; width: 100%; }
-.starters button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); text-align: left; --md-focus-ring-shape: 16px; }
+.starters button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
 .starters .ms { font-size: 1.25rem; color: var(--accent); }
 .compose { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; padding: 8px 8px 8px 20px; border-radius: 28px; background: var(--surface); flex: none; }
 .compose textarea { flex: 1; min-width: 0; border: 0; background: none; font: 400 1rem/1.5rem var(--sans); color: var(--text); resize: none; padding: 8px 0; outline: none; min-height: 40px; }

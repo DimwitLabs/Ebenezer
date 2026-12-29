@@ -4,7 +4,6 @@ import "../src/design-system/layers.css";
 import "@dimwitlabs/youdimwit/styles.css";
 import "../src/design-system/design-system.css";
 import "../src/styles.css";
-import "../src/lib/md";
 import "./demo.css";
 
 import { StrictMode } from "react";

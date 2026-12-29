@@ -1,4 +1,4 @@
-import { Button, Chip, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Chip, CircularProgress, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { composing } from "./Fields";
@@ -109,7 +109,7 @@ export function Thinking({ label }: { label: string }) {
     <div className="msg eb">
       <img src="/favicon.svg" alt="Ebenezer" />
       <div className="bub thinking">
-        <md-circular-progress indeterminate aria-hidden="true" />
+        <CircularProgress size={24} aria-label={label} />
         {label}
       </div>
     </div>
@@ -146,9 +146,7 @@ export function Stage({ heading, text, starters, onStarter, children }: { headin
       {children}
       <div className="starters">
         {starters.map((s) => (
-          <button key={s.text} type="button" onClick={() => onStarter(s.text)}>
-            <md-ripple />
-            <md-focus-ring />
+          <button className="ydw-state ydw-focus" key={s.text} type="button" onClick={() => onStarter(s.text)}>
             <span className="ms" aria-hidden="true">
               {s.icon}
             </span>

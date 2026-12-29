@@ -20,8 +20,7 @@ export function Segmented<K extends string>({
   return (
     <div className={`seg${className ? ` ${className}` : ""}`} role="radiogroup" aria-label={label}>
       {options.map(([k, l, name]) => (
-        <button key={k} type="button" role="radio" aria-checked={value === k} aria-label={name} title={name} onClick={() => onChange(k)}>
-          <md-focus-ring />
+        <button className="ydw-state ydw-focus" key={k} type="button" role="radio" aria-checked={value === k} aria-label={name} title={name} onClick={() => onChange(k)}>
           {l}
           {counts?.[k] !== undefined && <i className="seg-n">{counts[k]}</i>}
           {value === k && desc !== undefined && (

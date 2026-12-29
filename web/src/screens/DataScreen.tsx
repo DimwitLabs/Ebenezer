@@ -1,4 +1,4 @@
-import { Button, Checkbox, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Checkbox, DataTable, Icon, IconButton, SectionCard } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -187,6 +187,13 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
   );
 }
 
+const Figure = ({ value, sub }: { value: string; sub: string }) => (
+  <>
+    <b>{value}</b>
+    <span className="sm">{sub}</span>
+  </>
+);
+
 function Holdings({ holdings, open, onToggle }: { holdings: Holding[]; open: boolean; onToggle: () => void }) {
   const phone = usePhone();
   const held = holdings.filter((h) => h.quantity > 0);
@@ -208,57 +215,21 @@ function Holdings({ holdings, open, onToggle }: { holdings: Holding[]; open: boo
       />
       {open && (
         <div id="held-b">
-          {phone ? (
-            <RowCards
-              cards={held.map((h) => ({
-                key: h.key,
-                title: name(h),
-                meta: <>Since {date(h.firstDate)}</>,
-                figure: (
-                  <>
-                    <b>{money(h.cost)}</b>
-                    <span className="sm">{qty(h.quantity)} held</span>
-                  </>
-                ),
-                details: [
-                  ["ISIN", h.isin || <Badge tone="bad">none</Badge>],
-                  ["Realised", money(h.realised)],
-                ],
-              }))}
-            />
-          ) : (
-            <div className="tw">
-              <table className="dt">
-                <thead>
-                  <tr>
-                    <th className="l">Holding</th>
-                    <th className="l">ISIN</th>
-                    <th>Quantity</th>
-                    <th>Cost</th>
-                    <th>Realised</th>
-                    <th className="l">Since</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {held.map((h) => (
-                    <tr key={h.key}>
-                      <td className="l">
-                        <span className="nm">
-                          <Middle text={nameCase(h.name) || h.symbol} />
-                        </span>
-                        <span className="sm">{h.symbol}</span>
-                      </td>
-                      <td className="l">{h.isin || <Badge tone="bad">none</Badge>}</td>
-                      <td className="num">{qty(h.quantity)}</td>
-                      <td className="num">{money(h.cost)}</td>
-                      <td className="num">{money(h.realised)}</td>
-                      <td className="l">{date(h.firstDate)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataTable
+            label="Worked out from the rows"
+            variant="outlined"
+            narrow="cards"
+            rows={held}
+            rowKey={(h) => h.key}
+            columns={[
+              { key: "name", header: "Holding", role: "title", cell: name },
+              { key: "isin", header: "ISIN", cell: (h) => h.isin || <Badge tone="bad">none</Badge> },
+              { key: "quantity", header: "Quantity", numeric: true, role: "value", cell: (h) => (phone ? <Figure value={money(h.cost)} sub={`${qty(h.quantity)} held`} /> : qty(h.quantity)) },
+              ...(phone ? [] : [{ key: "cost", header: "Cost", numeric: true, cell: (h: Holding) => money(h.cost) }]),
+              { key: "realised", header: "Realised", numeric: true, cell: (h) => money(h.realised) },
+              { key: "firstDate", header: "Since", role: "meta", cell: (h) => (phone ? `Since ${date(h.firstDate)}` : date(h.firstDate)) },
+            ]}
+          />
         </div>
       )}
     </div>
@@ -503,8 +474,7 @@ export default function DataScreen() {
           {holdings && <Holdings holdings={held.data ?? []} open={heldOpen} onToggle={() => toggle(`${sid}:held`)} />}
           {!grouped && (
             <div className="grid">
-              <div className="card s6">
-                <CardHead title="Recent imports" />
+              <SectionCard className="card s6" title="Recent imports">
                 <div className="items">
                   {(imports.data ?? []).slice(0, 8).map((i) => (
                     <Item
@@ -529,9 +499,8 @@ export default function DataScreen() {
                   ))}
                 </div>
                 {(imports.data ?? []).length + (spendImports.data ?? []).length === 0 && <p className="help">Nothing imported yet.</p>}
-              </div>
-              <div className="card s6">
-                <CardHead title="Templates" />
+              </SectionCard>
+              <SectionCard className="card s6" title="Templates">
                 <div className="items">
                   {(templates.data ?? []).map((t) => (
                     <Item
@@ -545,7 +514,7 @@ export default function DataScreen() {
                   ))}
                 </div>
                 {(templates.data ?? []).length === 0 && <p className="help">Turn on Save as a template on the last step of an import to reuse its columns and rules next time.</p>}
-              </div>
+              </SectionCard>
             </div>
           )}
         </div>

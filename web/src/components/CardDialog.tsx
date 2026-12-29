@@ -247,24 +247,8 @@ export default function CardDialog({
                   value={kind}
                   onChange={setKind}
                   options={[
-                    [
-                      "credit",
-                      <>
-                        <span className="ms" aria-hidden="true">
-                          credit_card
-                        </span>
-                        Credit
-                      </>,
-                    ],
-                    [
-                      "charge",
-                      <>
-                        <span className="ms" aria-hidden="true">
-                          all_inclusive
-                        </span>
-                        Charge
-                      </>,
-                    ],
+                    ["credit", "Credit", <Icon>credit_card</Icon>],
+                    ["charge", "Charge", <Icon>all_inclusive</Icon>],
                   ]}
                 />
               </div>

@@ -1,7 +1,6 @@
+import { FoldCard, Icon, Tag } from "@dimwitlabs/youdimwit";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-
-import { Badge } from "./Badge";
 
 interface Props {
   id?: string;
@@ -13,24 +12,6 @@ interface Props {
   children?: ReactNode;
 }
 
-function Head({ icon, title, summary, badge, chevron }: { icon: string; title: string; summary?: string; badge?: string; chevron: string }) {
-  return (
-    <>
-      <span className="fold-i ms" aria-hidden="true">
-        {icon}
-      </span>
-      <span className="tt">
-        <h3>{title}</h3>
-        {summary && <span className="sum">{summary}</span>}
-      </span>
-      {badge && <Badge tone="bad">{badge}</Badge>}
-      <span className="chev ms" aria-hidden="true">
-        {chevron}
-      </span>
-    </>
-  );
-}
-
 // Drafts live in the parent, so closing keeps them; buttons stay out of the header so it is one target.
 export default function Fold({ id = "", icon, title, summary, badge, to, children }: Props) {
   const { hash } = useLocation();
@@ -40,25 +21,34 @@ export default function Fold({ id = "", icon, title, summary, badge, to, childre
     setOpen(true);
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
   }, [hash, id]);
+  const tag = badge && (
+    <Tag size="s" tone="negative">
+      {badge}
+    </Tag>
+  );
 
+  // shortcut: the kit's FoldCard cannot be a link, so this borrows its class names; use FoldCard once it takes href.
   if (to)
     return (
-      <section className="card fold">
-        <Link to={to} className="fold-t ydw-state ydw-focus">
-          <Head icon={icon} title={title} summary={summary} badge={badge} chevron="chevron_right" />
+      <section className="fold ydw-fold">
+        <Link to={to} className="ydw-fold-head ydw-state ydw-focus">
+          <span className="ydw-fold-lead">
+            <Icon>{icon}</Icon>
+          </span>
+          <span className="ydw-fold-text">
+            <span className="ydw-fold-title">{title}</span>
+            {summary && <span className="ydw-fold-summary">{summary}</span>}
+          </span>
+          {tag}
+          <Icon className="ydw-fold-chevron">chevron_right</Icon>
         </Link>
       </section>
     );
   return (
-    <section className={`card fold${open ? " open" : ""}`} id={id}>
-      <button type="button" className="fold-t ydw-state ydw-focus" id={`${id}-t`} aria-expanded={open} aria-controls={`${id}-b`} onClick={() => setOpen(!open)}>
-        <Head icon={icon} title={title} summary={summary} badge={badge} chevron="expand_more" />
-      </button>
-      {open && (
-        <div className="fold-b" id={`${id}-b`} role="region" aria-labelledby={`${id}-t`}>
-          {children}
-        </div>
-      )}
+    <section className="fold" id={id}>
+      <FoldCard icon={icon} title={title} summary={summary} badge={tag} open={open} onToggle={setOpen}>
+        {open && <div className="fold-b">{children}</div>}
+      </FoldCard>
     </section>
   );
 }

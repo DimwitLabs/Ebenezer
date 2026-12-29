@@ -1,11 +1,17 @@
+import { Button, Icon, Tag } from "@dimwitlabs/youdimwit";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 
+import LinkButton from "./LinkButton";
+
+const TONE = { ok: "info", bad: "negative", new: "tertiary", on: "positive", warn: "warning" } as const;
+
+// A badge that does something is a small button; one that only says something is a tag.
 export function Badge({
   children,
   icon,
   tone,
   title,
-  className,
+  className = "",
   onClick,
   disabled,
   href,
@@ -13,7 +19,7 @@ export function Badge({
 }: {
   children: ReactNode;
   icon?: string;
-  tone?: "ok" | "bad" | "new" | "on" | "warn";
+  tone?: keyof typeof TONE;
   title?: string;
   className?: string;
   onClick?: (e: MouseEvent) => void;
@@ -21,33 +27,30 @@ export function Badge({
   href?: string;
   download?: boolean;
 }) {
-  const cls = `badge${tone ? ` ${tone}` : ""}${className ? ` ${className}` : ""}`;
-  const body = (
-    <>
-      {icon && (
-        <span className="ms" aria-hidden="true">
-          {icon}
-        </span>
-      )}
-      {children}
-    </>
-  );
+  const glyph = icon ? <Icon>{icon}</Icon> : undefined;
   if (href)
     return (
-      <a className={cls} href={href} download={download} title={title} aria-label={title} onClick={onClick}>
-        {body}
-      </a>
+      <LinkButton variant="tonal" size="xs" className={`badge ${className}`} icon={glyph} href={href} download={download} title={title} aria-label={title} onClick={onClick}>
+        {children}
+      </LinkButton>
     );
   if (onClick)
     return (
-      <button type="button" className={cls} title={title} onClick={onClick} disabled={disabled}>
-        {body}
-      </button>
+      <Button variant="tonal" size="xs" className={`badge ${className}`} icon={glyph} title={title} onClick={onClick} disabled={disabled}>
+        {children}
+      </Button>
     );
-  return (
-    <span className={cls} title={title}>
-      {body}
+  const tag = (
+    <Tag size="s" tone={tone ? TONE[tone] : "neutral"} icon={icon} className={title ? undefined : `badge ${className}`}>
+      {children}
+    </Tag>
+  );
+  return title ? (
+    <span className={`badge ${className}`} title={title}>
+      {tag}
     </span>
+  ) : (
+    tag
   );
 }
 

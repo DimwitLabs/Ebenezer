@@ -249,22 +249,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
   return (
     <div className={`card trends${playing ? " playing" : ""}`}>
       <CardHead title="Trends">
-        <Segmented
-          label="Range"
-          options={RANGES.map(([k, , name]) => [
-            k,
-            k === "all" ? (
-              <span className="ms" aria-hidden="true">
-                all_inclusive
-              </span>
-            ) : (
-              k
-            ),
-            name,
-          ])}
-          value={range}
-          onChange={(k) => (setRange(k), setSel(null))}
-        />
+        <Segmented label="Range" options={RANGES.map(([k]) => [k, k === "all" ? "All" : k])} value={range} onChange={(k) => (setRange(k), setSel(null))} />
       </CardHead>
       <p className="ch-sub">Your categories by how often and how much each time. Big is {money(t.big)} or more a time: half your categories usually cost that much.</p>
       <div

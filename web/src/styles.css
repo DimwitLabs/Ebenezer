@@ -40,8 +40,6 @@
 .pfmenu { min-width: 300px; }
 .pfn { display: inline-block; max-width: min(42vw, 260px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 /* Sits beside the switcher at its height and roundness, so the two read as one set. */
-.bar .badge.grp { min-height: 36px; padding: 0 14px 0 10px; border-radius: 18px; gap: 6px; font-size: 0.875rem; font-weight: 500; }
-.bar .badge.grp .ms { font-size: 1rem; }
 .view { padding: 8px 28px 64px; max-width: 1280px; width: 100%; min-width: 0; margin: 0 auto; }
 
 @media (min-width: 75em) {
@@ -97,7 +95,7 @@
   .lane-d, .lanes-foot { animation: appear 0.4s 1.1s both; }
   .tmap:not(.seen) .tblock { opacity: 0; }
   .tmap.seen .tblock { animation: pop 0.5s calc(min(var(--i), 12) * 40ms) cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-  .seg.ghosts button[aria-checked="true"] svg { animation: hop 0.5s ease-in-out; }
+  .ydw-segmented.ghosts .ydw-segment[aria-pressed="true"] svg { animation: hop 0.5s ease-in-out; }
 }
 /* Labels sit in 26px bands under the track, and over it when a lane needs both sides; a stem ties each to its point. */
 .lane-p { position: relative; padding-bottom: 26px; }
@@ -225,7 +223,6 @@
   .nav a { flex: 1; min-width: 0; min-height: 0; }
   .nav .ind { width: 64px; }
   .bar { padding: 0 8px 0 16px; gap: 8px; }
-  .bar .badge.grp { width: 36px; padding: 0; justify-content: center; }
   .bar .badge.grp .lbl { display: none; }
   .view { padding: 4px 16px 112px; }
   .two { grid-template-columns: minmax(0, 1fr); }
@@ -689,7 +686,7 @@ td.num .fixin { text-align: right; }
 .sugg .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .sugg .row p { flex: 1; font-size: 0.75rem; opacity: 0.9; }
 
-a.fold-t { text-decoration: none; color: inherit; }
+a.ydw-fold-head { text-decoration: none; color: inherit; }
 .xgrid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 16px; }
 .xc h3 { font-size: 1rem; font-weight: 600; margin: 0 0 12px; }
 .xc .opts + h3 { margin-top: 24px; }
@@ -737,7 +734,7 @@ a.fold-t { text-decoration: none; color: inherit; }
   .offer { flex-wrap: wrap; }
   .oa { width: 100%; justify-content: flex-end; }
   .trends { padding: 20px 16px; }
-  .trends .seg { width: 100%; grid-auto-columns: 1fr; } .trends .seg button { justify-content: center; }
+  .trends .ydw-segmented { width: 100%; }
   .mx { grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(240px, auto) minmax(180px, auto); }
   .mx > .corner, .mx > .rowh { display: none; }
   /* Two lines kept even when the heading needs one, so bubbles placed for one date clear it on every date. */
@@ -892,9 +889,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 .source { display: grid; gap: 12px; justify-items: center; }
 .source > .help { margin: 0; text-align: center; }
 .source-b { position: relative; width: 100%; min-height: 224px; display: grid; align-content: center; }
-.source-b > .seg.mini { position: absolute; top: 10px; right: 10px; z-index: 1; }
-.seg.mini { --seg-h: 28px; }
-.seg.mini button { padding: 0 12px; font-size: 0.75rem; }
+.source-b > .ydw-segmented.mini { position: absolute; top: 10px; right: 10px; z-index: 1; }
 .source-b .fld.paste .ydw-field-box { padding-top: 40px; min-height: 224px; align-items: stretch; }
 .source-b .ydw-drop-zone { min-height: 224px; justify-content: center; }
 .found { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }

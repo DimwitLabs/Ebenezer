@@ -19,19 +19,5 @@ function Shape({ ghost }: { ghost: Ghost }) {
 const LABEL: Record<Ghost, string> = { past: "Past", present: "Present", future: "Future" };
 
 export default function Ghosts({ value, onChange }: { value: Ghost; onChange: (g: Ghost) => void }) {
-  return (
-    <Segmented
-      label="Which ghost"
-      className="ghosts"
-      value={value}
-      onChange={onChange}
-      options={(["past", "present", "future"] as Ghost[]).map((g) => [
-        g,
-        <>
-          <Shape ghost={g} />
-          {LABEL[g]}
-        </>,
-      ])}
-    />
-  );
+  return <Segmented label="Which ghost" className="ghosts" value={value} onChange={onChange} options={(["past", "present", "future"] as Ghost[]).map((g) => [g, LABEL[g], <Shape ghost={g} />])} />;
 }

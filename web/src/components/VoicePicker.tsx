@@ -1,3 +1,4 @@
+import { Icon } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import type { Personality, Tone, Voice } from "../lib/api";
@@ -77,15 +78,8 @@ export default function VoicePicker({ value, onChange, about = "notes" }: { valu
           label="Tone"
           className="tones"
           value={mine ? "own" : (value.tone as Tone)}
-          options={[...TONES, ["own", "Your own", "edit"] as const].map(([k, l, icon]) => [
-            k,
-            <>
-              <span className="ms" aria-hidden="true">
-                {icon}
-              </span>
-              <span>{l}</span>
-            </>,
-          ])}
+          options={[...TONES, ["own", "Your own", "edit"] as const].map(([k, l, icon]) => [k, l, <Icon>{icon}</Icon>])}
+          size="m"
           onChange={(k) => (setPicked(k === "own"), onChange({ ...value, tone: k === "own" ? typed : k }))}
         />
       </Group>

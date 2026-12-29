@@ -1,3 +1,4 @@
+import { Icon } from "@dimwitlabs/youdimwit";
 import type { AILevel } from "../lib/api";
 import { Badge } from "../design-system/Badge";
 import { Band } from "../design-system/Band";
@@ -54,21 +55,7 @@ export function LevelButtons({ value, onChange }: { value: AILevel; onChange: (l
   return (
     <div className="ailevel">
       <Label text="How Much AI" />
-      <Segmented
-        label="How much AI"
-        className="tones"
-        value={value}
-        onChange={onChange}
-        options={LEVELS.map(([k, i, t]) => [
-          k,
-          <>
-            <span className="ms" aria-hidden="true">
-              {i}
-            </span>
-            <span>{t}</span>
-          </>,
-        ])}
-      />
+      <Segmented label="How much AI" className="tones" value={value} onChange={onChange} options={LEVELS.map(([k, i, t]) => [k, t, <Icon>{i}</Icon>])} size="m" />
     </div>
   );
 }

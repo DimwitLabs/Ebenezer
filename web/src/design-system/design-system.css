@@ -215,7 +215,7 @@ input, textarea, .ydw-select-box { scroll-margin-block: 6rem; }
 html:has(dialog[open]) { overflow: hidden; }
 /* Two widths: wide for tables and steps, narrow for a single form. From 600px the kit floats them; each grows only as tall as it needs, up to one cap. */
 @media (min-width: 600px) {
-  .ydw-dialog:is(.wide, .narrow) { width: min(1000px, calc(100vw - 32px)); max-width: none; height: auto; max-height: min(760px, calc(100dvh - 48px)); }
+  .ydw-dialog:is(.wide, .narrow) { width: min(1000px, calc(100vw - 32px)); max-width: none; height: fit-content; max-height: min(760px, calc(100dvh - 48px)); }
   .ydw-dialog.narrow { width: min(640px, calc(100vw - 32px)); }
 }
 .ydw-dialog.small { width: min(440px, calc(100vw - 32px)); }

@@ -1,38 +1,29 @@
-export function ToggleChips<K extends string>({ label, options, on, onPick, radio }: { label: string; options: [K, string][]; on: (k: K) => boolean; onPick: (k: K) => void; radio?: boolean }) {
+import { Chip, ChipSet } from "@dimwitlabs/youdimwit";
+
+export function ToggleChips<K extends string>({ label, options, on, onPick }: { label: string; options: [K, string][]; on: (k: K) => boolean; onPick: (k: K) => void; radio?: boolean }) {
   return (
-    <md-chip-set className="chips" role={radio ? "radiogroup" : undefined} aria-label={label}>
-      {options.map(([k, l]) => (
-        <md-filter-chip
-          key={k}
-          label={l}
-          selected={on(k)}
-          role={radio ? "radio" : undefined}
-          aria-checked={radio ? on(k) : undefined}
-          onClick={(e) => {
-            e.preventDefault();
-            onPick(k);
-          }}
-        />
-      ))}
-    </md-chip-set>
+    <div className="chips">
+      <ChipSet label={label}>
+        {options.map(([k, l]) => (
+          <Chip key={k} variant="filter" selected={on(k)} onClick={() => onPick(k)}>
+            {l}
+          </Chip>
+        ))}
+      </ChipSet>
+    </div>
   );
 }
 
 export function RemovableChips({ items, onRemove, disabled, className }: { items: [string, string][]; onRemove: (key: string) => void; disabled?: boolean; className?: string }) {
   return (
-    <md-chip-set className={className ?? "chips"}>
-      {items.map(([k, l]) => (
-        <md-input-chip
-          key={k}
-          label={l}
-          disabled={disabled}
-          aria-label={`Remove ${l}`}
-          onremove={(e) => {
-            e.preventDefault();
-            onRemove(k);
-          }}
-        />
-      ))}
-    </md-chip-set>
+    <div className={className ?? "chips"}>
+      <ChipSet>
+        {items.map(([k, l]) => (
+          <Chip key={k} variant="input" disabled={disabled} onRemove={() => onRemove(k)}>
+            {l}
+          </Chip>
+        ))}
+      </ChipSet>
+    </div>
   );
 }

@@ -1,8 +1,6 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
-import { useMemo, useRef, useState } from "react";
+import { Button, Icon, IconButton, Menu, MenuItem } from "@dimwitlabs/youdimwit";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-import type { MdMenu } from "@material/web/menu/menu.js";
 
 import { NO_RETURNS, type Position, type Section, type Summary } from "../lib/api";
 import { money, nameCase, pct, plainPct, qty, short, signed, tone } from "../lib/format";
@@ -84,7 +82,6 @@ function HoldingDialog({
   const isGold = (t: Target) => t.to === "gold" || sections.find((s) => s.id === t.to)?.kind === "gold";
   const suggest = p.bullion ? targets.find(isGold) : undefined;
   const rest = targets.filter((t) => t !== suggest);
-  const menu = useRef<MdMenu>(null);
   const move = (t: Target) => {
     onMove(p, t.to, `Counted under ${t.name}.`);
     onClose();
@@ -110,16 +107,18 @@ function HoldingDialog({
       )}
       {rest.length > 0 && (
         <span className="anchor">
-          <Button variant="text" id="count-elsewhere" onClick={() => menu.current?.show()} icon={<Icon>drive_file_move</Icon>}>
-            Count elsewhere
-          </Button>
-          <md-menu ref={menu} anchor="count-elsewhere" positioning="popover">
+          <Menu
+            aria-label="Count elsewhere"
+            trigger={(t) => (
+              <Button {...t} variant="text" icon={<Icon>drive_file_move</Icon>}>
+                Count elsewhere
+              </Button>
+            )}
+          >
             {rest.map((t) => (
-              <md-menu-item key={t.to} onClick={() => move(t)}>
-                <div slot="headline">{t.name}</div>
-              </md-menu-item>
+              <MenuItem key={t.to} label={t.name} onSelect={() => move(t)} />
             ))}
-          </md-menu>
+          </Menu>
         </span>
       )}
     </>

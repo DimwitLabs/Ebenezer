@@ -1,10 +1,9 @@
-import { Button, Icon } from "@dimwitlabs/youdimwit";
+import { Button, Icon, Tabs } from "@dimwitlabs/youdimwit";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Amount from "../design-system/Amount";
 import { Empty } from "../design-system/Empty";
 import { PageHead } from "../design-system/PageHead";
-import { Tabs } from "../design-system/Tabs";
 import ClosingPrices from "../components/ClosingPrices";
 import OpeningNote from "../components/OpeningNote";
 import Overview from "../components/Overview";
@@ -85,24 +84,17 @@ export default function PortfolioScreen() {
       />
       <OpeningNote summary={summary} />
       <Tabs
-        label="Sections"
-        active={index}
-        onChange={(i) => {
-          const s = summary.sectionList[i - 1];
-          setTab(i === 0 || !s ? null : tabOf(s));
+        aria-label="Sections"
+        idBase="sections"
+        className="tabs"
+        scrollable
+        value={String(index)}
+        onChange={(id) => {
+          const s = summary.sectionList[Number(id) - 1];
+          setTab(id === "0" || !s ? null : tabOf(s));
         }}
-      >
-        <md-primary-tab active={index === 0} inlineIcon>
-          <Icon slot="icon">space_dashboard</Icon>
-          Overview
-        </md-primary-tab>
-        {summary.sectionList.map((s, i) => (
-          <md-primary-tab key={s.id} active={i + 1 === index} inlineIcon>
-            <Icon slot="icon">{s.icon}</Icon>
-            {s.name}
-          </md-primary-tab>
-        ))}
-      </Tabs>
+        tabs={[{ id: "0", label: "Overview", icon: <Icon>space_dashboard</Icon> }, ...summary.sectionList.map((s, i) => ({ id: String(i + 1), label: s.name, icon: <Icon>{s.icon}</Icon> }))]}
+      />
       {section ? (
         section.valuation === "cover" ? (
           <Policies section={section} summary={summary} />

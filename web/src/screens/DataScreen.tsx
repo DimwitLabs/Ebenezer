@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Checkbox, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -131,7 +131,7 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
               <tr>
                 {!section.grouped && (
                   <th className="ck">
-                    <md-checkbox
+                    <Checkbox
                       checked={all}
                       indeterminate={!all && list.some((r) => picked.has(r.id))}
                       aria-label="Select every row"
@@ -157,7 +157,7 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
                 <tr key={r.id} className={picked.has(r.id) ? "on" : undefined}>
                   {!section.grouped && (
                     <td className="ck">
-                      <md-checkbox checked={picked.has(r.id)} aria-label={`Select ${String(r.data[title.key] ?? "row")}`} onChange={() => onPick([r.id], !picked.has(r.id))} />
+                      <Checkbox checked={picked.has(r.id)} aria-label={`Select ${String(r.data[title.key] ?? "row")}`} onChange={() => onPick([r.id], !picked.has(r.id))} />
                     </td>
                   )}
                   {cols.map((f) => (

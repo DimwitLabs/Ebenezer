@@ -1,4 +1,4 @@
-import { Button } from "@dimwitlabs/youdimwit";
+import { Button, Checkbox } from "@dimwitlabs/youdimwit";
 import { useMemo, useRef, useState } from "react";
 
 import { get, post, type HeldOn, type Import, type Row, type Section } from "../lib/api";
@@ -375,7 +375,7 @@ export default function StatementDialog({ portfolioId, onClose, onDone }: Props)
                       {items.map((i) => (
                         <tr key={i.id}>
                           <td className="l">
-                            <md-checkbox
+                            <Checkbox
                               checked={!!picked[i.id] && i.rows.length > 0}
                               disabled={i.rows.length === 0}
                               onChange={(e) => {

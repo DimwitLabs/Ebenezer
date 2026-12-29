@@ -1,3 +1,4 @@
+import { Checkbox } from "@dimwitlabs/youdimwit";
 import { useState, type ReactNode } from "react";
 
 export interface RowCard {
@@ -19,7 +20,7 @@ export function RowCards({ cards }: { cards: RowCard[] }) {
         const on = open === c.key;
         return (
           <li key={c.key} className={[on && "open", c.pick && "pick", c.pick?.on && "on"].filter(Boolean).join(" ") || undefined}>
-            {c.pick && <md-checkbox checked={c.pick.on} aria-label={c.pick.label} onChange={c.pick.toggle} />}
+            {c.pick && <Checkbox checked={c.pick.on} aria-label={c.pick.label} onChange={c.pick.toggle} />}
             <button type="button" className="rc-head" aria-expanded={on} onClick={() => setOpen(on ? null : c.key)}>
               <md-ripple />
               <span className="rc-main">

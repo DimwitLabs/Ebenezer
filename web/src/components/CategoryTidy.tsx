@@ -1,4 +1,4 @@
-import { Button } from "@dimwitlabs/youdimwit";
+import { Button, Checkbox } from "@dimwitlabs/youdimwit";
 import { useEffect, useState } from "react";
 
 import { post, type Expenses, type TidyChange, type TidyProposal } from "../lib/api";
@@ -102,13 +102,13 @@ export default function CategoryTidy({ onClose, onDone }: { onClose: () => void;
               return (
                 <div className="tgrp" key={kind}>
                   <label className="tgrp-h">
-                    <md-checkbox checked={all} indeterminate={!all && keys.some((k) => !off.has(k))} onChange={() => flip(keys, !all)} />
+                    <Checkbox checked={all} indeterminate={!all && keys.some((k) => !off.has(k))} onChange={() => flip(keys, !all)} />
                     {label}
                     <span className="n">{group.length}</span>
                   </label>
                   {group.map((c) => (
                     <label key={keyOf(c)} className={`trow${off.has(keyOf(c)) ? " skip" : ""}`}>
-                      <md-checkbox checked={!off.has(keyOf(c))} onChange={() => flip([keyOf(c)], off.has(keyOf(c)))} />
+                      <Checkbox checked={!off.has(keyOf(c))} onChange={() => flip([keyOf(c)], off.has(keyOf(c)))} />
                       <span>{c.kind === "move" ? `${c.count > 1 ? `${c.count} × ` : ""}${c.item}` : c.from}</span>
                       <span className="ms" aria-hidden="true">
                         arrow_forward

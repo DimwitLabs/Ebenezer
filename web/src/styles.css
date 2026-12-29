@@ -35,7 +35,7 @@
 .pf .caret { --ydw-icon-size: 1.125rem; margin: 0 -2px 0 4px; vertical-align: middle; color: var(--md-sys-color-on-surface-variant); }
 .pfi { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 1rem; flex: none; background: var(--sw, var(--md-sys-color-primary)); color: var(--on-swatch); }
 .pf .pfi { width: 24px; height: 24px; font-size: 0.875rem; margin-right: 0; }
-.pfmenu { --md-menu-container-shape: 16px; min-width: 300px; }
+.pfmenu { min-width: 300px; }
 .pfn { display: inline-block; max-width: min(42vw, 260px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 /* Sits beside the switcher at its height and roundness, so the two read as one set. */
 .bar .badge.grp { min-height: 36px; padding: 0 14px 0 10px; border-radius: 18px; gap: 6px; font-size: 0.875rem; font-weight: 500; }
@@ -440,7 +440,7 @@ td.num .fixin { text-align: right; }
 .tblock b { font-size: var(--name); font-weight: 650; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tblock span { font-size: max(0.6875rem, calc(var(--name) - 0.125rem)); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tblock em { font-style: normal; font-size: var(--big); font-weight: 650; letter-spacing: -0.3px; margin-right: 6px; }
-.card-h md-chip-set.filters { margin-right: auto; margin-left: 4px; }
+.card-h .filters { margin-right: auto; margin-left: 4px; }
 .hstrip { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 16px 16px 16px 24px; margin-bottom: 20px; border-radius: 24px; background: var(--hero); color: var(--on-hero); --text2: var(--hero-ink2); }
 .hstrip-v { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .hstrip-v > b { font-size: 2.75rem; font-weight: 650; font-stretch: 94%; letter-spacing: -1px; line-height: 1; }
@@ -816,7 +816,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 .nrow.read .nt a { font-weight: 500; color: var(--text2); }
 .nrow.read > .badge { opacity: 0.6; }
 .newsbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.newsbar > md-chip-set.chips { margin-bottom: 0; min-width: 0; }
+.newsbar > .chips { margin-bottom: 0; min-width: 0; }
 .digest { border-radius: 20px; background: var(--note); color: var(--noteink); padding: 16px 18px; margin-bottom: 16px; }
 .todnews .digest { margin-bottom: 8px; }
 .digest-h { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: 0.75rem; margin-bottom: 8px; }
@@ -886,7 +886,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 @media (max-width: 37.5em) { .pairs { grid-template-columns: minmax(0, 1fr); } }
 .tplpick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
 .tplpick .label { margin: 0; }
-.tplpick md-chip-set.chips { margin: 0; }
+.tplpick .chips { margin: 0; }
 .source { display: grid; gap: 12px; justify-items: center; }
 .source > .help { margin: 0; text-align: center; }
 .source-b { position: relative; width: 100%; min-height: 224px; display: grid; align-content: center; }

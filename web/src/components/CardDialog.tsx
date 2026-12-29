@@ -1,4 +1,4 @@
-import { Button, Icon } from "@dimwitlabs/youdimwit";
+import { Button, Icon, Switch } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -389,7 +389,7 @@ export default function CardDialog({
               icon="receipt_long"
               tone="note"
               title={`Bring in its ${spends} spend${spends === 1 ? "" : "s"} too?`}
-              action={<md-switch aria-label="Bring in the statement's spends after saving" selected={withSpends} onChange={(e) => setWithSpends(e.currentTarget.selected)} />}
+              action={<Switch aria-label="Bring in the statement's spends after saving" checked={withSpends} onChange={(e) => setWithSpends(e.currentTarget.checked)} />}
             >
               After saving, I'll open the Expenses import with them ready for you to check.
             </Band>

@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Icon, IconButton, Switch } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -396,7 +396,7 @@ function SharingCard() {
       <p className="help">{owner ? `Turn someone on to let them open ${p.name}.` : `Only the admin can change who opens ${p.name}.`}</p>
       {(users.data ?? []).map((u) => (
         <Item key={u.id} icon={u.isOwner ? "admin_panel_settings" : "person"} title={u.id === user?.id ? `${u.name} (you)` : u.name} detail={u.email}>
-          <md-switch selected={memberIds.has(u.id)} disabled={!owner || u.id === user?.id} onChange={(e) => void toggle(u, e.currentTarget.selected)} aria-label={`${u.name} can open ${p.name}`} />
+          <Switch checked={memberIds.has(u.id)} disabled={!owner || u.id === user?.id} onChange={(e) => void toggle(u, e.currentTarget.checked)} aria-label={`${u.name} can open ${p.name}`} />
         </Item>
       ))}
       {owner && (

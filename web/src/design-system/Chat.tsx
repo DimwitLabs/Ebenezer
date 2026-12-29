@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Chip, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { composing } from "./Fields";
@@ -96,9 +96,9 @@ export function FollowUps({ questions, onAsk }: { questions: string[]; onAsk: (q
   return (
     <div className="follow-ups">
       {questions.map((q) => (
-        <md-assist-chip key={q} label={q} title={q} onClick={() => onAsk(q)}>
-          <Icon slot="icon">subdirectory_arrow_right</Icon>
-        </md-assist-chip>
+        <Chip key={q} variant="suggestion" icon={<Icon>subdirectory_arrow_right</Icon>} title={q} onClick={() => onAsk(q)}>
+          {q}
+        </Chip>
       ))}
     </div>
   );

@@ -72,25 +72,8 @@ h1, h2, h3, h4, p { margin: 0; }
 .wait { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px; }
 .prog { margin: -10px 0 14px; }
 
-md-chip-set.chips { margin-bottom: 16px; }
-.tabs-w { position: relative; margin-bottom: 20px; }
-.tabs-w::before, .tabs-w::after { content: ""; position: absolute; top: 0; bottom: 1px; width: 56px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
-.tabs-w::before { left: 0; background: linear-gradient(to right, var(--bg) 30%, transparent); }
-.tabs-w::after { right: 0; background: linear-gradient(to left, var(--bg) 30%, transparent); }
-.tabs-w.before::before, .tabs-w.after::after { opacity: 1; }
-.tabs-more { position: absolute; top: 50%; z-index: 2; width: 32px; height: 32px; margin-top: -17px; border-radius: 50%; display: none; place-items: center; background: var(--card); color: var(--text2); box-shadow: 0 1px 3px rgb(0 0 0 / 14%); }
-.tabs-more .ms { font-size: 1.25rem; }
-.tabs-more:hover { color: var(--text); }
-.tabs-more.prev { left: 0; }
-.tabs-more.next { right: 0; }
-.tabs-w.before .tabs-more.prev, .tabs-w.after .tabs-more.next { display: grid; }
-md-tabs.tabs {
-  background: transparent;
-  --md-primary-tab-container-color: transparent;
-  --md-primary-tab-label-text-weight: 600;
-  --md-primary-tab-label-text-size: 0.875rem;
-  --md-divider-color: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
-}
+.chips { margin-bottom: 16px; }
+.ydw-tabs.tabs { margin-bottom: 20px; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 320px; }
 .days button { position: relative; aspect-ratio: 1; border-radius: 50%; font-size: 0.875rem; font-weight: 500; color: var(--text2); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); --md-focus-ring-shape: 50%; }
 .days button[aria-pressed="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: none; }
@@ -443,7 +426,7 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .inline-add .fld { width: auto; flex: 0 1 260px; }
 .fold-b, .adder, .more-b, .under { display: flex; flex-direction: column; gap: 16px; }
 .group { display: flex; flex-direction: column; gap: 6px; }
-:is(.fold-b, .adder, .more-b, .under, .group) > :is(*:not(dialog), .fld, md-chip-set.chips, .switch, .status-row, .icons, .adder-b, .more, .adder) { margin-block: 0; }
+:is(.fold-b, .adder, .more-b, .under, .group) > :is(*:not(dialog), .fld, .chips, .switch, .status-row, .icons, .adder-b, .more, .adder) { margin-block: 0; }
 :is(.fold-b, .adder, .more-b, .under) .fld { margin-bottom: 0; }
 :is(.fold-b, .adder, .more-b, .under) :is(.fields2, .fields3) { row-gap: 16px; }
 :is(.fold-b, .adder, .more-b, .under, .group) > .adder-b { align-self: flex-start; }
@@ -517,7 +500,7 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .eb-b { min-width: 0; max-width: min(640px, 92%); display: flex; flex-direction: column; }
 .eb-b .bub { max-width: 100%; }
 .follow-ups { align-self: flex-start; display: inline-grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 8px; max-width: 100%; margin-top: 10px; }
-.follow-ups md-assist-chip { width: 100%; max-width: 100%; --md-assist-chip-container-shape: 12px; }
+.follow-ups .ydw-chip { width: 100%; max-width: 100%; }
 .fnote { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.75rem; color: var(--text3); font-weight: 500; }
 .fnote .ms { font-size: 1rem; }
 .stage { margin: auto; max-width: 560px; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 0; }

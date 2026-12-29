@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Icon, IconButton, Radio } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import { del, patch, post, type Field, type FieldType, type Section } from "../lib/api";
@@ -295,7 +295,7 @@ export default function SectionDialog({ portfolioId, section, existing = [], onC
             ] as const
           ).map(([v, title, detail]) => (
             <label key={v} className="radio">
-              <md-radio name="valuation" value={v} checked={valuation === v} onChange={() => setValuation(v)} />
+              <Radio name="valuation" value={v} checked={valuation === v} onChange={() => setValuation(v)} />
               <span>
                 <b>{title}</b>
                 <span>{detail}</span>

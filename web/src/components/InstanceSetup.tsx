@@ -1,4 +1,4 @@
-import { Button, Icon } from "@dimwitlabs/youdimwit";
+import { Button, Chip, Icon } from "@dimwitlabs/youdimwit";
 import { useMemo, useState } from "react";
 
 import { post, put, type InstanceSettings, type InstanceView, type Model, type SecretName, type TestResult } from "../lib/api";
@@ -241,9 +241,9 @@ export function useMailForm(inst: Inst) {
     <div className="known">
       <span>Gmail, Outlook or Zoho? Pick yours to fill in the server for it.</span>
       {PROVIDERS.map(([name, p]) => (
-        <md-assist-chip key={name} label={name} onClick={() => set(p)}>
-          <Icon slot="icon">mail</Icon>
-        </md-assist-chip>
+        <Chip key={name} variant="assist" icon={<Icon>mail</Icon>} onClick={() => set(p)}>
+          {name}
+        </Chip>
       ))}
     </div>
   );

@@ -1,8 +1,6 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Button, Icon, IconButton, Menu, MenuDivider, MenuItem } from "@dimwitlabs/youdimwit";
+import { useEffect, useState, type CSSProperties } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-
-import type { MdMenu } from "@material/web/menu/menu.js";
 
 import { get, patch, type Portfolio } from "../lib/api";
 import { short } from "../lib/format";
@@ -57,7 +55,6 @@ export default function AppShell() {
       .then(replace)
       .catch(() => {});
   }, [portfolio, replace]);
-  const menu = useRef<MdMenu>(null);
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const to = useTo();
@@ -86,11 +83,6 @@ export default function AppShell() {
         .then((s) => setWorth((w) => ({ ...w, [p.id]: s.netWorth })))
         .catch(() => {}),
     );
-
-  const toggleMenu = () => {
-    if (menu.current && !menu.current.open) loadWorth();
-    if (menu.current) menu.current.open = !menu.current.open;
-  };
 
   return (
     <div className="app">
@@ -149,49 +141,52 @@ export default function AppShell() {
       <div className="main">
         <header className="bar">
           <span className="anchor">
-            <Button
-              variant="outlined"
-              size="xs"
-              id="pf-anchor"
-              className="pf"
-              aria-haspopup="menu"
-              onClick={toggleMenu}
-              aria-label="Switch portfolio"
-              icon={
-                <span className="pfi ms" style={{ "--sw": portfolio?.color } as CSSProperties}>
-                  {portfolio?.icon ?? "account_balance_wallet"}
-                </span>
-              }
-            >
-              <span className="pfn">{portfolio?.name ?? "Portfolio"}</span>
-              <Icon className="caret">unfold_more</Icon>
-            </Button>
-            <md-menu ref={menu} anchor="pf-anchor" positioning="popover" className="pfmenu">
-              {portfolios.map((p) => (
-                <md-menu-item key={p.id} selected={p.id === portfolio?.id} onClick={() => switchTo(p.id)}>
-                  <span slot="start" className="pfi ms" style={{ "--sw": p.color } as CSSProperties}>
-                    {p.icon}
-                  </span>
-                  <div slot="headline">{p.name}</div>
-                  <div slot="supporting-text">
-                    {p.settings.parts?.length ? `${p.settings.parts.length} portfolios` : people(p.people ?? [], user?.name)}
-                    {worth[p.id] !== undefined && (worth[p.id] === 0 ? " · nothing in it yet" : ` · ${short(worth[p.id])}`)}
-                  </div>
-                  {p.id === portfolio?.id && <Icon slot="end">check</Icon>}
-                </md-menu-item>
-              ))}
-              <md-divider role="separator" />
-              <md-menu-item onClick={() => navigate("/welcome")}>
-                <Icon slot="start">add</Icon>
-                <div slot="headline">New portfolio</div>
-              </md-menu-item>
-              {portfolios.filter((p) => !p.settings.parts?.length).length >= 2 && (
-                <md-menu-item onClick={() => setGrouping(true)}>
-                  <Icon slot="start">join</Icon>
-                  <div slot="headline">New grouped portfolio</div>
-                </md-menu-item>
+            <Menu
+              aria-label="Portfolios"
+              className="pfmenu"
+              trigger={(t) => (
+                <Button
+                  {...t}
+                  variant="outlined"
+                  size="xs"
+                  className="pf"
+                  onClick={loadWorth}
+                  aria-label="Switch portfolio"
+                  icon={
+                    <span className="pfi ms" style={{ "--sw": portfolio?.color } as CSSProperties}>
+                      {portfolio?.icon ?? "account_balance_wallet"}
+                    </span>
+                  }
+                >
+                  <span className="pfn">{portfolio?.name ?? "Portfolio"}</span>
+                  <Icon className="caret">unfold_more</Icon>
+                </Button>
               )}
-            </md-menu>
+            >
+              {portfolios.map((p) => (
+                <MenuItem
+                  key={p.id}
+                  selected={p.id === portfolio?.id}
+                  single
+                  onSelect={() => switchTo(p.id)}
+                  icon={
+                    <span className="pfi ms" style={{ "--sw": p.color } as CSSProperties}>
+                      {p.icon}
+                    </span>
+                  }
+                  label={p.name}
+                  supporting={
+                    <>
+                      {p.settings.parts?.length ? `${p.settings.parts.length} portfolios` : people(p.people ?? [], user?.name)}
+                      {worth[p.id] !== undefined && (worth[p.id] === 0 ? " · nothing in it yet" : ` · ${short(worth[p.id])}`)}
+                    </>
+                  }
+                />
+              ))}
+              <MenuDivider />
+              <MenuItem icon={<Icon>add</Icon>} label="New portfolio" onSelect={() => navigate("/welcome")} />
+              {portfolios.filter((p) => !p.settings.parts?.length).length >= 2 && <MenuItem icon={<Icon>join</Icon>} label="New grouped portfolio" onSelect={() => setGrouping(true)} />}
+            </Menu>
           </span>
           {!!portfolio?.settings.parts?.length && (
             <Badge className="grp" tone="new" icon="join" title={`A read-only view of ${portfolio.settings.parts.length} portfolios`}>

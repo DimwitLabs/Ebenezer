@@ -33,7 +33,7 @@ function TurnOn({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
     <Dialog
       title="Turn On API Access?"
       icon="warning"
-      tone="error"
+      tone="danger"
       small
       onClose={() => onAnswer(false)}
       footer={<DialogActions onCancel={() => onAnswer(false)} cancel="Keep it off" label="Turn on" danger onClick={() => onAnswer(true)} />}

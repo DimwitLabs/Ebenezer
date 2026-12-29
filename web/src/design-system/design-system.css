@@ -219,17 +219,18 @@ html:has(dialog[open]) { overflow: hidden; }
   .ydw-dialog.narrow { width: min(640px, calc(100vw - 32px)); }
 }
 .ydw-dialog.small { width: min(440px, calc(100vw - 32px)); }
-.ydw-dialog.tone-error .ydw-dialog-icon { color: var(--md-sys-color-error); }
+/* The page's card colour, so the fields and message boxes on it stand out. */
+.ydw-dialog { background: var(--card); }
+.ydw-dialog-footer { align-items: center; }
 .ydw-dialog-body { color: var(--md-sys-color-on-surface); }
 .dlg-b > :last-child { margin-bottom: 0; }
-/* The buttons stay in view while a long form scrolls under them. */
-.dlg-f { position: sticky; bottom: -24px; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 16px -24px -24px; padding: 12px 24px 20px; background: var(--md-sys-color-surface-container-high); }
-:is(.dlg-f, .ydw-dialog-actions) .l { margin-right: auto; font-size: 0.8125rem; color: var(--text2); }
+:is(.ydw-dialog-footer, .ydw-dialog-actions) .l { margin-right: auto; }
+:is(.ydw-dialog-footer, .ydw-dialog-actions) span.l { font-size: 0.8125rem; color: var(--text2); }
 /* On a phone a footer's buttons share the row, and one alone fills it. */
 @media (max-width: 37.5em) {
-  .dlg-f > .ydw-button { flex: 1 1 auto; }
-  .dlg-f > span.l:not(:empty) { flex-basis: 100%; }
-  .dlg-f > span.l:empty { display: none; }
+  .ydw-dialog-footer > .ydw-button { flex: 1 1 auto; }
+  .ydw-dialog-footer > span.l:not(:empty) { flex-basis: 100%; }
+  .ydw-dialog-footer > span.l:empty { display: none; }
 }
 /* A green tonal button clashes on the blue note, so there it is drawn in the note's own ink. */
 :is(.ydw-banner-tertiary, .sugg) .ydw-button-tonal { --md-sys-color-secondary-container: var(--noteink); --md-sys-color-on-secondary-container: var(--note); }
@@ -249,20 +250,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .acc-t b { font-weight: 650; font-size: 0.875rem; color: var(--text); }
 .acc[open] summary .acc-c { transform: scaleY(-1); }
 .acc-b { padding: 0 16px 4px; border-top: 1px solid var(--line); }
-.steps { display: flex; gap: 10px; padding: 4px 0 16px; flex-wrap: wrap; align-items: center; }
-.step { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; font-weight: 500; color: var(--text2); }
-.step i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 0.75rem; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }
-.step.on { color: var(--text); }
-.step.on i { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
-.step.done i { background: var(--sc); color: var(--on-sc); box-shadow: none; }
-.step + .step::before { content: ""; width: 28px; height: 1px; background: var(--line); }
-@media (max-width: 37.5em) {
-  .steps { flex-wrap: nowrap; gap: 8px; }
-  .step { flex: none; }
-  .step + .step { flex: 1 1 auto; }
-  .step + .step::before { flex: 1; width: auto; min-width: 12px; }
-  .step:not(.on) .sl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
 
 .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
 .ptile {

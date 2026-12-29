@@ -31,7 +31,7 @@ export function useConfirm(): [(ask: Ask) => Promise<boolean>, ReactNode] {
       title={ask.title}
       icon={ask.icon ?? "delete"}
       small
-      tone="error"
+      tone="danger"
       onClose={() => answer(false)}
       footer={<DialogActions onCancel={() => answer(false)} label={ask.action} danger onClick={() => answer(true)} />}
     >

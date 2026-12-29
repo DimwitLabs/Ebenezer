@@ -245,7 +245,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .ydw-dialog.narrow { width: min(640px, calc(100vw - 32px)); }
 }
 .ydw-dialog.small { width: min(440px, calc(100vw - 32px)); }
-.ydw-dialog.error .ydw-dialog-icon { color: var(--md-sys-color-error); }
+.ydw-dialog.tone-error .ydw-dialog-icon { color: var(--md-sys-color-error); }
 .ydw-dialog-body { color: var(--md-sys-color-on-surface); }
 .dlg-b > :last-child { margin-bottom: 0; }
 /* The buttons stay in view while a long form scrolls under them. */

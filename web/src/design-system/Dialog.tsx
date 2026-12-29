@@ -20,7 +20,7 @@ interface Props {
 export default function Dialog({ title, icon, onClose, narrow, small, tone, steps, step = 0, footer, children }: Props) {
   if (small)
     return (
-      <KitDialog open onClose={onClose} headline={title} icon={icon && <Icon>{icon}</Icon>} actions={footer} className={`small${tone ? ` ${tone}` : ""}`}>
+      <KitDialog open onClose={onClose} headline={title} icon={icon && <Icon>{icon}</Icon>} actions={footer} className={`small${tone ? ` tone-${tone}` : ""}`}>
         {children}
       </KitDialog>
     );

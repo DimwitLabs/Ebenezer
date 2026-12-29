@@ -1003,3 +1003,4 @@ a.ydw-fold-head { text-decoration: none; color: inherit; }
   .endpoints > div { flex-wrap: wrap; gap: 0 10px; line-height: 1.5; padding-block: 5px; }
   .endpoints em { width: 100%; margin-left: 0; white-space: normal; }
 }
+.ledmenu { min-width: 240px; }

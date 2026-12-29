@@ -1,3 +1,4 @@
+import { ChoiceCard } from "@dimwitlabs/youdimwit";
 import type { ReactNode } from "react";
 
 export function Tile({
@@ -20,13 +21,22 @@ export function Tile({
   children?: ReactNode;
 }) {
   return (
-    <button type="button" className={`ptile${add ? " add" : ""} ydw-state ydw-focus`} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
-      {children}
-      <span className="ms big" aria-hidden="true">
-        {icon}
-      </span>
-      <b>{title}</b>
-      <span className="h">{hint}</span>
-    </button>
+    <ChoiceCard
+      className="ptile"
+      size="s"
+      mark="none"
+      look={add ? "add" : undefined}
+      pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      leading={
+        <span className="ms big" aria-hidden="true">
+          {icon}
+        </span>
+      }
+      title={title}
+      note={hint}
+      trailing={children}
+    />
   );
 }

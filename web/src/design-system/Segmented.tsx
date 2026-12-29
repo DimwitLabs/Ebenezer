@@ -1,4 +1,4 @@
-import { Icon, SegmentedButton } from "@dimwitlabs/youdimwit";
+import { Button, ButtonGroup, Icon } from "@dimwitlabs/youdimwit";
 import type { ReactNode } from "react";
 
 /** Each option is its key, its label and an icon; `desc` puts the sort arrow on the picked one. */
@@ -10,7 +10,6 @@ export function Segmented<K extends string>({
   onChange,
   label,
   className,
-  size = "s",
 }: {
   options: (readonly [K, string, ReactNode?])[];
   value: K;
@@ -19,18 +18,18 @@ export function Segmented<K extends string>({
   onChange: (k: K) => void;
   label: string;
   className?: string;
-  size?: "s" | "m";
 }) {
   return (
-    <SegmentedButton
-      variant="track"
-      thumb="inset"
-      size={size}
-      aria-label={label}
-      className={className}
-      value={value}
-      onChange={(k) => onChange(k as K)}
-      segments={options.map(([k, l, icon]) => ({ value: k, label: l, count: counts?.[k], icon: value === k && desc !== undefined ? <Icon>{desc ? "arrow_downward" : "arrow_upward"}</Icon> : icon }))}
-    />
+    <ButtonGroup connected aria-label={label} className={`seg${className ? ` ${className}` : ""}`}>
+      {options.map(([k, l, icon]) => {
+        const on = value === k;
+        return (
+          <Button key={k} variant="tonal" selected={on} onClick={() => onChange(k)} icon={on && desc !== undefined ? <Icon>{desc ? "arrow_downward" : "arrow_upward"}</Icon> : icon}>
+            {l}
+            {counts?.[k] !== undefined && <i className="seg-n">{counts[k]}</i>}
+          </Button>
+        );
+      })}
+    </ButtonGroup>
   );
 }

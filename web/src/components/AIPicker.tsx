@@ -55,7 +55,7 @@ export function LevelButtons({ value, onChange }: { value: AILevel; onChange: (l
   return (
     <div className="ailevel">
       <Label text="How Much AI" />
-      <Segmented label="How much AI" className="tones" value={value} onChange={onChange} options={LEVELS.map(([k, i, t]) => [k, t, <Icon>{i}</Icon>])} size="m" />
+      <Segmented label="How much AI" className="tones" value={value} onChange={onChange} options={LEVELS.map(([k, i, t]) => [k, t, <Icon>{i}</Icon>])} />
     </div>
   );
 }

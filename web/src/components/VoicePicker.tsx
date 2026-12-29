@@ -79,7 +79,6 @@ export default function VoicePicker({ value, onChange, about = "notes" }: { valu
           className="tones"
           value={mine ? "own" : (value.tone as Tone)}
           options={[...TONES, ["own", "Your own", "edit"] as const].map(([k, l, icon]) => [k, l, <Icon>{icon}</Icon>])}
-          size="m"
           onChange={(k) => (setPicked(k === "own"), onChange({ ...value, tone: k === "own" ? typed : k }))}
         />
       </Group>

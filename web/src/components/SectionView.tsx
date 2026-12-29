@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton, Menu, MenuItem } from "@dimwitlabs/youdimwit";
+import { Button, Icon, IconButton, Menu, MenuItem, SectionCard, Tag } from "@dimwitlabs/youdimwit";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -8,7 +8,6 @@ import { usePortfolio, useTo } from "../lib/session";
 import Amount from "../design-system/Amount";
 import Dialog from "../design-system/Dialog";
 import { TextField } from "../design-system/Fields";
-import { CardHead } from "../design-system/CardHead";
 import { RemovableChips } from "../design-system/Chips";
 import { Empty } from "../design-system/Empty";
 import { Hero } from "../design-system/Hero";
@@ -108,6 +107,7 @@ function HoldingDialog({
       {rest.length > 0 && (
         <span className="anchor">
           <Menu
+            baseline
             aria-label="Count elsewhere"
             trigger={(t) => (
               <Button {...t} variant="text" icon={<Icon>drive_file_move</Icon>}>
@@ -129,12 +129,9 @@ function HoldingDialog({
         <div className="hstrip-v">
           <b className="num">{money(p.value)}</b>
           {known(p) && g !== null && (
-            <span className={`pill sm${g < 0 ? " neg" : ""}`}>
-              <span className="ms" aria-hidden="true">
-                {g < 0 ? "south_east" : "north_east"}
-              </span>
+            <Tag solid tone={g < 0 ? "negative" : "positive"} icon={g < 0 ? "south_east" : "north_east"}>
               {signed(p.value - p.invested)} · {pct(g)}
-            </span>
+            </Tag>
           )}
         </div>
         {!bare && <Stats look="box" items={stats} />}
@@ -264,36 +261,40 @@ export default function SectionView({ summary, section, goldName, onMove }: { su
       />
       <Notes id={section.id} summary={summary} />
       {blocks.length > 1 && (
-        <div className="card s12">
-          <CardHead title="Where the money sits">{grouped && <span className="help">{section.kind === "funds" ? "By category" : "By sector"}</span>}</CardHead>
+        <SectionCard className="card s12" title="Where the money sits" actions={grouped && <span className="help">{section.kind === "funds" ? "By category" : "By sector"}</span>}>
           <Treemap blocks={blocks} noun={noun} selected={picked} onToggle={toggle} />
-        </div>
+        </SectionCard>
       )}
-      <div className="card s12">
-        <CardHead title="Holdings">
-          {picked.size > 0 && <RemovableChips className="filters" items={[...picked].map((k) => [k, grouped ? k : nameCase(ps.find((p) => p.key === k)?.name ?? k)])} onRemove={toggle} />}
-          <div className="acts">
-            <Segmented
-              label="Sort by"
-              options={
-                balance
-                  ? [
-                      ["value", "Value"],
-                      ["name", "Name"],
-                    ]
-                  : [
-                      ["value", "Value"],
-                      ["gain", "Gain"],
-                      ["name", "Name"],
-                    ]
-              }
-              value={sort.key}
-              desc={sort.desc}
-              onChange={(key) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== "name" }))}
-            />
-            <IconButton onClick={() => setQuery(query === null ? "" : null)} aria-label={`Search ${section.name}`} title="Search" icon={<Icon>{query === null ? "search" : "search_off"}</Icon>} />
-          </div>
-        </CardHead>
+      <SectionCard
+        className="card s12"
+        title="Holdings"
+        actions={
+          <>
+            {picked.size > 0 && <RemovableChips className="filters" items={[...picked].map((k) => [k, grouped ? k : nameCase(ps.find((p) => p.key === k)?.name ?? k)])} onRemove={toggle} />}
+            <div className="acts">
+              <Segmented
+                label="Sort by"
+                options={
+                  balance
+                    ? [
+                        ["value", "Value"],
+                        ["name", "Name"],
+                      ]
+                    : [
+                        ["value", "Value"],
+                        ["gain", "Gain"],
+                        ["name", "Name"],
+                      ]
+                }
+                value={sort.key}
+                desc={sort.desc}
+                onChange={(key) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== "name" }))}
+              />
+              <IconButton onClick={() => setQuery(query === null ? "" : null)} aria-label={`Search ${section.name}`} title="Search" icon={<Icon>{query === null ? "search" : "search_off"}</Icon>} />
+            </div>
+          </>
+        }
+      >
         {query !== null && (
           <div className="ledsearch">
             <TextField className="compact" aria-label={`Search ${section.name}`} placeholder={`Search ${noun[1]} by name`} value={query} onChange={setQuery} autoFocus />
@@ -345,7 +346,7 @@ export default function SectionView({ summary, section, goldName, onMove }: { su
             {all ? "Show fewer" : `Show all ${rows.length}`}
           </Button>
         )}
-      </div>
+      </SectionCard>
       {open && (
         <HoldingDialog p={open} section={section} sections={summary.sectionList} goldName={goldName} total={total} minDays={settings.xirrMinDays} onMove={onMove} onClose={() => setOpen(null)} />
       )}

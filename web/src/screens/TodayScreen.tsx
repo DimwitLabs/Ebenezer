@@ -1,4 +1,4 @@
-import { Button, Icon } from "@dimwitlabs/youdimwit";
+import { Button, Icon, SectionCard } from "@dimwitlabs/youdimwit";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import SetupList from "../components/SetupList";
 import { useNavigate } from "react-router-dom";
@@ -8,7 +8,6 @@ import Ghosts, { type Ghost } from "../components/Ghosts";
 import XirrTrend from "../components/XirrTrend";
 import Amount from "../design-system/Amount";
 import { EbenezerNote, useUnheard } from "../components/Note";
-import { CardHead } from "../design-system/CardHead";
 import { Empty } from "../design-system/Empty";
 import { PageHead } from "../design-system/PageHead";
 import ClosingPrices from "../components/ClosingPrices";
@@ -342,20 +341,26 @@ export default function TodayScreen() {
         <Note summary={summary} onOpen={(tab) => navigate(to(`/portfolio?tab=${tab}`))} />
         <WealthTiles summary={summary} minDays={p.settings.xirrMinDays} />
         {summary.protection && <Protected p={summary.protection} owed={summary.liabilities} onOpen={() => navigate(to("/portfolio?tab=insurance"))} />}
-        <section className="card s6">
-          <CardHead title="XIRR over the years">
+        <SectionCard
+          className="card s6"
+          title="XIRR over the years"
+          actions={
             <Button variant="text" trailingIcon icon={<Icon>chevron_right</Icon>} onClick={() => navigate(to("/portfolio"))}>
               Holdings
             </Button>
-          </CardHead>
+          }
+        >
           <XirrTrend portfolio={p.id} benchmark={summary.benchmark} />
-        </section>
-        <section className="card s6 todnews">
-          <CardHead title="News">
+        </SectionCard>
+        <SectionCard
+          className="card s6 todnews"
+          title="News"
+          actions={
             <Button variant="text" trailingIcon icon={<Icon>chevron_right</Icon>} onClick={() => navigate(to("/news"))}>
               All news
             </Button>
-          </CardHead>
+          }
+        >
           <NewsRead read={digest} />
           {signal.map((n) => (
             <Item key={n.id} icon="article" title={n.title} detail={`${n.scrips.join(", ")} · ${n.reason || n.source}`} href={n.link} onClick={() => opened(n.id)} />
@@ -367,7 +372,7 @@ export default function TodayScreen() {
               title={signals.length > 0 ? "You have read everything worth your time." : `Nothing worth your time in the last ${p.settings.news.windowDays} days.`}
             />
           )}
-        </section>
+        </SectionCard>
       </div>
     </>
   );

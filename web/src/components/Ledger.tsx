@@ -1,4 +1,4 @@
-import { Button, Chip, Icon, IconButton, Menu, MenuDivider, MenuItem } from "@dimwitlabs/youdimwit";
+import { Button, Chip, Icon, IconButton, Menu, MenuDivider, MenuItem, SectionCard } from "@dimwitlabs/youdimwit";
 import { useMemo, useState } from "react";
 
 import { del, post, put, type Expenses, type Method, type PaidResult, type Spend } from "../lib/api";
@@ -7,7 +7,6 @@ import { colorOf, dayLabel, dayOf, iconOf, METHOD_ICON, shortDay, todayISO } fro
 import { useGrouped, usePortfolio } from "../lib/session";
 import CategoryDialog from "./CategoryDialog";
 import { Badge, IconBadge } from "../design-system/Badge";
-import { CardHead } from "../design-system/CardHead";
 import { DialogActions } from "../design-system/DialogActions";
 import { Empty } from "../design-system/Empty";
 import { useConfirm } from "../design-system/Confirm";
@@ -200,13 +199,15 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
             : "";
 
   return (
-    <div className="card led">
-      <CardHead title="Ledger">
+    <SectionCard
+      className="card led"
+      title="Ledger"
+      actions={
         <div className="acts">
           {!grouped && <IconButton onClick={() => setEditing("new")} aria-label="Add a spend by hand" title="Add by hand" icon={<Icon>add</Icon>} />}
           <IconButton onClick={() => setQuery(query === null ? "" : null)} aria-label="Search the ledger" title="Search" icon={<Icon>{query === null ? "search" : "search_off"}</Icon>} />
           <span className="anchor">
-            <Menu aria-label="Filter the ledger" className="ledmenu" trigger={(t) => <IconButton {...t} aria-label="Filter the ledger" title="Filter" icon={<Icon>filter_list</Icon>} />}>
+            <Menu baseline aria-label="Filter the ledger" className="ledmenu" trigger={(t) => <IconButton {...t} aria-label="Filter the ledger" title="Filter" icon={<Icon>filter_list</Icon>} />}>
               <MenuItem label="Everything" onSelect={() => setFilter({ kind: "all" })} />
               {e.spends.some((s) => s.asking) && <MenuItem icon={<Icon>help</Icon>} label="Needs how you paid" onSelect={() => setFilter({ kind: "asking" })} />}
               <MenuDivider />
@@ -231,7 +232,8 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
             </Menu>
           </span>
         </div>
-      </CardHead>
+      }
+    >
       {query !== null && (
         <div className="ledsearch">
           <TextField className="compact" aria-label="Search spends" placeholder="Search what, category or note" value={query} onChange={setQuery} autoFocus />
@@ -315,6 +317,6 @@ export default function Ledger({ e, onChange, filter, setFilter }: { e: Expenses
       {managing && <CategoryDialog e={e} onClose={() => setManaging(false)} onSaved={onChange} />}
       {editing && <SpendDialog e={e} spend={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={onChange} />}
       {confirming}
-    </div>
+    </SectionCard>
   );
 }

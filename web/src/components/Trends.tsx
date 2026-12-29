@@ -1,4 +1,4 @@
-import { Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Icon, IconButton, SectionCard } from "@dimwitlabs/youdimwit";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 
 import type { Spend, SpendCategory } from "../lib/api";
@@ -6,7 +6,6 @@ import { money } from "../lib/format";
 import { axisLabel, biggest, colorOf, fullDay, glide, iconOf, inkOn, OFTEN, QUADRANT_MEANS, QUADRANT_NAME, shortDay, totals, trend, weeksBefore, type Point, type Quadrant } from "../lib/spends";
 import Tip from "../design-system/Tip";
 import { Badge, IconBadge } from "../design-system/Badge";
-import { CardHead } from "../design-system/CardHead";
 import { Segmented } from "../design-system/Segmented";
 
 const RANGES: [string, number | null, string][] = [
@@ -220,10 +219,9 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
 
   if (spends.length === 0 || !frame) {
     return (
-      <div className="card trends">
-        <CardHead title="Trends" />
+      <SectionCard className="card trends" title="Trends">
         <p className="help">Once you have a few weeks of spends, this shows which categories are habits and which are one-offs.</p>
-      </div>
+      </SectionCard>
     );
   }
 
@@ -247,10 +245,11 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
   );
 
   return (
-    <div className={`card trends${playing ? " playing" : ""}`}>
-      <CardHead title="Trends">
-        <Segmented label="Range" options={RANGES.map(([k]) => [k, k === "all" ? "All" : k])} value={range} onChange={(k) => (setRange(k), setSel(null))} />
-      </CardHead>
+    <SectionCard
+      className={`card trends${playing ? " playing" : ""}`}
+      title="Trends"
+      actions={<Segmented label="Range" options={RANGES.map(([k]) => [k, k === "all" ? "All" : k])} value={range} onChange={(k) => (setRange(k), setSel(null))} />}
+    >
       <p className="ch-sub">Your categories by how often and how much each time. Big is {money(t.big)} or more a time: half your categories usually cost that much.</p>
       <div
         className="mx"
@@ -416,6 +415,6 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
           </div>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Icon, IconButton, SectionCard } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -7,7 +7,6 @@ import { date, daysTo, plural, short } from "../lib/format";
 import { useLoad } from "../lib/hooks";
 import { useTo } from "../lib/session";
 import Amount from "../design-system/Amount";
-import { CardHead } from "../design-system/CardHead";
 import { RemovableChips } from "../design-system/Chips";
 import { Empty } from "../design-system/Empty";
 import { Hero } from "../design-system/Hero";
@@ -151,19 +150,17 @@ export default function Policies({ section, summary }: { section: Section; summa
       />
       <Notes id={section.id} summary={summary} />
       {types.size > 1 && (
-        <div className="card s12">
-          <CardHead title="What you are covered for" />
+        <SectionCard className="card s12" title="What you are covered for">
           <Treemap blocks={[...types.values()]} noun={["policy", "policies"]} selected={picked} onToggle={toggle} />
-        </div>
+        </SectionCard>
       )}
-      <div className="card s12">
-        <CardHead title="Policies">{picked.size > 0 && <RemovableChips className="filters" items={[...picked].map((k) => [k, k])} onRemove={toggle} />}</CardHead>
+      <SectionCard className="card s12" title="Policies" actions={picked.size > 0 && <RemovableChips className="filters" items={[...picked].map((k) => [k, k])} onRemove={toggle} />}>
         <div className="pcards">
           {shown.map((p) => (
             <PolicyCard key={p.id} p={p} onEdit={() => navigate(to("/data"), { state: { section: section.id, row: p.id } })} />
           ))}
         </div>
-      </div>
+      </SectionCard>
     </div>
   );
 }

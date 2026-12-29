@@ -1,6 +1,6 @@
 import { pct } from "../lib/format";
 import Chart, { token } from "../design-system/Chart";
-import { CardHead } from "../design-system/CardHead";
+import { SectionCard } from "@dimwitlabs/youdimwit";
 
 // ECharts writes a custom tooltip as HTML, and a section's name is whatever its owner typed.
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -17,8 +17,7 @@ export default function AgainstIndex({ rows, benchmark, className = "card s12" }
   const reach = Math.max(5, Math.ceil(Math.max(...gaps.map((g) => Math.abs(g ?? 0))) / 5) * 5 + 5);
   const both = (r: Rated) => (r.benchmark === null ? `${pct(r.xirr)}, no index history that far back` : `${pct(r.xirr)} vs ${pct(r.benchmark)}`);
   return (
-    <div className={className}>
-      <CardHead title={`Each section against ${benchmark}`} />
+    <SectionCard className={className} title={`Each section against ${benchmark}`}>
       <Chart
         height={Math.max(160, 40 + rows.length * 52)}
         deps={[JSON.stringify(rows), benchmark]}
@@ -66,6 +65,6 @@ export default function AgainstIndex({ rows, benchmark, className = "card s12" }
           ],
         })}
       />
-    </div>
+    </SectionCard>
   );
 }

@@ -1,7 +1,7 @@
+import { SectionCard } from "@dimwitlabs/youdimwit";
 import { NO_RETURNS, type Returns, type Section, type SectionResult, type Summary } from "../lib/api";
 import { date, pct, plainPct, short, tone } from "../lib/format";
 import Amount from "../design-system/Amount";
-import { CardHead } from "../design-system/CardHead";
 import { Hero } from "../design-system/Hero";
 import AgainstIndex from "./AgainstIndex";
 import { Notes } from "./Note";
@@ -81,13 +81,11 @@ export default function Overview({ summary, minDays, onOpen }: Props) {
       />
       <Notes id="overview" summary={summary} onOpen={onOpen} />
       {blocks.length > 1 && (
-        <div className="card s12">
-          <CardHead title="Where the money sits" />
+        <SectionCard className="card s12" title="Where the money sits">
           <Treemap blocks={blocks} noun={["holding", "holdings"]} selected={NONE} onToggle={onOpen} />
-        </div>
+        </SectionCard>
       )}
-      <div className="card s12">
-        <CardHead title="Sections" />
+      <SectionCard className="card s12" title="Sections">
         <div className="hlist">
           {all.map((l) => {
             const r = l.r.returns;
@@ -113,7 +111,7 @@ export default function Overview({ summary, minDays, onOpen }: Props) {
             );
           })}
         </div>
-      </div>
+      </SectionCard>
       {rated.length > 0 && <AgainstIndex benchmark={summary.benchmark} rows={rated.map((l) => ({ name: l.s.name, xirr: l.r.returns!.xirr!, benchmark: l.r.returns!.benchmark }))} />}
     </div>
   );

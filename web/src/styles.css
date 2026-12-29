@@ -136,7 +136,7 @@
 .note-h { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .note-h img { width: 30px; height: 30px; }
 .note-h b { display: block; font-weight: 600; font-size: 0.8125rem; line-height: 1.1; }
-.note-h span { font-size: 0.75rem; }
+.note-h span:not(.ydw-icon) { font-size: 0.75rem; }
 .note-lead { display: flex; align-items: flex-start; gap: 8px; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.1px; line-height: 1.5625rem; margin-bottom: 16px; }
 .note-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 11px; }
 .note-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: start; line-height: 1.45; }

@@ -88,6 +88,8 @@ export default function PortfolioScreen() {
         idBase="sections"
         className="tabs"
         scrollable
+        flush
+        iconPosition="beside"
         value={String(index)}
         onChange={(id) => {
           const s = summary.sectionList[Number(id) - 1];

@@ -18,7 +18,7 @@ export default function Themed({ children }: { children: ReactNode }) {
   }, [mode, seed]);
   useEffect(paintBars, [mode, seed]);
   return (
-    <ThemeProvider global seed={seed} mode={mode} palette={picked} typeface={TYPEFACE} link={RouterLink}>
+    <ThemeProvider global seed={seed} mode={mode} palette={picked} typeface={TYPEFACE} link={RouterLink} icons="outlined">
       {children}
     </ThemeProvider>
   );

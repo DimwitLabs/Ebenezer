@@ -2,11 +2,11 @@ import { paletteContrast } from "@dimwitlabs/youdimwit";
 import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
-import { palette, themeRoles } from "./palette";
+import { SPEC, palette, themeRoles } from "./palette";
 import { DEFAULT_SEED } from "./theme";
 
 test.each([DEFAULT_SEED, "#6750a4", "#b3261e", "#00639b", "#7d5700"])("the hand-picked colours read on their surfaces for %s", (seed) => {
-  expect(paletteContrast({ seed, palette: palette(seed) })).toEqual([]);
+  expect(paletteContrast({ seed, spec: SPEC, palette: palette(seed) })).toEqual([]);
 });
 
 // The docs site cannot load the kit, so its colours are a file kept beside it. After a colour change: WRITE_ROLES=1 npm test

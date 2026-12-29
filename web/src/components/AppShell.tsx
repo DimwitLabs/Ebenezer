@@ -1,9 +1,10 @@
-import { Button, Icon, IconButton, Menu, MenuDivider, MenuItem } from "@dimwitlabs/youdimwit";
-import { useEffect, useState, type CSSProperties } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Button, Icon, IconButton, Menu, MenuDivider, MenuItem, NavigationBar, NavigationBarItem, NavigationRail, NavigationRailItem } from "@dimwitlabs/youdimwit";
+import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
+import { matchPath, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { get, patch, type Portfolio } from "../lib/api";
 import { short } from "../lib/format";
+import { useMedia } from "../lib/hooks";
 import { portfolioPath, useSession, useTo } from "../lib/session";
 import BugDialog from "./BugDialog";
 import PrivacyDialog from "./Privacy";
@@ -13,14 +14,14 @@ import { applySeed, applyTheme, reportPalette, savedTheme, type Theme } from "..
 import { morph } from "../design-system/motion";
 
 const NAV = [
-  { to: "/", id: "nav-today", icon: "today", label: "Today" },
-  { to: "/portfolio", id: "nav-portfolio", icon: "account_balance_wallet", label: "Portfolio" },
-  { to: "/expenses", id: "nav-expenses", icon: "receipt_long", label: "Expenses", end: true },
-  { to: "/expenses/cards", id: "nav-cards", icon: "credit_card", label: "Cards" },
-  { to: "/news", id: "nav-news", icon: "newspaper", label: "News" },
-  { to: "/ask", id: "nav-ask", icon: "forum", label: "Ask" },
-  { to: "/data", id: "nav-data", icon: "table_chart", label: "Data" },
-  { to: "/settings", id: "nav-settings", icon: "settings", label: "Settings" },
+  { to: "/", icon: "today", label: "Today" },
+  { to: "/portfolio", icon: "account_balance_wallet", label: "Portfolio" },
+  { to: "/expenses", icon: "receipt_long", label: "Expenses", end: true },
+  { to: "/expenses/cards", icon: "credit_card", label: "Cards" },
+  { to: "/news", icon: "newspaper", label: "News" },
+  { to: "/ask", icon: "forum", label: "Ask" },
+  { to: "/data", icon: "table_chart", label: "Data" },
+  { to: "/settings", icon: "settings", label: "Settings" },
 ];
 
 const NEXT_THEME: Record<Theme, Theme> = { system: "light", light: "dark", dark: "system" };
@@ -71,6 +72,22 @@ export default function AppShell() {
     if (!hash) window.scrollTo(0, 0);
   }, [pathname, hash]);
 
+  // The kit's links move without a view transition, so a plain click is followed here; a modified one is left to the browser.
+  const follow = (href: string) => (e: MouseEvent) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(href, { viewTransition: true });
+  };
+  const compact = useMedia("(max-width: 53.75em)");
+  const wide = useMedia("(min-width: 75em)");
+  // Cards has no place of its own on a phone, so there it belongs to Expenses.
+  const screens = compact ? NAV.filter((n) => n.to !== "/expenses/cards") : NAV;
+  const item = (n: (typeof NAV)[number]) => {
+    const href = to(n.to);
+    const end = n.to === "/" || (n.end && !compact);
+    return { icon: <Icon>{n.icon}</Icon>, label: n.label, href, active: !!matchPath({ path: href, end }, pathname), onClick: follow(href) };
+  };
+
   const cycleTheme = () => {
     const t = NEXT_THEME[theme];
     morph(() => applyTheme(t));
@@ -86,63 +103,63 @@ export default function AppShell() {
 
   return (
     <div className="app">
-      <aside className="rail">
-        <div className="brand">
-          <img className="logo" src="/favicon.svg" alt="" />
-          <span className="word">
-            Ebenezer
-            <small>Version {__VERSION__}</small>
-          </span>
-        </div>
-        <nav className="nav" aria-label="Screens">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              id={n.id}
-              to={to(n.to)}
-              end={n.to === "/" || n.end}
-              viewTransition
-              className={({ isActive }) => `ydw-focus${isActive ? " active" : n.end && pathname.endsWith("/expenses/cards") ? " parent" : ""}`}
-            >
-              <span className="ind ydw-state">
-                <span className="ms" aria-hidden="true">
-                  {n.icon}
-                </span>
-              </span>
-              <span className="lbl">{n.label}</span>
-            </NavLink>
+      {compact ? (
+        <NavigationBar aria-label="Screens" className="rail" horizontal={false}>
+          {screens.map((n) => (
+            <NavigationBarItem key={n.to} {...item(n)} />
           ))}
-        </nav>
-        <div className="spacer" />
-        <button type="button" id="nav-guard" className="guard ydw-state ydw-focus" onClick={() => setKeeping(true)} title="How your data is kept">
-          <span className="ms" aria-hidden="true">
-            shield_lock
-          </span>
-          <span className="lbl">
-            <b>Private By Design</b>
-            <span>How your data is kept</span>
-          </span>
-        </button>
-        <NavLink to="/admin" id="nav-admin" viewTransition className={({ isActive }) => `who ydw-focus${isActive ? " active" : ""}`} title="Your account and this Ebenezer">
-          <span className="ind ydw-state">
-            <span className="ms" aria-hidden="true">
-              {user?.isOwner ? "admin_panel_settings" : "person"}
-            </span>
-          </span>
-          <span className="lbl">{user?.name}</span>
-        </NavLink>
-      </aside>
+        </NavigationBar>
+      ) : (
+        <NavigationRail
+          aria-label="Screens"
+          className="rail"
+          expanded={wide}
+          brand={
+            <>
+              <img className="logo" src="/favicon.svg" alt="" />
+              <span className="word">
+                Ebenezer
+                <small>Version {__VERSION__}</small>
+              </span>
+            </>
+          }
+          footer={
+            <>
+              <button type="button" className="guard ydw-state ydw-focus" onClick={() => setKeeping(true)} title="How your data is kept">
+                <span className="ms" aria-hidden="true">
+                  shield_lock
+                </span>
+                <span className="lbl">
+                  <b>Private By Design</b>
+                  <span>How your data is kept</span>
+                </span>
+              </button>
+              <NavigationRailItem
+                icon={<Icon>{user?.isOwner ? "admin_panel_settings" : "person"}</Icon>}
+                label={user?.name ?? ""}
+                href="/admin"
+                active={pathname.startsWith("/admin")}
+                onClick={follow("/admin")}
+              />
+            </>
+          }
+        >
+          {screens.map((n) => (
+            <NavigationRailItem key={n.to} {...item(n)} />
+          ))}
+        </NavigationRail>
+      )}
       <div className="main">
         <header className="bar">
           <span className="anchor">
             <Menu
+              baseline
               aria-label="Portfolios"
               className="pfmenu"
               trigger={(t) => (
                 <Button
                   {...t}
                   variant="outlined"
-                  size="xs"
                   className="pf"
                   onClick={loadWorth}
                   aria-label="Switch portfolio"

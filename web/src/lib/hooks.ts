@@ -40,15 +40,17 @@ export function useInterval(fn: () => void, ms: number | null) {
   }, [ms]);
 }
 
-// Same breakpoint as the CSS phone layout (37.5em).
-export function usePhone() {
-  const query = "(max-width: 37.5em)";
-  const [phone, setPhone] = useState(() => window.matchMedia(query).matches);
+export function useMedia(query: string) {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const m = window.matchMedia(query);
-    const on = () => setPhone(m.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return phone;
+    const change = () => setOn(m.matches);
+    change();
+    m.addEventListener("change", change);
+    return () => m.removeEventListener("change", change);
+  }, [query]);
+  return on;
 }
+
+// Same breakpoint as the CSS phone layout (37.5em).
+export const usePhone = () => useMedia("(max-width: 37.5em)");

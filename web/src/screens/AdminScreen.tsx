@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -21,6 +22,7 @@ import InstanceCards from "./settings/InstanceCards";
 import { useConfirm } from "../design-system/Confirm";
 import InviteForm, { type InviteBody } from "../components/Invite";
 import Facts from "../design-system/Facts";
+import LinkButton from "../design-system/LinkButton";
 
 const CHANGES = "https://github.com/DimwitLabs/Ebenezer/blob/main/CHANGELOG.md";
 
@@ -137,28 +139,25 @@ function ScheduleRow({ s, byName, onAct, onDone }: { s: Schedule; byName: Map<st
           {state === "run" && live?.progress && live.progress.total > 0 && <Progress className="run-prog" done={live.progress.done} total={live.progress.total} label={s.label} />}
         </button>
         {SET_IN[s.name] ? (
-          <md-icon-button
+          <IconButton
             className="cal"
             onClick={() => navigate(SET_IN[s.name].startsWith("/") ? SET_IN[s.name] : to(`/${SET_IN[s.name]}`))}
             aria-label={`Change when ${s.label} runs`}
             title={s.next}
-          >
-            <md-icon>edit_calendar</md-icon>
-          </md-icon-button>
+            icon={<Icon>edit_calendar</Icon>}
+          />
         ) : (
           <span className="cal" />
         )}
-        <md-icon-button className="rchev" onClick={() => setOpened(!open)} aria-label={open ? "Hide steps" : "Show steps"} aria-expanded={open}>
-          <md-icon>expand_more</md-icon>
-        </md-icon-button>
+        <IconButton className="rchev" onClick={() => setOpened(!open)} aria-label={open ? "Hide steps" : "Show steps"} aria-expanded={open} icon={<Icon>expand_more</Icon>} />
         {s.running ? (
-          <md-outlined-button className="go" onClick={onAct}>
-            <md-icon slot="icon">stop</md-icon>Stop
-          </md-outlined-button>
+          <Button variant="outlined" className="go" onClick={onAct} icon={<Icon>stop</Icon>}>
+            Stop
+          </Button>
         ) : (
-          <md-filled-tonal-button className="go" onClick={onAct}>
-            <md-icon slot="icon">play_arrow</md-icon>Run now
-          </md-filled-tonal-button>
+          <Button variant="tonal" className="go" onClick={onAct} icon={<Icon>play_arrow</Icon>}>
+            Run now
+          </Button>
         )}
       </header>
       {open && (
@@ -252,15 +251,9 @@ function PeopleCard() {
           detail={u.isOwner ? `${u.email} · Admin` : u.mustChangePassword ? `${u.email} · Not signed in yet` : u.email}
         >
           {user?.isOwner && mailReady && u.mustChangePassword && (
-            <md-icon-button onClick={() => reinvite(u)} aria-label={`Email ${u.name} a new first password`} title="Send invite">
-              <md-icon>forward_to_inbox</md-icon>
-            </md-icon-button>
+            <IconButton onClick={() => reinvite(u)} aria-label={`Email ${u.name} a new first password`} title="Send invite" icon={<Icon>forward_to_inbox</Icon>} />
           )}
-          {user?.isOwner && !u.isOwner && (
-            <md-icon-button onClick={() => remove(u)} aria-label={`Remove ${u.name}`} title="Remove">
-              <md-icon>person_remove</md-icon>
-            </md-icon-button>
-          )}
+          {user?.isOwner && !u.isOwner && <IconButton onClick={() => remove(u)} aria-label={`Remove ${u.name}`} title="Remove" icon={<Icon>person_remove</Icon>} />}
         </Item>
       ))}
       {user?.isOwner && <Adder label="Add someone">{(close) => <InviteForm users={users.data ?? []} mailReady={mailReady} label="Add" onSubmit={(b) => add(b, close)} onCancel={close} />}</Adder>}
@@ -323,10 +316,12 @@ export default function AdminScreen() {
         <img src="/favicon.svg" alt="" width="20" height="20" />
         <b>Ebenezer {__VERSION__}</b>
         <span className="acts">
-          <md-text-button onClick={() => setKeeping(true)}>How your data is kept</md-text-button>
-          <md-text-button href={CHANGES} target="_blank">
+          <Button variant="text" onClick={() => setKeeping(true)}>
+            How your data is kept
+          </Button>
+          <LinkButton variant="text" href={CHANGES} target="_blank">
             What's new
-          </md-text-button>
+          </LinkButton>
         </span>
       </div>
       {keeping && <PrivacyDialog onClose={() => setKeeping(false)} />}

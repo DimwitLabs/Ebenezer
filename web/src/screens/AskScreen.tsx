@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -81,10 +82,9 @@ function Conversation({ p }: { p: Portfolio }) {
   return (
     <div className="ask">
       <PageHead title="Ask Ebenezer" status={`Questions about ${p.name}, answered from the ledger`}>
-        <md-text-button className="sees" onClick={() => setLedger(true)} aria-label="What Ebenezer sees" title="What Ebenezer sees">
-          <md-icon slot="icon">visibility</md-icon>
+        <Button variant="text" className="sees" onClick={() => setLedger(true)} aria-label="What Ebenezer sees" title="What Ebenezer sees" icon={<Icon>visibility</Icon>}>
           <span className="l">What Ebenezer sees</span>
-        </md-text-button>
+        </Button>
       </PageHead>
       <Chat
         className="card askc"

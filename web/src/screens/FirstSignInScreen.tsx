@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -62,9 +63,9 @@ export default function FirstSignInScreen() {
             required
             info="At least 10 characters, mixing two of letters, numbers and symbols."
           />
-          <md-filled-button className="wide" type="submit" disabled={busy}>
+          <Button className="wide" type="submit" disabled={busy}>
             Save password
-          </md-filled-button>
+          </Button>
         </form>
       </div>
     );
@@ -86,11 +87,13 @@ export default function FirstSignInScreen() {
         <div className="bring">
           {shared.map((p) => (
             <Item key={p.id} className="first" icon={p.icon} tone="on" title={p.name} detail="Shared with you">
-              <md-filled-button onClick={() => go(portfolioPath(p.slug), p)}>Open {p.name}</md-filled-button>
+              <Button onClick={() => go(portfolioPath(p.slug), p)}>Open {p.name}</Button>
             </Item>
           ))}
           <Item icon="add" tone="on" title="Your own portfolio" detail="Name it, pick what you hold and bring it in">
-            <md-filled-tonal-button onClick={() => go("/welcome")}>Start my own</md-filled-tonal-button>
+            <Button variant="tonal" onClick={() => go("/welcome")}>
+              Start my own
+            </Button>
           </Item>
         </div>
       </div>

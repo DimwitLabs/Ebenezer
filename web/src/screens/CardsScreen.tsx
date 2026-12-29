@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -66,16 +67,8 @@ function CardTile({ c, onSpends, onPaid, onPerks, onEdit }: { c: CardState; onSp
         badge={
           <>
             <DueBadge c={c} />
-            {onPerks && (
-              <md-icon-button aria-label={`${c.name}'s perks`} title="Perks" onClick={onPerks}>
-                <md-icon>percent_discount</md-icon>
-              </md-icon-button>
-            )}
-            {onSpends && (
-              <md-icon-button aria-label={`${c.name}'s spends this cycle`} title="See these spends" onClick={onSpends}>
-                <md-icon>receipt_long</md-icon>
-              </md-icon-button>
-            )}
+            {onPerks && <IconButton aria-label={`${c.name}'s perks`} title="Perks" onClick={onPerks} icon={<Icon>percent_discount</Icon>} />}
+            {onSpends && <IconButton aria-label={`${c.name}'s spends this cycle`} title="See these spends" onClick={onSpends} icon={<Icon>receipt_long</Icon>} />}
           </>
         }
       />
@@ -101,9 +94,9 @@ function CardTile({ c, onSpends, onPaid, onPerks, onEdit }: { c: CardState; onSp
           </span>
         )}
         {owe > 0 && onPaid && (
-          <md-filled-tonal-button onClick={onPaid}>
-            <md-icon slot="icon">task_alt</md-icon>Mark paid
-          </md-filled-tonal-button>
+          <Button variant="tonal" onClick={onPaid} icon={<Icon>task_alt</Icon>}>
+            Mark paid
+          </Button>
         )}
       </div>
       <div className="use">
@@ -118,9 +111,9 @@ function CardTile({ c, onSpends, onPaid, onPerks, onEdit }: { c: CardState; onSp
         <Details icon="info" title="Details" summary={`${short(c.cycle)} this cycle`}>
           <Stats look="box" items={facts} />
           {onEdit && (
-            <md-outlined-button onClick={onEdit}>
-              <md-icon slot="icon">edit</md-icon>Edit this card
-            </md-outlined-button>
+            <Button variant="outlined" onClick={onEdit} icon={<Icon>edit</Icon>}>
+              Edit this card
+            </Button>
           )}
         </Details>
       </div>
@@ -221,18 +214,15 @@ export default function CardsScreen() {
       <PageHead className="exhead" title="Credit Cards" status={grouped ? "Everyone's cards together. Change them in your own portfolio." : "Statements, dues and what each card has spent"}>
         {!grouped && (
           <>
-            <md-outlined-button onClick={() => setImporting("statement")}>
-              <md-icon slot="icon">upload_file</md-icon>
+            <Button variant="outlined" onClick={() => setImporting("statement")} icon={<Icon>upload_file</Icon>}>
               Upload a statement
-            </md-outlined-button>
-            <md-outlined-button onClick={() => setImporting("csv")}>
-              <md-icon slot="icon">move_to_inbox</md-icon>
+            </Button>
+            <Button variant="outlined" onClick={() => setImporting("csv")} icon={<Icon>move_to_inbox</Icon>}>
               Import
-            </md-outlined-button>
-            <md-filled-tonal-button onClick={() => setEditing({ card: null })}>
-              <md-icon slot="icon">add_card</md-icon>
+            </Button>
+            <Button variant="tonal" onClick={() => setEditing({ card: null })} icon={<Icon>add_card</Icon>}>
               Add a card
-            </md-filled-tonal-button>
+            </Button>
           </>
         )}
       </PageHead>

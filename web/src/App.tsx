@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { lazy, Suspense, useEffect, type ComponentType, type ReactElement } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 
@@ -65,9 +66,9 @@ export function Root({ shell = <AppShell /> }: { shell?: ReactElement }) {
           <img src="/favicon.svg" alt="" />
           <h1>I'm not answering right now</h1>
           <p className="lead">I may be restarting. Your data is safe.</p>
-          <md-filled-button className="wide" onClick={retry}>
+          <Button className="wide" onClick={retry}>
             Try again
-          </md-filled-button>
+          </Button>
         </div>
       </div>
     );

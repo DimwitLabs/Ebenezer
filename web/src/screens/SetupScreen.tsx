@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { useState, type FormEvent } from "react";
 
 import { post, type User } from "../lib/api";
@@ -37,10 +38,20 @@ export default function SetupScreen() {
         )}
         <TextField label="Your name" name="name" value={name} onChange={setName} autocomplete="name" required />
         <TextField label="Email" name="email" type="email" value={email} onChange={setEmail} autocomplete="username" required />
-        <TextField label="Password" name="password" type="password" value={password} onChange={setPassword} autocomplete="new-password" minLength={10} required info="At least 10 characters, mixing two of letters, numbers and symbols." />
-        <md-filled-button className="wide" type="submit" disabled={busy}>
+        <TextField
+          label="Password"
+          name="password"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          autocomplete="new-password"
+          minLength={10}
+          required
+          info="At least 10 characters, mixing two of letters, numbers and symbols."
+        />
+        <Button className="wide" type="submit" disabled={busy}>
           Create account
-        </md-filled-button>
+        </Button>
       </form>
     </div>
   );

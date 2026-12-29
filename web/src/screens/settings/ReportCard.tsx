@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -160,12 +161,12 @@ export default function ReportCard({ jobs, smtpReady }: { jobs: ReturnType<typeo
         </div>
       </div>
       <div className="acts">
-        <md-filled-button onClick={save} disabled={busy}>
+        <Button onClick={save} disabled={busy}>
           Save
-        </md-filled-button>
-        <md-text-button onClick={open}>
-          <md-icon slot="icon">visibility</md-icon>Preview
-        </md-text-button>
+        </Button>
+        <Button variant="text" onClick={open} icon={<Icon>visibility</Icon>}>
+          Preview
+        </Button>
       </div>
       {preview && (
         <Dialog title="Report preview" icon="mail" onClose={() => setPreview(null)}>

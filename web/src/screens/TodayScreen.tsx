@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import SetupList from "../components/SetupList";
 import { useNavigate } from "react-router-dom";
@@ -343,17 +344,17 @@ export default function TodayScreen() {
         {summary.protection && <Protected p={summary.protection} owed={summary.liabilities} onOpen={() => navigate(to("/portfolio?tab=insurance"))} />}
         <section className="card s6">
           <CardHead title="XIRR over the years">
-            <md-text-button trailingIcon onClick={() => navigate(to("/portfolio"))}>
-              Holdings<md-icon slot="icon">chevron_right</md-icon>
-            </md-text-button>
+            <Button variant="text" trailingIcon icon={<Icon>chevron_right</Icon>} onClick={() => navigate(to("/portfolio"))}>
+              Holdings
+            </Button>
           </CardHead>
           <XirrTrend portfolio={p.id} benchmark={summary.benchmark} />
         </section>
         <section className="card s6 todnews">
           <CardHead title="News">
-            <md-text-button trailingIcon onClick={() => navigate(to("/news"))}>
-              All news<md-icon slot="icon">chevron_right</md-icon>
-            </md-text-button>
+            <Button variant="text" trailingIcon icon={<Icon>chevron_right</Icon>} onClick={() => navigate(to("/news"))}>
+              All news
+            </Button>
           </CardHead>
           <NewsRead read={digest} />
           {signal.map((n) => (

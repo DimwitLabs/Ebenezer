@@ -1,3 +1,4 @@
+import { Button } from "@dimwitlabs/youdimwit";
 import { useState, type FormEvent } from "react";
 
 import { post, type User } from "../lib/api";
@@ -36,9 +37,9 @@ export default function LoginScreen() {
         )}
         <TextField label="Email" name="email" type="email" value={email} onChange={setEmail} autocomplete="username" required />
         <TextField label="Password" name="password" type="password" value={password} onChange={setPassword} autocomplete="current-password" required />
-        <md-filled-button className="wide" type="submit" disabled={busy}>
+        <Button className="wide" type="submit" disabled={busy}>
           Sign in
-        </md-filled-button>
+        </Button>
       </form>
     </div>
   );

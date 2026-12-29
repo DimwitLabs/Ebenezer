@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Amount from "../design-system/Amount";
@@ -40,7 +41,7 @@ export default function PortfolioScreen() {
   if (summary.sectionList.length === 0) {
     return (
       <Empty icon="account_balance_wallet" title="No sections yet">
-        <md-filled-button onClick={() => navigate(to("/data"))}>Add one in Data</md-filled-button>
+        <Button onClick={() => navigate(to("/data"))}>Add one in Data</Button>
       </Empty>
     );
   }
@@ -92,12 +93,12 @@ export default function PortfolioScreen() {
         }}
       >
         <md-primary-tab active={index === 0} inlineIcon>
-          <md-icon slot="icon">space_dashboard</md-icon>
+          <Icon slot="icon">space_dashboard</Icon>
           Overview
         </md-primary-tab>
         {summary.sectionList.map((s, i) => (
           <md-primary-tab key={s.id} active={i + 1 === index} inlineIcon>
-            <md-icon slot="icon">{s.icon}</md-icon>
+            <Icon slot="icon">{s.icon}</Icon>
             {s.name}
           </md-primary-tab>
         ))}

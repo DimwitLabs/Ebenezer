@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -124,14 +125,14 @@ function PortfolioCard() {
         <TextField label="Show XIRR after this many days" inputMode="numeric" value={minDays} onChange={setMinDays} info="An annual rate over a few weeks swings wildly, so 90 days is sensible." />
       </div>
       <div className="acts">
-        <md-filled-button onClick={save} disabled={busy}>
+        <Button onClick={save} disabled={busy}>
           Save
-        </md-filled-button>
+        </Button>
         <span className="spacer" />
         {owns && (
-          <md-text-button className="danger" onClick={remove}>
+          <Button variant="text" tone="danger" onClick={remove}>
             Delete portfolio
-          </md-text-button>
+          </Button>
         )}
       </div>
       {!owns && <p className="help">{p.owner ? `Only ${p.owner}, who owns ${p.name}, can delete it.` : `Only the owner of ${p.name} can delete it.`}</p>}
@@ -222,7 +223,9 @@ function NewsCard({ jobs }: { jobs: ReturnType<typeof useJobs> }) {
         <More label="How the judge decides">
           <div className="sub-h">
             <p className="help">Plain words, read by the AI as written. Change a line, or add your own below the default.</p>
-            <md-text-button onClick={() => setJudge(toText(fallback.data!))}>Reset to the default</md-text-button>
+            <Button variant="text" onClick={() => setJudge(toText(fallback.data!))}>
+              Reset to the default
+            </Button>
           </div>
           <TextField type="textarea" rows={4} label="Worth reading" value={judge.signal} onChange={(v) => setJudge({ ...judge, signal: v })} info="Stories like these are kept as signal." />
           <TextField type="textarea" rows={4} label="Noise" value={judge.humbug} onChange={(v) => setJudge({ ...judge, humbug: v })} info="Stories like these are set aside as humbug." />
@@ -242,9 +245,9 @@ function NewsCard({ jobs }: { jobs: ReturnType<typeof useJobs> }) {
         </More>
       )}
       <div className="acts">
-        <md-filled-button onClick={save} disabled={busy}>
+        <Button onClick={save} disabled={busy}>
           Save
-        </md-filled-button>
+        </Button>
       </div>
     </Fold>
   );
@@ -325,10 +328,14 @@ function VoiceCard() {
           info="Leave it empty to use the default, shown faintly in the box."
         />
         <div className="acts">
-          <md-text-button onClick={() => setV({ ...v, instructions: fallback })} disabled={!fallback}>
+          <Button variant="text" onClick={() => setV({ ...v, instructions: fallback })} disabled={!fallback}>
             Start from the default
-          </md-text-button>
-          {v.instructions && <md-text-button onClick={() => setV({ ...v, instructions: "" })}>Use the default</md-text-button>}
+          </Button>
+          {v.instructions && (
+            <Button variant="text" onClick={() => setV({ ...v, instructions: "" })}>
+              Use the default
+            </Button>
+          )}
         </div>
       </More>
       {acks.length > 0 && (
@@ -336,17 +343,15 @@ function VoiceCard() {
           <p className="help">I've stopped raising these. Bring one back and it can appear in my notes again.</p>
           {acks.map((a) => (
             <Item key={a.text} icon="back_hand" title={a.text} detail={a.comment ? `You said: ${a.comment}` : undefined}>
-              <md-icon-button aria-label="Raise this again" title="Raise this again" onClick={() => void raise(a.text)}>
-                <md-icon>undo</md-icon>
-              </md-icon-button>
+              <IconButton aria-label="Raise this again" title="Raise this again" onClick={() => void raise(a.text)} icon={<Icon>undo</Icon>} />
             </Item>
           ))}
         </More>
       )}
       <div className="acts">
-        <md-filled-button onClick={save} disabled={busy}>
+        <Button onClick={save} disabled={busy}>
           Save
-        </md-filled-button>
+        </Button>
       </div>
     </Fold>
   );

@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -96,12 +97,12 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
       details: rest.map((f) => [f.label, <FieldValue key={f.key} field={f} row={r.data} fields={section.fields} />]),
       actions: section.grouped ? null : (
         <>
-          <md-text-button onClick={() => onEdit(r)}>
-            <md-icon slot="icon">edit</md-icon>Edit
-          </md-text-button>
-          <md-text-button onClick={() => remove(r)}>
-            <md-icon slot="icon">delete</md-icon>Delete
-          </md-text-button>
+          <Button variant="text" onClick={() => onEdit(r)} icon={<Icon>edit</Icon>}>
+            Edit
+          </Button>
+          <Button variant="text" onClick={() => remove(r)} icon={<Icon>delete</Icon>}>
+            Delete
+          </Button>
         </>
       ),
     };
@@ -167,12 +168,8 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
                   ))}
                   {!section.grouped && (
                     <td className="rowacts">
-                      <md-icon-button onClick={() => onEdit(r)} aria-label="Edit row">
-                        <md-icon>edit</md-icon>
-                      </md-icon-button>
-                      <md-icon-button onClick={() => remove(r)} aria-label="Delete row">
-                        <md-icon>delete</md-icon>
-                      </md-icon-button>
+                      <IconButton onClick={() => onEdit(r)} aria-label="Edit row" icon={<Icon>edit</Icon>} />
+                      <IconButton onClick={() => remove(r)} aria-label="Delete row" icon={<Icon>delete</Icon>} />
                     </td>
                   )}
                 </tr>
@@ -182,9 +179,9 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
         </div>
       )}
       {list.length > shown && (
-        <md-text-button onClick={() => setShown((n) => n + PAGE)}>
+        <Button variant="text" onClick={() => setShown((n) => n + PAGE)}>
           Show {Math.min(PAGE, list.length - shown)} more of {list.length - shown}
-        </md-text-button>
+        </Button>
       )}
     </>
   );
@@ -429,9 +426,9 @@ export default function DataScreen() {
         }
       >
         {!grouped && (
-          <md-filled-button onClick={() => setOpen({ kind: "statement" })}>
-            <md-icon slot="icon">upload_file</md-icon>Upload a statement
-          </md-filled-button>
+          <Button onClick={() => setOpen({ kind: "statement" })} icon={<Icon>upload_file</Icon>}>
+            Upload a statement
+          </Button>
         )}
       </PageHead>
       <div className="pick">
@@ -458,24 +455,24 @@ export default function DataScreen() {
                 }
                 onClear={() => setPicked(new Set())}
               >
-                <md-filled-button onClick={() => setChanging(true)}>
-                  <md-icon slot="icon">edit</md-icon>Change
-                </md-filled-button>
-                <md-text-button onClick={removePicked}>
-                  <md-icon slot="icon">delete</md-icon>Remove
-                </md-text-button>
+                <Button onClick={() => setChanging(true)} icon={<Icon>edit</Icon>}>
+                  Change
+                </Button>
+                <Button variant="text" onClick={removePicked} icon={<Icon>delete</Icon>}>
+                  Remove
+                </Button>
               </SelectionBar>
             ) : (
               <CardHead title={section.name} help={section.description} fold={{ open: entriesOpen, onToggle: () => toggle(sid), count: rows.data?.length, id: "rows-b" }}>
                 {!section.grouped && (
                   <div className="acts secacts">
-                    <md-icon-button onClick={() => setOpen({ kind: "section", section })} aria-label="Edit section" title="Edit section">
-                      <md-icon>tune</md-icon>
-                    </md-icon-button>
-                    <md-filled-tonal-button onClick={() => setOpen({ kind: "import" })}>
-                      <md-icon slot="icon">upload</md-icon>Import
-                    </md-filled-tonal-button>
-                    <md-text-button onClick={() => setOpen({ kind: "row", row: null })}>Add by hand</md-text-button>
+                    <IconButton onClick={() => setOpen({ kind: "section", section })} aria-label="Edit section" title="Edit section" icon={<Icon>tune</Icon>} />
+                    <Button variant="tonal" onClick={() => setOpen({ kind: "import" })} icon={<Icon>upload</Icon>}>
+                      Import
+                    </Button>
+                    <Button variant="text" onClick={() => setOpen({ kind: "row", row: null })}>
+                      Add by hand
+                    </Button>
                   </div>
                 )}
               </CardHead>
@@ -488,9 +485,9 @@ export default function DataScreen() {
                     icon="upload_file"
                     title={`${view.length === 1 ? "1 Row" : `${view.length} Rows`} From ${imp.source}`}
                     action={
-                      <md-filled-tonal-button onClick={() => undoImport(imp, view.length)}>
-                        <md-icon slot="icon">undo</md-icon>Undo import
-                      </md-filled-tonal-button>
+                      <Button variant="tonal" onClick={() => undoImport(imp, view.length)} icon={<Icon>undo</Icon>}>
+                        Undo import
+                      </Button>
                     }
                   >
                     Imported {ago(imp.createdAt)}.{" "}

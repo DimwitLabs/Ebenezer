@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -43,7 +44,7 @@ function Welcome({ name, onNext }: { name: string; onNext: () => void }) {
           </span>
           Skip anything you like; it'll wait for you on Today.
         </span>
-        <md-filled-button onClick={onNext}>Let's begin</md-filled-button>
+        <Button onClick={onNext}>Let's begin</Button>
       </div>
     </>
   );
@@ -53,10 +54,14 @@ function StepFoot({ ready, save, onBack, onNext }: { ready: boolean; save: () =>
   const [busy, setBusy] = useState(false);
   return (
     <div className="onb-f">
-      <md-text-button onClick={onBack}>Back</md-text-button>
+      <Button variant="text" onClick={onBack}>
+        Back
+      </Button>
       <div className="onb-r">
-        <md-text-button onClick={onNext}>Do it later</md-text-button>
-        <md-filled-button
+        <Button variant="text" onClick={onNext}>
+          Do it later
+        </Button>
+        <Button
           disabled={!ready || busy}
           onClick={async () => {
             setBusy(true);
@@ -65,7 +70,7 @@ function StepFoot({ ready, save, onBack, onNext }: { ready: boolean; save: () =>
           }}
         >
           Save and continue
-        </md-filled-button>
+        </Button>
       </div>
     </div>
   );
@@ -183,11 +188,7 @@ export default function OnboardingScreen() {
       <div className="onb-top">
         <img src="/favicon.svg" alt="" />
         Ebenezer
-        {!first && (
-          <md-icon-button onClick={() => navigate("/")} aria-label="Close">
-            <md-icon>close</md-icon>
-          </md-icon-button>
-        )}
+        {!first && <IconButton onClick={() => navigate("/")} aria-label="Close" icon={<Icon>close</Icon>} />}
       </div>
       <div className="lin">
         <Progress done={at + 1} total={steps} label={`Step ${at + 1} of ${steps}`} />
@@ -269,18 +270,18 @@ export default function OnboardingScreen() {
                 <p className="lead">Start from a statement, then paste from a spreadsheet or a broker export, or type rows in. Each section takes rows from all three.</p>
                 <div className="bring">
                   <Item className="first" icon="description" tone="on" title="Start with a statement" detail="CAMS or KFintech for mutual funds, NSDL or CDSL for everything in demat">
-                    <md-filled-button type="button" onClick={() => setUploading(true)} disabled={!pid}>
-                      <md-icon slot="icon">upload_file</md-icon>Upload a statement
-                    </md-filled-button>
+                    <Button type="button" onClick={() => setUploading(true)} disabled={!pid} icon={<Icon>upload_file</Icon>}>
+                      Upload a statement
+                    </Button>
                   </Item>
                   {sections.map((s) => (
                     <Item key={s.id} icon={s.icon} tone="on" title={s.name} detail={catalogue?.kinds.find((k) => k.key === s.kind)?.hint}>
-                      <md-filled-tonal-button type="button" onClick={() => open(s, "import")}>
-                        <md-icon slot="icon">upload</md-icon>Import
-                      </md-filled-tonal-button>
-                      <md-text-button type="button" onClick={() => open(s, "add")}>
+                      <Button variant="tonal" type="button" onClick={() => open(s, "import")} icon={<Icon>upload</Icon>}>
+                        Import
+                      </Button>
+                      <Button variant="text" type="button" onClick={() => open(s, "add")}>
                         Add by hand
-                      </md-text-button>
+                      </Button>
                     </Item>
                   ))}
                 </div>
@@ -289,26 +290,26 @@ export default function OnboardingScreen() {
           </div>
           <div className="onb-f">
             {(step === 1 || step === 2 || step === 3 || (step === 0 && owning)) && (
-              <md-text-button type="button" onClick={() => setAt(at - 1)}>
+              <Button variant="text" type="button" onClick={() => setAt(at - 1)}>
                 Back
-              </md-text-button>
+              </Button>
             )}
-            {step === 0 && <md-filled-button type="submit">Next</md-filled-button>}
+            {step === 0 && <Button type="submit">Next</Button>}
             {step === 1 && (
-              <md-filled-button type="submit" disabled={picked.length === 0}>
+              <Button type="submit" disabled={picked.length === 0}>
                 Next
-              </md-filled-button>
+              </Button>
             )}
-            {step === 2 && <md-filled-button type="submit">Got it, continue</md-filled-button>}
+            {step === 2 && <Button type="submit">Got it, continue</Button>}
             {step === 3 && (
-              <md-filled-button type="submit" disabled={busy || (level !== "none" && voice.personality === "custom" && !voice.custom.trim())}>
+              <Button type="submit" disabled={busy || (level !== "none" && voice.personality === "custom" && !voice.custom.trim())}>
                 Create portfolio
-              </md-filled-button>
+              </Button>
             )}
             {step === 4 && (
-              <md-filled-button type="button" onClick={() => navigate(slug ? portfolioPath(slug) : "/")}>
+              <Button type="button" onClick={() => navigate(slug ? portfolioPath(slug) : "/")}>
                 Done for now
-              </md-filled-button>
+              </Button>
             )}
           </div>
         </form>

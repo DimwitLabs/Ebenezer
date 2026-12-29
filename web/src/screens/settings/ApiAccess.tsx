@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import { Badge } from "../../design-system/Badge";
@@ -15,6 +16,7 @@ import { useLoad } from "../../lib/hooks";
 import { useSession } from "../../lib/session";
 import { todayISO } from "../../lib/spends";
 import { scopeLine } from "./tokens";
+import LinkButton from "../../design-system/LinkButton";
 
 const REFERENCE = "https://ebenezer.dimwit.me/docs/reference/api";
 
@@ -79,9 +81,7 @@ function NewToken({ portfolios, onMade, onClose }: { portfolios: Portfolio[]; on
         <p className="confirm-m">Copy this token now. I keep only a fingerprint of it, so I can't show it again.</p>
         <div className="tokshow">
           <code>{made.token}</code>
-          <md-icon-button onClick={() => void copy()} aria-label="Copy the token" title="Copy">
-            <md-icon>content_copy</md-icon>
-          </md-icon-button>
+          <IconButton onClick={() => void copy()} aria-label="Copy the token" title="Copy" icon={<Icon>content_copy</Icon>} />
         </div>
         <p className="help">Send it as the header Authorization: Bearer, followed by the token.</p>
       </Dialog>
@@ -157,9 +157,9 @@ export default function ApiAccessCard() {
                     <span>{scopeLine(t, portfolios)}</span>
                   </div>
                   <Badge tone="ok">{`ebz_…${t.tail}`}</Badge>
-                  <md-text-button className="danger" onClick={() => void revoke(t)} aria-label={`Revoke ${t.name}`}>
+                  <Button variant="text" tone="danger" onClick={() => void revoke(t)} aria-label={`Revoke ${t.name}`}>
                     Revoke
-                  </md-text-button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -174,12 +174,12 @@ export default function ApiAccessCard() {
             ))}
           </div>
           <div className="acts">
-            <md-filled-tonal-button onClick={() => setAdding(true)}>
-              <md-icon slot="icon">add</md-icon>New token
-            </md-filled-tonal-button>
-            <md-text-button href={REFERENCE} target="_blank">
-              <md-icon slot="icon">description</md-icon>API reference
-            </md-text-button>
+            <Button variant="tonal" onClick={() => setAdding(true)} icon={<Icon>add</Icon>}>
+              New token
+            </Button>
+            <LinkButton variant="text" href={REFERENCE} target="_blank" icon={<Icon>description</Icon>}>
+              API reference
+            </LinkButton>
           </div>
         </>
       )}

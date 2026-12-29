@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -81,15 +82,17 @@ export default function NewsScreen() {
     <>
       <PageHead title="News" />
       <Status job={job}>
-        <md-text-button onClick={() => navigate(to("/settings#news"))}>{p.settings.news.enabled ? `At ${p.settings.news.times.join(", ") || "no times"}` : "Schedule off"}</md-text-button>
+        <Button variant="text" onClick={() => navigate(to("/settings#news"))}>
+          {p.settings.news.enabled ? `At ${p.settings.news.times.join(", ") || "no times"}` : "Schedule off"}
+        </Button>
         <RunNow job={job} onDone={jobs.reload} label="Fetch now" />
       </Status>
       {job?.running && job.progress && <Progress done={job.progress.done} total={job.progress.total} label="Scrips read" />}
       <div className="newsbar">
         <ToggleChips label="Filter" radio options={NEWS_FILTERS.map(([f, label]) => [f, `${label} ${counts[f]}`])} on={(f) => shown === f} onPick={setFilter} />
-        <md-text-button onClick={markAll} disabled={unreadShown.length === 0}>
-          <md-icon slot="icon">done_all</md-icon>Mark all read
-        </md-text-button>
+        <Button variant="text" size="xs" onClick={markAll} disabled={unreadShown.length === 0} icon={<Icon>done_all</Icon>}>
+          Mark all read
+        </Button>
       </div>
       <NewsRead read={digest.data} />
       {items.length === 0 && (
@@ -140,12 +143,18 @@ export default function NewsScreen() {
               </span>
               <span className="nacts">
                 <FilingPDF pid={p.id} item={n} onOpen={() => opened(n)} />
-                <md-icon-button onClick={() => mark([n.id], { saved: !n.saved })} aria-label={n.saved ? "Saved for later; remove" : "Read later"} title={n.saved ? "Saved for later" : "Read later"}>
-                  <md-icon className={n.saved ? "on" : undefined}>bookmark</md-icon>
-                </md-icon-button>
-                <md-icon-button onClick={() => mark([n.id], { read: !n.read })} aria-label={n.read ? "Mark unread" : "Mark read"} title={n.read ? "Mark unread" : "Mark read"}>
-                  <md-icon>{n.read ? "mark_email_unread" : "done"}</md-icon>
-                </md-icon-button>
+                <IconButton
+                  onClick={() => mark([n.id], { saved: !n.saved })}
+                  aria-label={n.saved ? "Saved for later; remove" : "Read later"}
+                  title={n.saved ? "Saved for later" : "Read later"}
+                  icon={<Icon className={n.saved ? "on" : undefined}>bookmark</Icon>}
+                />
+                <IconButton
+                  onClick={() => mark([n.id], { read: !n.read })}
+                  aria-label={n.read ? "Mark unread" : "Mark read"}
+                  title={n.read ? "Mark unread" : "Mark read"}
+                  icon={<Icon>{n.read ? "mark_email_unread" : "done"}</Icon>}
+                />
               </span>
             </article>
           ))}

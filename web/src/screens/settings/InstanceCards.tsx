@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useState } from "react";
 
 import { Select, SwitchRow, TextField } from "../../design-system/Fields";
@@ -26,7 +27,7 @@ function AIFold({ inst }: { inst: Inst }) {
       {ai.form}
       {inst.data!.canEdit && (
         <div className="acts">
-          <md-filled-button onClick={() => void ai.save()}>Save</md-filled-button>
+          <Button onClick={() => void ai.save()}>Save</Button>
           {ai.testButton}
         </div>
       )}
@@ -151,7 +152,7 @@ export default function InstanceCards({ inst }: { inst: Inst }) {
         )}
         {edit && (
           <div className="acts">
-            <md-filled-button onClick={savePrices}>Save</md-filled-button>
+            <Button onClick={savePrices}>Save</Button>
           </div>
         )}
       </Fold>
@@ -172,11 +173,7 @@ export default function InstanceCards({ inst }: { inst: Inst }) {
               <TestButton pending={ntfyTest} onClick={() => runTest("/settings/ntfy-test", {}, setNtfyTest)}>
                 Send a test
               </TestButton>
-              {edit && (
-                <md-icon-button onClick={() => setEditAlerts(true)} aria-label="Edit alerts" title="Edit">
-                  <md-icon>edit</md-icon>
-                </md-icon-button>
-              )}
+              {edit && <IconButton onClick={() => setEditAlerts(true)} aria-label="Edit alerts" title="Edit" icon={<Icon>edit</Icon>} />}
             </Item>
             <TestRow result={ntfyTest} ok="Test alert sent" bad="The alert didn't go through" />
           </>
@@ -239,11 +236,7 @@ export default function InstanceCards({ inst }: { inst: Inst }) {
               <TestButton pending={mailTest} onClick={() => runTest("/settings/smtp-test", {}, setMailTest)}>
                 Send a test
               </TestButton>
-              {edit && (
-                <md-icon-button onClick={() => setEditMail(true)} aria-label="Edit email" title="Edit">
-                  <md-icon>edit</md-icon>
-                </md-icon-button>
-              )}
+              {edit && <IconButton onClick={() => setEditMail(true)} aria-label="Edit email" title="Edit" icon={<Icon>edit</Icon>} />}
             </Item>
             <TestRow result={mailTest} ok="Test email sent to you" bad="The test email didn't go through" />
           </>

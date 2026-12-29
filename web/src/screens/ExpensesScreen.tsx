@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -236,7 +237,8 @@ function SpendChat({ e, onChange, onTidy }: { e: Expenses; onChange: (x: Expense
                     </span>
                     {x.undone ? "Removed from the ledger" : [`Saved ${res.saved.length > 1 ? res.saved.length : ""}`.trim(), ...res.effects].join(" · ")}
                     {!x.undone && (
-                      <md-text-button
+                      <Button
+                        variant="text"
                         className="undo"
                         onClick={() =>
                           void undo(
@@ -246,7 +248,7 @@ function SpendChat({ e, onChange, onTidy }: { e: Expenses; onChange: (x: Expense
                         }
                       >
                         Undo
-                      </md-text-button>
+                      </Button>
                     )}
                   </p>
                 )}
@@ -270,8 +272,12 @@ function SpendChat({ e, onChange, onTidy }: { e: Expenses; onChange: (x: Expense
                       Want me to tidy your categories? You'll see every change first.
                     </p>
                     <div className="oa">
-                      <md-filled-tonal-button onClick={() => (update(i, (y) => ({ ...y, offer: false })), onTidy())}>Tidy now</md-filled-tonal-button>
-                      <md-text-button onClick={() => update(i, (y) => ({ ...y, offer: false }))}>Not now</md-text-button>
+                      <Button variant="tonal" onClick={() => (update(i, (y) => ({ ...y, offer: false })), onTidy())}>
+                        Tidy now
+                      </Button>
+                      <Button variant="text" onClick={() => update(i, (y) => ({ ...y, offer: false }))}>
+                        Not now
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -348,14 +354,12 @@ export default function ExpensesScreen() {
       <PageHead className="exhead" title="Expenses" status={grouped ? "Everyone's spends together. Log and change them in your own portfolio." : "Tell me what you spent and I'll keep the ledger"}>
         {!grouped && (
           <>
-            <md-outlined-button onClick={() => setImporting(true)}>
-              <md-icon slot="icon">move_to_inbox</md-icon>
+            <Button variant="outlined" onClick={() => setImporting(true)} icon={<Icon>move_to_inbox</Icon>}>
               Import
-            </md-outlined-button>
-            <md-filled-tonal-button onClick={() => setTidy(true)} disabled={e.spends.length === 0}>
-              <md-icon slot="icon">auto_fix_high</md-icon>
+            </Button>
+            <Button variant="tonal" onClick={() => setTidy(true)} disabled={e.spends.length === 0} icon={<Icon>auto_fix_high</Icon>}>
               Tidy
-            </md-filled-tonal-button>
+            </Button>
           </>
         )}
       </PageHead>

@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import { SwitchRow } from "../design-system/Fields";
@@ -7,6 +8,7 @@ import type { ExportFile, ExportPortfolio } from "../lib/api";
 import { useLoad } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { todayISO } from "../lib/spends";
+import LinkButton from "../design-system/LinkButton";
 
 const OWN_FILES = ["expenses.csv", "credit-cards.csv"];
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
@@ -96,15 +98,13 @@ export default function ExportScreen() {
             <div className="xf">
               <span className="help">{chosen.length ? size(bytes) : ""}</span>
               {chosen.length > 0 ? (
-                <md-filled-button href={href} download={zip}>
-                  <md-icon slot="icon">download</md-icon>
+                <LinkButton href={href} download={zip} icon={<Icon>download</Icon>}>
                   Download {zip}
-                </md-filled-button>
+                </LinkButton>
               ) : (
-                <md-filled-button disabled>
-                  <md-icon slot="icon">download</md-icon>
+                <Button disabled icon={<Icon>download</Icon>}>
                   Download
-                </md-filled-button>
+                </Button>
               )}
             </div>
           </div>

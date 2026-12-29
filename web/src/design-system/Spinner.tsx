@@ -1,24 +1,9 @@
-const WAVE = (() => {
-  const r = 17,
-    amp = 1.3,
-    waves = 9,
-    pts: string[] = [];
-  for (let i = 0; i <= 360; i += 3) {
-    const t = (i * Math.PI) / 180;
-    const d = r + amp * Math.sin(waves * t);
-    pts.push(`${(24 + d * Math.cos(t)).toFixed(2)} ${(24 + d * Math.sin(t)).toFixed(2)}`);
-  }
-  return `M${pts.join("L")}`;
-})();
+import { CircularProgress, LoadingIndicator } from "@dimwitlabs/youdimwit";
 
-export default function Spinner({ size = 48, label = "Loading", className, slot }: { size?: number; label?: string; className?: string; slot?: string }) {
-  return (
-    <span className={`spinner${className ? ` ${className}` : ""}`} slot={slot} role="progressbar" aria-label={label} style={{ width: size, height: size }}>
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <path d={WAVE} pathLength={100} />
-      </svg>
-    </span>
-  );
+// The kit's loading shape starts at 24px; a smaller one, as inside a button, is a plain ring in the text colour.
+export default function Spinner({ size = 48, label = "Loading", className }: { size?: number; label?: string; className?: string }) {
+  if (size < 24) return <CircularProgress size={size} thickness={2.5} track={false} aria-label={label} className={className} />;
+  return <LoadingIndicator size={size} aria-label={label} className={className} />;
 }
 
 export function Wait({ text }: { text?: string }) {

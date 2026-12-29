@@ -148,9 +148,7 @@
 .ack-tips .switch { margin: 0; }
 .note-ack + .note-see { margin-left: 0; }
 .note-list li .ms { font-size: 1.0625rem; color: var(--noteink2); margin-top: 1px; }
-.notecard .empty { padding: 12px 8px 4px; }
-.notecard .empty > .ms { background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 55%, transparent); color: inherit; }
-.notecard .empty > b { font-size: 1.0625rem; }
+.notecard .ydw-empty { padding: 12px 8px 4px; }
 .note-foot { margin-top: auto; padding-top: 14px; font-size: 0.75rem; }
 
 .opening { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 14px 18px; border-radius: 20px; background: var(--warn); color: var(--warnink); margin-bottom: 18px; }
@@ -293,9 +291,8 @@
 .stats.facts { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-top: 14px; }
 .scrip-r h4 { font-size: 0.9375rem; font-weight: 650; margin-bottom: 10px; }
 .snews { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); text-align: left; }
-.scrip-r .empty { min-height: 180px; padding: 24px; }
-.hstrip + .empty { padding: 24px 20px 8px; }
-.scrip-r .empty > .ms { background: var(--note); color: var(--noteink); margin-bottom: 4px; }
+.scrip-r .ydw-empty { min-height: 180px; padding: 24px; }
+.hstrip + .ydw-empty { padding: 24px 20px 8px; }
 .snews-list { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; padding-right: 8px; }
 .snews:first-of-type { border-top: 0; padding-top: 0; }
 .snews a { color: var(--text); font-weight: 500; text-decoration: none; line-height: 1.4; }
@@ -331,7 +328,7 @@
 .tidy-table td.changed { color: var(--md-sys-color-primary); text-decoration: underline dotted; text-underline-offset: 4px; }
 .tidy-table td.changed * { text-decoration: inherit; }
 /* The start of a cut name hides its overflow, which would clip an underline drawn below it; room underneath keeps it whole. */
-.tidy-table td.changed .mid > span:first-child { padding-bottom: 6px; margin-bottom: -6px; }
+.tidy-table td.changed .ydw-middle-start { padding-bottom: 6px; margin-bottom: -6px; }
 .tidy-table tr.left-out td:not(:last-child) { color: var(--text3); text-decoration: line-through; }
 .tidy-table td.fixcell { position: relative; }
 .fix { all: unset; cursor: text; color: var(--md-sys-color-error); text-decoration: underline wavy var(--md-sys-color-error); text-decoration-thickness: 1px; text-underline-offset: 4px; }
@@ -680,9 +677,7 @@ td.num .fixin { text-align: right; }
 .cardtop { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; }
 .cardtop .side { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; justify-content: center; }
 .cardtop .side > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
-.cardtop .seeds { gap: 8px; }
-.cardtop .seeds > button { width: 32px; height: 32px; }
-.cardtop .seeds > button .ms { font-size: 1rem; }
+.cardtop .ydw-colour-picker { gap: 8px; }
 .sugg { border-radius: 16px; background: var(--note); color: var(--noteink); padding: 14px 16px; }
 .sugg-h { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .sugg-h .ms { font-size: 1.125rem; }
@@ -899,7 +894,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 .seg.mini { --seg-h: 28px; }
 .seg.mini button { padding: 0 12px; font-size: 0.75rem; }
 .source-b .fld.paste .ydw-field-box { padding-top: 40px; min-height: 224px; align-items: stretch; }
-.source-b .dropzone { min-height: 224px; justify-content: center; }
+.source-b .ydw-drop-zone { min-height: 224px; justify-content: center; }
 .found { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
 .found > .ms { font-size: 1.25rem; color: var(--accent); }
 .found p { margin: 0; }
@@ -915,7 +910,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 /* Fixed columns, so a long scheme never pushes the file's names around; both cut in the middle. */
 .fundmatch .dt { table-layout: fixed; }
 .fundmatch col.fm-file { width: 36%; }
-.fundmatch .dt .mid { max-width: 100%; }
+.fundmatch .dt .ydw-middle { max-width: 100%; }
 .fundmatch .dt tbody tr:is(.fm-open, .fm-lookup) td { background: none; border-bottom: 0; }
 .fmpick { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 8px 0 16px; border-radius: 20px; background: var(--md-sys-color-surface-container-highest); color: var(--text); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; transition: background 0.15s; }
 .fmpick:hover { background: color-mix(in srgb, var(--text) 6%, var(--md-sys-color-surface-container-highest)); }
@@ -937,7 +932,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 .seclist button.faint { color: var(--text2); }
 .seclist button:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
 .seclist button[aria-selected="true"] { background: var(--md-sys-color-secondary-container); font-weight: 600; }
-.seclist .mid { max-width: 100%; }
+.seclist .ydw-middle { max-width: 100%; }
 .seclist .sm { display: block; margin-top: 2px; font-size: 0.75rem; font-weight: 400; color: var(--text2); }
 /* The named security spans the form, since its search lists full scheme names under it. */
 .secfield { grid-column: 1 / -1; }
@@ -993,7 +988,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 .about { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 16px; padding: 12px 12px 12px 20px; border-radius: 20px; font-size: 0.8125rem; }
 .about b { white-space: nowrap; }
 .about .acts { margin-left: auto; }
-.onb-b > :is(.ailevel, .band, .acc, .kept, .cant) { margin-bottom: 16px; }
+.onb-b > :is(.ailevel, .ydw-banner, .acc, .kept, .cant) { margin-bottom: 16px; }
 .tok { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .tok:last-child { border-bottom: 0; }
 .tok b { display: block; font-weight: 500; overflow-wrap: anywhere; }

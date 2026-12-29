@@ -287,6 +287,7 @@ html:has(dialog[open]) { overflow: hidden; }
 
 .folds { display: flex; flex-direction: column; gap: 14px; }
 .fold { scroll-margin-top: 80px; }
+.fold > summary, a.fold { min-height: 76px; }
 .ydw-fold > .ydw-fold-body { padding: 0; color: inherit; }
 .fold-b { padding: 8px 28px 28px; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); padding-top: 22px; }
 .fold-group { margin: 22px 0 2px 8px; }

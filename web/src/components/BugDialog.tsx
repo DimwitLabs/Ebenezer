@@ -1,10 +1,9 @@
-import { Icon } from "@dimwitlabs/youdimwit";
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import Dialog from "../design-system/Dialog";
 import { SwitchRow, TextField } from "../design-system/Fields";
-import LinkButton from "../design-system/LinkButton";
 
 const ISSUES = "https://github.com/DimwitLabs/Ebenezer/issues/new";
 const MAILBOX = "chief@dimwit.me";
@@ -51,12 +50,12 @@ export default function BugDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <LinkButton variant="text" href={mail} disabled={off} onClick={onClose} icon={<Icon>mail</Icon>}>
+          <Button variant="text" href={mail} disabled={off} onClick={onClose} icon={<Icon>mail</Icon>}>
             Email it
-          </LinkButton>
-          <LinkButton href={issue} target="_blank" disabled={off} onClick={onClose} icon={<Icon>open_in_new</Icon>}>
+          </Button>
+          <Button href={issue} target="_blank" rel="noreferrer" disabled={off} onClick={onClose} icon={<Icon>open_in_new</Icon>}>
             Open an issue
-          </LinkButton>
+          </Button>
         </>
       }
     >

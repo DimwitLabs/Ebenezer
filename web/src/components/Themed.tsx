@@ -1,10 +1,13 @@
 import { ThemeProvider } from "@dimwitlabs/youdimwit";
-import { useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, type ComponentProps, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 import { palette } from "../lib/palette";
 import { extras, markTheme, paintBars, useThemeChoice } from "../lib/theme";
 
 const TYPEFACE = { brand: '"Bricolage Grotesque Variable"', plain: '"Roboto Flex Variable", system-ui, -apple-system, sans-serif' };
+
+const RouterLink = ({ href, ...rest }: ComponentProps<"a"> & { href: string }) => <Link to={href} {...rest} />;
 
 export default function Themed({ children }: { children: ReactNode }) {
   const { mode, seed } = useThemeChoice();
@@ -15,7 +18,7 @@ export default function Themed({ children }: { children: ReactNode }) {
   }, [mode, seed]);
   useEffect(paintBars, [mode, seed]);
   return (
-    <ThemeProvider global seed={seed} mode={mode} palette={picked} typeface={TYPEFACE}>
+    <ThemeProvider global seed={seed} mode={mode} palette={picked} typeface={TYPEFACE} link={RouterLink}>
       {children}
     </ThemeProvider>
   );

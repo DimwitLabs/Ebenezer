@@ -1,6 +1,6 @@
-import { FoldCard, Icon, Tag } from "@dimwitlabs/youdimwit";
+import { FoldCard, Tag } from "@dimwitlabs/youdimwit";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 interface Props {
   id?: string;
@@ -27,28 +27,10 @@ export default function Fold({ id = "", icon, title, summary, badge, to, childre
     </Tag>
   );
 
-  // shortcut: the kit's FoldCard cannot be a link, so this borrows its class names; use FoldCard once it takes href.
-  if (to)
-    return (
-      <section className="fold ydw-fold">
-        <Link to={to} className="ydw-fold-head ydw-state ydw-focus">
-          <span className="ydw-fold-lead">
-            <Icon>{icon}</Icon>
-          </span>
-          <span className="ydw-fold-text">
-            <span className="ydw-fold-title">{title}</span>
-            {summary && <span className="ydw-fold-summary">{summary}</span>}
-          </span>
-          {tag}
-          <Icon className="ydw-fold-chevron">chevron_right</Icon>
-        </Link>
-      </section>
-    );
+  if (to) return <FoldCard className="fold" icon={icon} title={title} summary={summary} badge={tag} href={to} />;
   return (
-    <section className="fold" id={id}>
-      <FoldCard icon={icon} title={title} summary={summary} badge={tag} open={open} onToggle={setOpen}>
-        {open && <div className="fold-b">{children}</div>}
-      </FoldCard>
-    </section>
+    <FoldCard className="fold" id={id} icon={icon} title={title} summary={summary} badge={tag} open={open} onToggle={setOpen} lazy>
+      <div className="fold-b">{children}</div>
+    </FoldCard>
   );
 }

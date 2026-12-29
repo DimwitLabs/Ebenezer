@@ -16,7 +16,6 @@ import { useLoad } from "../../lib/hooks";
 import { useSession } from "../../lib/session";
 import { todayISO } from "../../lib/spends";
 import { scopeLine } from "./tokens";
-import LinkButton from "../../design-system/LinkButton";
 
 const REFERENCE = "https://ebenezer.dimwit.me/docs/reference/api";
 
@@ -177,9 +176,9 @@ export default function ApiAccessCard() {
             <Button variant="tonal" onClick={() => setAdding(true)} icon={<Icon>add</Icon>}>
               New token
             </Button>
-            <LinkButton variant="text" href={REFERENCE} target="_blank" icon={<Icon>description</Icon>}>
+            <Button variant="text" href={REFERENCE} target="_blank" rel="noreferrer" icon={<Icon>description</Icon>}>
               API reference
-            </LinkButton>
+            </Button>
           </div>
         </>
       )}

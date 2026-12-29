@@ -1,8 +1,6 @@
 import { Button, Icon, Tag } from "@dimwitlabs/youdimwit";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 
-import LinkButton from "./LinkButton";
-
 const TONE = { ok: "info", bad: "negative", new: "tertiary", on: "positive", warn: "warning" } as const;
 
 // A badge that does something is a small button; one that only says something is a tag.
@@ -30,9 +28,9 @@ export function Badge({
   const glyph = icon ? <Icon>{icon}</Icon> : undefined;
   if (href)
     return (
-      <LinkButton variant="tonal" size="xs" className={`badge ${className}`} icon={glyph} href={href} download={download} title={title} aria-label={title} onClick={onClick}>
+      <Button variant="tonal" size="xs" className={`badge ${className}`} icon={glyph} href={href} download={download} title={title} aria-label={title} onClick={onClick}>
         {children}
-      </LinkButton>
+      </Button>
     );
   if (onClick)
     return (

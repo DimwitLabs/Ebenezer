@@ -22,7 +22,6 @@ import InstanceCards from "./settings/InstanceCards";
 import { useConfirm } from "../design-system/Confirm";
 import InviteForm, { type InviteBody } from "../components/Invite";
 import Facts from "../design-system/Facts";
-import LinkButton from "../design-system/LinkButton";
 
 const CHANGES = "https://github.com/DimwitLabs/Ebenezer/blob/main/CHANGELOG.md";
 
@@ -319,9 +318,9 @@ export default function AdminScreen() {
           <Button variant="text" onClick={() => setKeeping(true)}>
             How your data is kept
           </Button>
-          <LinkButton variant="text" href={CHANGES} target="_blank">
+          <Button variant="text" href={CHANGES} target="_blank" rel="noreferrer">
             What's new
-          </LinkButton>
+          </Button>
         </span>
       </div>
       {keeping && <PrivacyDialog onClose={() => setKeeping(false)} />}

@@ -8,7 +8,6 @@ import type { ExportFile, ExportPortfolio } from "../lib/api";
 import { useLoad } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { todayISO } from "../lib/spends";
-import LinkButton from "../design-system/LinkButton";
 
 const OWN_FILES = ["expenses.csv", "credit-cards.csv"];
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
@@ -98,9 +97,9 @@ export default function ExportScreen() {
             <div className="xf">
               <span className="help">{chosen.length ? size(bytes) : ""}</span>
               {chosen.length > 0 ? (
-                <LinkButton href={href} download={zip} icon={<Icon>download</Icon>}>
+                <Button href={href} download={zip} icon={<Icon>download</Icon>}>
                   Download {zip}
-                </LinkButton>
+                </Button>
               ) : (
                 <Button disabled icon={<Icon>download</Icon>}>
                   Download

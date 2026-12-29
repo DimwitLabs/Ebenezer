@@ -686,7 +686,6 @@ td.num .fixin { text-align: right; }
 .sugg .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .sugg .row p { flex: 1; font-size: 0.75rem; opacity: 0.9; }
 
-a.ydw-fold-head { text-decoration: none; color: inherit; }
 .xgrid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 16px; }
 .xc h3 { font-size: 1rem; font-weight: 600; margin: 0 0 12px; }
 .xc .opts + h3 { margin-top: 24px; }

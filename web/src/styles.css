@@ -579,7 +579,7 @@ td.num .fixin { text-align: right; }
 .fb div span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc + .fb { margin-top: 14px; }
 .bl { position: absolute; inset: 0; pointer-events: none; }
-.bb { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--c); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; pointer-events: auto; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform var(--spring-slow-dur) var(--spring-slow), width var(--spring-slow-dur) var(--spring-slow), height var(--spring-slow-dur) var(--spring-slow), box-shadow 0.2s, scale var(--spring-slow-dur) var(--spring-slow), opacity 0.2s; --md-focus-ring-shape: 50%; }
+.bb { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--c); color: var(--on-c); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; pointer-events: auto; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform var(--spring-slow-dur) var(--spring-slow), width var(--spring-slow-dur) var(--spring-slow), height var(--spring-slow-dur) var(--spring-slow), box-shadow 0.2s, scale var(--spring-slow-dur) var(--spring-slow), opacity 0.2s; --md-focus-ring-shape: 50%; }
 .bb.gone { scale: 0; opacity: 0; }
 @starting-style { .bb { scale: 0; opacity: 0; } }
 .bb:hover { box-shadow: 0 4px 12px rgb(0 0 0 / 22%); }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 
 import type { Spend, SpendCategory } from "../lib/api";
 import { money } from "../lib/format";
-import { axisLabel, biggest, colorOf, fullDay, glide, iconOf, OFTEN, QUADRANT_MEANS, QUADRANT_NAME, shortDay, totals, trend, weeksBefore, type Point, type Quadrant } from "../lib/spends";
+import { axisLabel, biggest, colorOf, fullDay, glide, iconOf, inkOn, OFTEN, QUADRANT_MEANS, QUADRANT_NAME, shortDay, totals, trend, weeksBefore, type Point, type Quadrant } from "../lib/spends";
 import Tip from "../design-system/Tip";
 import { Badge, IconBadge } from "../design-system/Badge";
 import { CardHead } from "../design-system/CardHead";
@@ -375,7 +375,7 @@ export default function Trends({ spends, categories }: { spends: Spend[]; catego
               type="button"
               className={`bb${r >= 40 ? " lg" : ""}${bare ? " bare" : ""}${p.name === sel ? " on" : ""}${gone ? " gone" : ""}`}
               inert={gone}
-              style={{ width: r * 2, height: r * 2, transform: `translate(${x - r}px, ${y - r}px)`, ["--c" as string]: colorOf(p.name) }}
+              style={{ width: r * 2, height: r * 2, transform: `translate(${x - r}px, ${y - r}px)`, ["--c" as string]: colorOf(p.name), ["--on-c" as string]: inkOn(colorOf(p.name)) }}
               title={`${p.name}: ${p.n} ${p.n === 1 ? "spend" : "spends"}, usually ${money(p.a)}, ${money(p.t)} in all`}
               onClick={() => setSel(p.name === sel ? null : p.name)}
             >

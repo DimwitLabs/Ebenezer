@@ -19,6 +19,9 @@ export function colorOf(name: string): string {
   return `var(--seg${(h % 7) + 1})`;
 }
 
+/** The ink that reads on a colorOf colour. */
+export const inkOn = (color: string) => color.replace("--seg", "--on-seg");
+
 export const iconOf = (cats: SpendCategory[], name: string) => cats.find((c) => c.name === name)?.icon ?? "category";
 
 export const METHOD_ICON: Record<Method["kind"], string> = { card: "credit_card", account: "account_balance", cash: "payments" };

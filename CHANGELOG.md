@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Icons You Can Read On Their Colours:** The icon on a Trends bubble and on a ledger row was white on its category colour, which was hard to read on the paler colours and in dark mode. Each colour now carries an ink that reads on it.
 - **A Focus Ring Everywhere:** Moving through a page with the keyboard showed no ring on a good many buttons, such as the page tabs on a phone and the chips in the ledger. Every button now shows one.
 
 ## [0.3.1] - 2026-12-29

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Colours From The Newer Material Rules:** My colours now come from YouDimwit, the kit I am moving to, which follows Material's newer colour rules. Light mode barely moves. Dark mode is a little darker, the red for errors is stronger, and my note card in dark mode is now a pale card where it was a dark blue one. The page, the cards and the text keep the tones picked by hand.
 
+- **Buttons, Fields And Dialogs From One Kit:** My buttons, fields, dialogs, menus, tabs, chips, switches, checkboxes and the rest are now YouDimwit's, in place of Google's Material web library and my own hand-built ones. They work as before. Forms open as one sheet that fills a phone, the cards in Settings open with a rotating chevron, and a pressed button answers with a soft tint.
+
 ### Fixed
 
 - **Icons You Can Read On Their Colours:** The icon on a Trends bubble and on a ledger row was white on its category colour, which was hard to read on the paler colours and in dark mode. Each colour now carries an ink that reads on it.

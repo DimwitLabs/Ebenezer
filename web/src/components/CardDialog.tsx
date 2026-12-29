@@ -7,7 +7,7 @@ import { money, sentence } from "../lib/format";
 import { spendsCsv, type CardStatement } from "../lib/cardStatement";
 import { usePortfolio, useSession, useTo } from "../lib/session";
 import { cardOnPage, isoDay, todayISO, toTime } from "../lib/spends";
-import { CardFace, COLOURS, faceBackground, NETWORKS } from "./CardFace";
+import { CardFace, COLOURS, NETWORKS } from "./CardFace";
 import { TellRow } from "./RowDialog";
 import { Band } from "../design-system/Band";
 import { Part } from "../design-system/Part";
@@ -42,6 +42,9 @@ function lastStatementOn(day: number): string {
 }
 
 /** `statement` is one just read from a PDF: what it gives is filled in over the card's own figures, and its spends get a bar that saves the card and opens the Expenses import. */
+// shortcut: the kit's swatches are plain hex, so the metal face shows as a flat grey here; give it its sheen once the kit takes a swatch background.
+const METAL = "#8e9196";
+
 export default function CardDialog({
   card,
   statement,
@@ -254,7 +257,11 @@ export default function CardDialog({
               </div>
               <div>
                 <Label text="Colour" />
-                <ColourPicker value={color} onChange={setColor} colours={COLOURS.map((c) => ({ value: c, name: c === "metal" ? "Metal" : c, swatch: faceBackground(c) }))} />
+                <ColourPicker
+                  value={color === "metal" ? METAL : color}
+                  onChange={(c) => setColor(c === METAL ? "metal" : c)}
+                  colours={COLOURS.map((c) => (c === "metal" ? { value: METAL, name: "Metal" } : { value: c, name: c }))}
+                />
               </div>
             </div>
           </div>

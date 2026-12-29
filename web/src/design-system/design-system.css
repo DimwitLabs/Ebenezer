@@ -241,7 +241,7 @@ input, textarea, .ydw-select-box { scroll-margin-block: 6rem; }
 html:has(dialog[open]) { overflow: hidden; }
 /* Two widths: wide for tables and steps, narrow for a single form. From 600px the kit floats them; each grows only as tall as it needs, up to one cap. */
 @media (min-width: 600px) {
-  .ydw-dialog:is(.wide, .narrow) { width: min(1000px, calc(100vw - 32px)); height: auto; max-height: min(760px, calc(100dvh - 48px)); }
+  .ydw-dialog:is(.wide, .narrow) { width: min(1000px, calc(100vw - 32px)); max-width: none; height: auto; max-height: min(760px, calc(100dvh - 48px)); }
   .ydw-dialog.narrow { width: min(640px, calc(100vw - 32px)); }
 }
 .ydw-dialog.small { width: min(440px, calc(100vw - 32px)); }
@@ -422,6 +422,13 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 /* The end radius is half the button height, not 999px: a radius too big for the box makes the browser shrink every corner, the small ones to nothing. */
 .ydw-segmented.tones { width: 100%; }
 .ydw-segment-icon svg { width: 18px; height: 18px; flex: none; }
+/* On a phone each option is an icon over its label, so three or five fit one row. */
+@media (max-width: 37.5em) {
+  .ydw-segmented.tones { --h: 56px; }
+  .ydw-segmented.tones .ydw-segment { flex-direction: column; gap: 2px; min-width: 0; padding: 0 2px; font-size: var(--md-sys-typescale-label-small-size); line-height: 1.15; white-space: normal; text-align: center; }
+  .ydw-hero-head { flex-wrap: wrap; }
+  .ydw-hero-meta { flex-basis: 100%; }
+}
 
 .hlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
 .hrow { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 12px; text-align: left; font: inherit; color: inherit; }

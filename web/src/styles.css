@@ -721,9 +721,7 @@ a.ydw-fold-head { text-decoration: none; color: inherit; }
   .ptabs { display: flex; position: sticky; top: 0; z-index: 4; background: var(--bg); border-bottom: 1px solid var(--line); margin: 0 -16px 12px; padding: 0 8px; }
   .ptabs button { position: relative; flex: 1; min-height: 48px; font-weight: 600; color: var(--text2); border-bottom: 3px solid transparent; }
   .ptabs button.on { color: var(--accent); border-color: var(--accent); }
-  .exhead .status, .ptabs ~ * .sec-hero .sec-foot { display: none; }
-  .ptabs ~ * .sec-hero .pill { height: auto; min-height: 32px; padding: 4px 12px; font-size: 0.8125rem; line-height: 1.125rem; }
-  .ptabs ~ * .sec-hero .ydw-stats-box > .ydw-stat > .ydw-stat-label { white-space: normal; }
+  .exhead .status, .ptabs ~ * .ydw-hero-foot { display: none; }
   .exp { display: block; }
   .exp > .top2, .exp > .chatc, .exp > .trends, .exp .led { display: none; }
   .exp[data-show="ov"] > .top2 { display: grid; margin-bottom: 12px; }

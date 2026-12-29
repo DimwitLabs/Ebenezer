@@ -254,7 +254,7 @@ export default function CardDialog({
               </div>
               <div>
                 <Label text="Colour" />
-                <ColourPicker value={color} onChange={setColor} colours={COLOURS.map((c) => (c === "metal" ? { value: c, name: "Metal", swatch: faceBackground(c) } : { value: c, name: c }))} />
+                <ColourPicker value={color} onChange={setColor} colours={COLOURS.map((c) => ({ value: c, name: c === "metal" ? "Metal" : c, swatch: faceBackground(c) }))} />
               </div>
             </div>
           </div>

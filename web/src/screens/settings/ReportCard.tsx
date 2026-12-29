@@ -1,4 +1,4 @@
-import { Button, Icon } from "@dimwitlabs/youdimwit";
+import { Button, Icon, WeekdayPicker } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -7,7 +7,6 @@ import { SwitchRow, TextField } from "../../design-system/Fields";
 import Fold from "../../design-system/Fold";
 import { Adder } from "../../design-system/Adder";
 import { RemovableChips } from "../../design-system/Chips";
-import { DayPicker } from "../../design-system/DayPicker";
 import { FormActions } from "../../design-system/FormActions";
 import { Group } from "../../design-system/Group";
 import { OrderList, type OrderItem } from "../../design-system/OrderList";
@@ -17,8 +16,9 @@ import { patch, reportPreview, type Portfolio } from "../../lib/api";
 import { zoneLabel } from "../../lib/format";
 import { usePortfolio, useSession } from "../../lib/session";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// By Date.getDay(), as the picker counts them; the server keeps them from Monday.
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEK = [...DAYS.slice(1), DAYS[0]];
 const BLOCKS: OrderItem[] = [
   { key: "summary", icon: "account_balance", title: "Summary", detail: "Net worth and XIRR" },
   { key: "note", icon: "sticky_note_2", title: "Ebenezer's Note", detail: "My note from Today" },
@@ -32,7 +32,6 @@ const BLOCKS: OrderItem[] = [
 ];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const toggleDay = (list: string[], d: string) => DAYS.filter((x) => (x === d) !== list.includes(x));
 const block = (key: string) => BLOCKS.find((x) => x.key === key)!;
 
 export default function ReportCard({ jobs, smtpReady }: { jobs: ReturnType<typeof useJobs>; smtpReady: boolean }) {
@@ -103,7 +102,7 @@ export default function ReportCard({ jobs, smtpReady }: { jobs: ReturnType<typeo
         <div className="under">
           <TextField className="time" label={`Send at, ${zoneLabel(timeZone)}`} type="time" value={r.time} onChange={(v) => setR({ ...r, time: v })} />
           <Group label="Days">
-            <DayPicker label="Days" days={DAYS.map((d, i) => [d, d[0], DAY_NAMES[i]])} on={(d) => r.days.includes(d)} onPick={(d) => setR({ ...r, days: toggleDay(r.days, d) })} />
+            <WeekdayPicker aria-label="Days" locale="en-IN" value={r.days.map((d) => DAYS.indexOf(d))} onChange={(on) => setR({ ...r, days: WEEK.filter((d) => on.includes(DAYS.indexOf(d))) })} />
           </Group>
         </div>
       )}

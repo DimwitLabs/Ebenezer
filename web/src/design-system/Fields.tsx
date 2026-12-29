@@ -48,6 +48,7 @@ export function TextField({ value, onChange, label, className, info, type, rows,
     label: (label && info ? <Label text={label} info={info} /> : (label ?? ariaLabel ?? "")) as string,
     "aria-label": label ? undefined : ariaLabel,
     variant: "soft" as const,
+    compact: true,
     className: `fld${label ? "" : " bare"}${className ? ` ${className}` : ""}`,
     error: invalid || undefined,
     supporting: maxLength !== undefined && value.length >= maxLength * 0.8 ? `${value.length} / ${maxLength}` : undefined,
@@ -87,12 +88,12 @@ interface SelectProps {
   "aria-label"?: string;
 }
 
-// The kit's label is text only, so ours, which can carry an info mark, shows instead and the kit's is hidden.
+// The kit's label is text only, so one with an info mark is ours and the kit's is hidden.
 export function Select({ label, value, options, onChange, disabled, className, info, "aria-label": ariaLabel }: SelectProps) {
   return (
     <div className={`fld${className ? ` ${className}` : ""}`}>
-      {label && <Label text={label} info={info} />}
-      <KitSelect label={label ?? ariaLabel ?? ""} variant="soft" value={value} options={options} onChange={onChange} disabled={disabled} />
+      {label && info && <Label text={label} info={info} />}
+      <KitSelect label={label ?? ariaLabel ?? ""} variant="soft" className={!label || info ? "own-label" : undefined} value={value} options={options} onChange={onChange} disabled={disabled} />
     </div>
   );
 }

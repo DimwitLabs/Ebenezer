@@ -216,7 +216,7 @@ export function useMailForm(inst: Inst) {
   const form = (
     <>
       <div className="fields3">
-        <TextField label="SMTP host" value={m.smtpHost} onChange={(v) => set({ smtpHost: v })} placeholder="smtp.example.com" autocomplete="off" autoFocus required />
+        <TextField label="SMTP host" value={m.smtpHost} onChange={(v) => set({ smtpHost: v })} placeholder="smtp.example.com" autoComplete="off" autoFocus required />
         <TextField label="Port" type="number" value={String(m.smtpPort || "")} onChange={(v) => set({ smtpPort: Number(v) || 0 })} />
         <Select
           label="Security"
@@ -230,7 +230,7 @@ export function useMailForm(inst: Inst) {
         />
       </div>
       <div className="fields3">
-        <TextField label="Username" value={m.smtpUser} onChange={(v) => set({ smtpUser: v })} placeholder="Often your email address" autocomplete="off" />
+        <TextField label="Username" value={m.smtpUser} onChange={(v) => set({ smtpUser: v })} placeholder="Often your email address" autoComplete="off" />
         <SecretField key={version} label="Password" state={view.secrets.smtp_password} value={password} onChange={setPassword} onRemove={() => remove("smtp_password")} />
         <TextField label="From address" type="email" value={m.smtpFrom} onChange={(v) => set({ smtpFrom: v })} placeholder="ebenezer@example.com" required />
       </div>

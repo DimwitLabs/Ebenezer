@@ -288,8 +288,8 @@ function AccountCard() {
         {(close) => (
           <>
             <div className="fields2">
-              <TextField label="Current password" type="password" value={current} onChange={setCurrent} autocomplete="current-password" autoFocus required />
-              <TextField label="New password" type="password" value={next} onChange={setNext} autocomplete="new-password" minLength={10} required />
+              <TextField label="Current password" type="password" value={current} onChange={setCurrent} autoComplete="current-password" autoFocus required />
+              <TextField label="New password" type="password" value={next} onChange={setNext} autoComplete="new-password" minLength={10} required />
             </div>
             <FormActions label="Change password" busy={busy} onCancel={close} />
           </>

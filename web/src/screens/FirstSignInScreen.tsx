@@ -57,7 +57,7 @@ export default function FirstSignInScreen() {
             type="password"
             value={password}
             onChange={setPassword}
-            autocomplete="new-password"
+            autoComplete="new-password"
             minLength={10}
             autoFocus
             required

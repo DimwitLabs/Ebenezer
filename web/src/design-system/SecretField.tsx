@@ -60,7 +60,7 @@ export default function SecretField({ label, state, value, onChange, onRemove, d
       disabled={disabled}
       onChange={onChange}
       placeholder={state.set ? "Leave empty to keep the saved one" : placeholder}
-      autocomplete="off"
+      autoComplete="off"
       info={state.set ? undefined : "I keep it sealed once saved and never show it again."}
     />
   );

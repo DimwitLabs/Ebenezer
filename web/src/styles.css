@@ -172,19 +172,6 @@
 .pwrow .ydw-button-tonal { flex: none; }
 .pwrow .fld { margin: 0; flex: 1; }
 
-/* md-dialog's scrim is in-page (its host is display: contents, not top layer) and .view's view-transition-name traps it under the bar and the phone rail, so each lays the same scrim over itself. */
-.app:has(md-dialog[open]) :is(.bar, .rail)::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--md-sys-color-scrim, #000); opacity: 0.32; pointer-events: none; transition: opacity 0.15s; }
-@starting-style { .app:has(md-dialog[open]) :is(.bar, .rail)::after { opacity: 0; } }
-/* The side rail on wider screens sits under the scrim already. */
-@media not (max-width: 53.75em) { .app:has(md-dialog[open]) .rail::after { content: none; } }
-/* Safari tints its bars from the sticky bar and the fixed phone rail, read before the dialog opens, so each carries the dimmed colour and paints its real one underneath. */
-.app:has(md-dialog) .bar { background: color-mix(in srgb, var(--bg), var(--md-sys-color-scrim, #000) 32%); }
-.app:has(md-dialog) .bar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg); }
-@media (max-width: 53.75em) {
-  .app:has(md-dialog) .rail { background: color-mix(in srgb, var(--md-sys-color-surface-container), var(--md-sys-color-scrim, #000) 32%); }
-  .app:has(md-dialog) .rail::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--md-sys-color-surface-container); }
-}
-.onb:has(md-dialog[open]) .onb-f { z-index: auto; }
 
 .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; }
 .stats.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
@@ -232,7 +219,7 @@
   .rail { position: fixed; inset: auto 0 0 0; height: auto; flex-direction: row; padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--md-sys-color-surface-container); }
   .rail .logo, .rail .spacer, .rail .who, .rail .guard { display: none; }
   /* The keyboard lifts the bottom rail into the middle of the screen, over what is being typed. */
-  @media (pointer: coarse) { body:has(:is(input:not([type=checkbox], [type=radio], [type=file], [type=color]), textarea, md-filled-text-field):focus) .rail { display: none; } }
+  @media (pointer: coarse) { body:has(:is(input:not([type=checkbox], [type=radio], [type=file], [type=color]), textarea):focus) .rail { display: none; } }
   .admin-btn { display: inline-flex; }
   .nav { flex-direction: row; gap: 0; }
   .nav a { flex: 1; min-width: 0; min-height: 0; }
@@ -911,7 +898,7 @@ a.fold-t { text-decoration: none; color: inherit; }
 .source-b > .seg.mini { position: absolute; top: 10px; right: 10px; z-index: 1; }
 .seg.mini { --seg-h: 28px; }
 .seg.mini button { padding: 0 12px; font-size: 0.75rem; }
-.source-b .fld.paste md-filled-text-field { --md-filled-field-top-space: 48px; min-height: 224px; }
+.source-b .fld.paste .ydw-field-box { padding-top: 40px; min-height: 224px; align-items: stretch; }
 .source-b .dropzone { min-height: 224px; justify-content: center; }
 .found { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
 .found > .ms { font-size: 1.25rem; color: var(--accent); }
@@ -977,7 +964,7 @@ a.fold-t { text-decoration: none; color: inherit; }
   .colmap th:first-child { width: 30%; }
   .colmap :is(th, td) { padding-inline: 8px; }
   .colmap td:nth-child(2) { width: 100%; padding-right: 0; }
-  .colmap .fld, .colmap md-filled-select { min-width: 0; width: 100%; }
+  .colmap .fld { min-width: 0; width: 100%; }
 }
 .ailevel { display: flex; flex-direction: column; gap: 8px; }
 .voiceoff { opacity: 0.4; }

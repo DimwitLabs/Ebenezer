@@ -36,15 +36,15 @@ export default function SetupScreen() {
             {error}
           </p>
         )}
-        <TextField label="Your name" name="name" value={name} onChange={setName} autocomplete="name" required />
-        <TextField label="Email" name="email" type="email" value={email} onChange={setEmail} autocomplete="username" required />
+        <TextField label="Your name" name="name" value={name} onChange={setName} autoComplete="name" required />
+        <TextField label="Email" name="email" type="email" value={email} onChange={setEmail} autoComplete="username" required />
         <TextField
           label="Password"
           name="password"
           type="password"
           value={password}
           onChange={setPassword}
-          autocomplete="new-password"
+          autoComplete="new-password"
           minLength={10}
           required
           info="At least 10 characters, mixing two of letters, numbers and symbols."

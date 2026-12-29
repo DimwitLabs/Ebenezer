@@ -3,6 +3,9 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body {
+  /* Fields and menus read at the app's 14px, not the kit's 16px. */
+  --md-sys-typescale-body-large-size: 0.875rem;
+  --md-sys-typescale-body-large-line-height: 1.25rem;
   margin: 0;
   background: var(--bg);
   color: var(--text);
@@ -46,35 +49,12 @@ h1, h2, h3, h4, p { margin: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .gap { margin-top: 18px; }
 
-md-filled-text-field, md-filled-select {
-  width: 100%; border-radius: 20px;
-  --md-filled-field-top-space: 8px;
-  --md-filled-field-bottom-space: 8px;
-  --md-filled-text-field-container-shape: 20px;
-  --md-filled-text-field-container-color: var(--md-sys-color-surface-container-highest);
-  --md-filled-text-field-input-text-size: 0.875rem;
-  --md-filled-text-field-active-indicator-height: 0;
-  --md-filled-text-field-hover-active-indicator-height: 0;
-  --md-filled-text-field-focus-active-indicator-height: 0;
-  --md-filled-text-field-error-active-indicator-height: 0;
-  --md-filled-text-field-disabled-active-indicator-height: 0;
-  --md-filled-select-text-field-container-shape: 20px;
-  --md-filled-select-text-field-container-color: var(--md-sys-color-surface-container-highest);
-  --md-filled-select-text-field-input-text-size: 0.875rem;
-  --md-filled-select-text-field-active-indicator-height: 0;
-  --md-filled-select-text-field-hover-active-indicator-height: 0;
-  --md-filled-select-text-field-focus-active-indicator-height: 0;
-  --md-filled-select-text-field-error-active-indicator-height: 0;
-  --md-filled-select-text-field-disabled-active-indicator-height: 0;
-}
-md-filled-text-field:focus-within, md-filled-select:focus-within { box-shadow: 0 0 0 2px var(--md-sys-color-primary); }
-md-filled-text-field[error] { box-shadow: 0 0 0 2px var(--md-sys-color-error); }
-md-filled-text-field[type="textarea"] { resize: vertical; border-radius: 16px; --md-filled-text-field-container-shape: 16px; }
-.fld { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; margin-bottom: 16px; }
-.fhint { display: flex; gap: 12px; justify-content: space-between; font-size: 0.75rem; line-height: 1rem; color: var(--text2); }
-.fcount { flex: none; margin-left: auto; }
-.fhint.err { color: var(--md-sys-color-error); }
-.flabel { display: flex; align-items: center; gap: 2px; font-size: 0.75rem; line-height: 1rem; font-weight: 600; color: var(--text2); }
+.fld { width: 100%; min-width: 0; margin-bottom: 16px; }
+.fld.bare > .ydw-field-label { display: none; }
+.fld .ydw-select { min-width: 0; width: 100%; }
+.fld .ydw-select .ydw-field-box .ydw-field-label { display: none; }
+.flabel { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; padding-inline: 4px; font: var(--md-sys-typescale-label-medium-weight) var(--md-sys-typescale-label-medium-size) / var(--md-sys-typescale-label-medium-line-height) var(--md-sys-typescale-label-medium-font); letter-spacing: var(--md-sys-typescale-label-medium-tracking); color: var(--md-sys-color-on-surface-variant); }
+.ydw-field-label > .flabel { margin: 0; padding: 0; }
 .info { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -4px 0; vertical-align: middle; border-radius: 50%; color: var(--text3); outline: none; }
 .info:hover, .info:focus-visible { color: var(--text2); background: color-mix(in srgb, var(--text) 6%, transparent); }
 .info .ms { font-size: 1rem; }
@@ -85,14 +65,10 @@ md-filled-text-field[type="textarea"] { resize: vertical; border-radius: 16px; -
   padding: 8px 12px; border-radius: 8px; background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface);
   font: 400 0.75rem/1rem var(--sans); font-style: normal; font-variation-settings: normal; font-feature-settings: normal; letter-spacing: 0.4px; text-align: left; white-space: normal; pointer-events: none;
 }
-.fld.paste md-filled-text-field {
-  --md-filled-text-field-input-text-font: var(--mono);
-  --md-filled-text-field-input-text-size: 0.7812rem;
-  --md-filled-text-field-input-text-line-height: 1.65;
-  --md-filled-text-field-input-text-placeholder-color: var(--text3);
-}
+.fld.paste .ydw-field-input { font-family: var(--mono); font-size: 0.7812rem; line-height: 1.65; }
+.fld.paste .ydw-field-input::placeholder { color: var(--text3); }
 .fld.compact { margin-bottom: 0; }
-.fld.compact:has(md-filled-select) { min-width: 200px; }
+.fld.compact:has(.ydw-select) { min-width: 200px; }
 .ydw-button.wide { width: 100%; margin-top: 8px; }
 /* A filled button stays flat when hovered. */
 :is(.ydw-button-filled, .ydw-button-tonal):hover:not(:disabled) { box-shadow: none; }
@@ -165,9 +141,9 @@ md-tabs.tabs {
 @keyframes reveal { from { opacity: 0; translate: 0 16px; } }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .view .card:not(:is(.card, md-dialog, dialog) .card) { animation: reveal linear both; animation-timeline: view(); animation-range: cover 0px cover 160px; }
+    .view .card:not(:is(.card, dialog) .card) { animation: reveal linear both; animation-timeline: view(); animation-range: cover 0px cover 160px; }
     /* An animated card holds its fixed children, so a dialog opened inside one would be clipped to it and drawn under later cards. */
-    .view .card:not(:is(.card, md-dialog, dialog) .card):has(md-dialog[open]) { animation: none; }
+    .view .card:not(:is(.card, dialog) .card):has(dialog[open]) { animation: none; }
   }
 }
 @media (prefers-reduced-motion: reduce) { .enter, .grow, .grow > * { animation: none; transition: none; } }
@@ -293,31 +269,29 @@ td:has(> .compact), td:has(> md-checkbox) { padding-block: 6px; }
 .frow { display: grid; grid-template-columns: minmax(0, 1fr) 150px 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .frow .fld.compact { min-width: 0; }
 /* The select is 210px wide at least by default and ran under the delete button. */
-.frow md-filled-select { min-width: 0; width: 100%; }
 .fld.time { width: 140px; }
 
 html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* iOS 26+ floats a bar over the keyboard that Safari doesn't scroll a focused field clear of. */
-input, textarea, md-filled-text-field, md-filled-select { scroll-margin-block: 6rem; }
+input, textarea, .ydw-select-box { scroll-margin-block: 6rem; }
 /* Safari zooms in on a focused field under 16px and never zooms back. */
 @media (pointer: coarse) {
-  md-filled-text-field, md-filled-select, .fld.paste md-filled-text-field { --md-filled-text-field-input-text-size: 1rem; --md-filled-select-text-field-input-text-size: 1rem; }
+  body { --md-sys-typescale-body-large-size: 1rem; }
+  .fld.paste .ydw-field-input { font-size: 1rem; }
 }
-html:has(md-dialog[open]) { overflow: hidden; }
-md-dialog { --md-dialog-container-color: var(--card); --md-dialog-supporting-text-color: var(--md-sys-color-on-surface); --md-dialog-supporting-text-size: 0.875rem; --md-dialog-supporting-text-line-height: 1.45; }
-/* Two widths: wide for tables and steps, narrow for a single form. Each grows only as tall as it needs, up to one cap. */
-md-dialog.wide, md-dialog.narrow { width: min(1000px, calc(100% - 32px)); max-width: none; max-height: min(760px, calc(100% - 48px)); }
-md-dialog.narrow { width: min(640px, calc(100% - 32px)); }
-md-dialog.small { width: min(440px, calc(100% - 32px)); max-width: none; --md-dialog-container-shape: 28px; }
-.dlg-h { gap: 14px; padding: 20px 12px 4px 24px; }
-.dlg-t { flex: 1; min-width: 0; }
-/* Header to body and body to buttons come out near even: 4 + 16 above, 8 + 16 below. */
-.dlg-b { padding: 16px 24px 8px; }
-/* The 8px above leans on the footer below it; a dialog with no footer needs its own bottom edge. */
-md-dialog:not(:has(.dlg-f)) .dlg-b { padding-bottom: 24px; }
+html:has(dialog[open]) { overflow: hidden; }
+/* Two widths: wide for tables and steps, narrow for a single form. From 600px the kit floats them; each grows only as tall as it needs, up to one cap. */
+@media (min-width: 600px) {
+  .ydw-dialog:is(.wide, .narrow) { width: min(1000px, calc(100vw - 32px)); height: auto; max-height: min(760px, calc(100dvh - 48px)); }
+  .ydw-dialog.narrow { width: min(640px, calc(100vw - 32px)); }
+}
+.ydw-dialog.small { width: min(440px, calc(100vw - 32px)); }
+.ydw-dialog.error .ydw-dialog-icon { color: var(--md-sys-color-error); }
+.ydw-dialog-body { color: var(--md-sys-color-on-surface); }
 .dlg-b > :last-child { margin-bottom: 0; }
-.dlg-f { flex-wrap: wrap; align-items: center; padding: 16px 24px 20px; }
-.dlg-f .l { margin-right: auto; font-size: 0.8125rem; color: var(--text2); }
+/* The buttons stay in view while a long form scrolls under them. */
+.dlg-f { position: sticky; bottom: -24px; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 16px -24px -24px; padding: 12px 24px 20px; background: var(--md-sys-color-surface-container-high); }
+:is(.dlg-f, .ydw-dialog-actions) .l { margin-right: auto; font-size: 0.8125rem; color: var(--text2); }
 /* On a phone a footer's buttons share the row, and one alone fills it. */
 @media (max-width: 37.5em) {
   .dlg-f > .ydw-button { flex: 1 1 auto; }
@@ -543,7 +517,7 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .inline-add .fld { width: auto; flex: 0 1 260px; }
 .fold-b, .adder, .more-b, .under { display: flex; flex-direction: column; gap: 16px; }
 .group { display: flex; flex-direction: column; gap: 6px; }
-:is(.fold-b, .adder, .more-b, .under, .group) > :is(*:not(md-dialog), .fld, md-chip-set.chips, .switch, .status-row, .icons, .adder-b, .more, .adder) { margin-block: 0; }
+:is(.fold-b, .adder, .more-b, .under, .group) > :is(*:not(dialog), .fld, md-chip-set.chips, .switch, .status-row, .icons, .adder-b, .more, .adder) { margin-block: 0; }
 :is(.fold-b, .adder, .more-b, .under) .fld { margin-bottom: 0; }
 :is(.fold-b, .adder, .more-b, .under) :is(.fields2, .fields3) { row-gap: 16px; }
 :is(.fold-b, .adder, .more-b, .under, .group) > .adder-b { align-self: flex-start; }
@@ -554,7 +528,7 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .well .tw { margin-inline: -16px; padding-inline: 16px; }
 /* Stacked blocks keep one rhythm: 16px between them, 8px from a label to what it labels. Margins collapse, so a block's own larger margin still wins. */
 /* A dialog opened from inside another sits in its body, but centres itself by its margins, so it is left out. */
-.well > * + *, .dlg-b > * + *:not(md-dialog) { margin-top: 16px; }
+.well > * + *, .dlg-b > * + *:not(dialog) { margin-top: 16px; }
 .well > .label + *, .dlg-b > .label + * { margin-top: 0; }
 .well > :first-child { margin-top: 0; }
 .well > :last-child { margin-bottom: 0; }
@@ -647,7 +621,6 @@ kbd { font: 600 0.625rem/1 var(--sans); padding: 2px 5px; border-radius: 5px; ba
   .worth .big { font-size: 2.8125rem; }
   .stats.mini { gap: 10px; }
   :where(.stats.mini > .stat) > .stat-v { font-size: 1.125rem; }
-  md-dialog.wide, md-dialog.narrow { width: 100%; height: 100%; max-width: 100%; max-height: 100%; --md-dialog-container-shape: 0; }
   /* Above the bottom navigation bar. */
   .snack { inset: auto 16px calc(96px + env(safe-area-inset-bottom, 0px)); margin: 0 auto; transform: none; max-width: none; }
   .fold-t { padding: 14px 16px; gap: 12px; }

@@ -35,8 +35,8 @@ export default function LoginScreen() {
             {error}
           </p>
         )}
-        <TextField label="Email" name="email" type="email" value={email} onChange={setEmail} autocomplete="username" required />
-        <TextField label="Password" name="password" type="password" value={password} onChange={setPassword} autocomplete="current-password" required />
+        <TextField label="Email" name="email" type="email" value={email} onChange={setEmail} autoComplete="username" required />
+        <TextField label="Password" name="password" type="password" value={password} onChange={setPassword} autoComplete="current-password" required />
         <Button className="wide" type="submit" disabled={busy}>
           Sign in
         </Button>

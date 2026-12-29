@@ -73,7 +73,7 @@ export default function StatementFile({ file, onFile, onPages, onError, hint, bu
             void open(file, password);
           }}
         >
-          <TextField label="Statement password" type="password" value={password} onChange={setPassword} autoFocus autocomplete="off" />
+          <TextField label="Statement password" type="password" value={password} onChange={setPassword} autoFocus autoComplete="off" />
           <Button variant="tonal" type="submit" disabled={!password || reading} icon={<Icon>lock_open</Icon>}>
             Open
           </Button>

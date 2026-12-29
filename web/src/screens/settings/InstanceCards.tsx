@@ -212,7 +212,7 @@ export default function InstanceCards({ inst }: { inst: Inst }) {
                   {auth === "token" && secret("ntfy_token", "Token", "tk_…")}
                   {auth === "password" && (
                     <div className="fields2">
-                      <TextField label="Username" value={s.ntfyUser} onChange={(v) => setS({ ...s, ntfyUser: v })} autocomplete="off" required />
+                      <TextField label="Username" value={s.ntfyUser} onChange={(v) => setS({ ...s, ntfyUser: v })} autoComplete="off" required />
                       {secret("ntfy_password", "Password")}
                     </div>
                   )}

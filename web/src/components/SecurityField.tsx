@@ -44,7 +44,7 @@ export default function SecurityField({
         {kind === "fund" && houses.length > 0 && (
           <Select label="Fund house" value={house} onChange={setHouse} options={[{ value: "", label: "Any fund house" }, ...houses.map((h) => ({ value: h, label: h }))]} />
         )}
-        <TextField label={label} value={value} onChange={onChange} required={field.required} placeholder={kind === "fund" ? "Search by name" : "Search by symbol or name"} autocomplete="off" />
+        <TextField label={label} value={value} onChange={onChange} required={field.required} placeholder={kind === "fund" ? "Search by name" : "Search by symbol or name"} autoComplete="off" />
       </div>
       {error && <p className="error">{error}</p>}
       {searching && results && results.length > 0 && (

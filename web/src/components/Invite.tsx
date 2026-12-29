@@ -49,7 +49,7 @@ export default function InviteForm({ users, mailReady, share, label, onSubmit, o
             value={form.password}
             onChange={(v) => setForm({ ...form, password: v })}
             minLength={10}
-            autocomplete="new-password"
+            autoComplete="new-password"
             required={!form.send}
             placeholder={form.send ? "Leave empty to make one up" : undefined}
             info="They choose their own the first time they sign in, and this one stops working."

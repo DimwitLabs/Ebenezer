@@ -13,5 +13,6 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": "http://localhost:8080" },
   },
-  test: { environment: "node" },
+  // material-color-utilities imports its own files without extensions, which Node alone cannot resolve.
+  test: { environment: "node", server: { deps: { inline: ["@material/material-color-utilities"] } } },
 });

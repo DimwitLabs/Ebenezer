@@ -1,5 +1,6 @@
 import "@fontsource-variable/roboto-flex/wdth.css";
 import "@fontsource-variable/bricolage-grotesque/standard.css";
+import "@dimwitlabs/youdimwit/styles.css";
 import "./design-system/design-system.css";
 import "./styles.css";
 import "./lib/md";
@@ -8,9 +9,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./App";
-import { applyTheme, restoreSeed, savedTheme } from "./lib/theme";
-
-applyTheme(savedTheme());
+import Themed from "./components/Themed";
 
 // A new version replaces the old version's lazy files, so a page opened before the update fails to load them; reloading fetches
 // the new version. Once a minute at most, so a file that is truly missing cannot loop the page.
@@ -25,10 +24,11 @@ window.addEventListener("vite:preloadError", (e) => {
   e.preventDefault();
   location.reload();
 });
-restoreSeed();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Themed>
+      <App />
+    </Themed>
   </StrictMode>,
 );

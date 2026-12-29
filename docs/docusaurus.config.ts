@@ -7,7 +7,6 @@ import type { PrismTheme } from "prism-react-renderer";
 
 import sidebars from "./sidebars";
 import sectionCards from "./src/remark/sectionCards";
-import themeRoles from "./src/plugins/themeRoles";
 
 const REPO = "https://github.com/DimwitLabs/Ebenezer";
 
@@ -79,7 +78,6 @@ const config: Config = {
   },
 
   plugins: [
-    themeRoles,
     [
       "docusaurus-plugin-llms",
       {
@@ -110,7 +108,7 @@ const config: Config = {
         },
         blog: false,
         theme: {
-          customCss: ["./src/css/custom.css"],
+          customCss: ["./src/css/roles.css", "./src/css/custom.css"],
         },
         sitemap: {
           lastmod: "date",

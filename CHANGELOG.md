@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Colours From The Newer Material Rules:** My colours now come from YouDimwit, the kit I am moving to, which follows Material's newer colour rules. Light mode barely moves. Dark mode is a little darker, the red for errors is stronger, and my note card in dark mode is now a pale card where it was a dark blue one. The page, the cards and the text keep the tones picked by hand.
+
 ### Fixed
 
 - **A Focus Ring Everywhere:** Moving through a page with the keyboard showed no ring on a good many buttons, such as the page tabs on a phone and the chips in the ledger. Every button now shows one.

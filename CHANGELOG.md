@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A Focus Ring Everywhere:** Moving through a page with the keyboard showed no ring on a good many buttons, such as the page tabs on a phone and the chips in the ledger. Every button now shows one.
+
 ## [0.3.1] - 2026-12-29
 
 ### Added

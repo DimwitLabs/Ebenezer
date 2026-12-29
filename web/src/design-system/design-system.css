@@ -13,7 +13,9 @@ body {
 }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
 a { color: inherit; }
-button:focus-visible, a:focus-visible { outline: none; }
+/* Buttons that carry an md-focus-ring draw their own. */
+:is(button, a):focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+:is(button, a):has(> md-focus-ring):focus-visible { outline: none; }
 h1, h2, h3, h4, p { margin: 0; }
 .num { font-variant-numeric: tabular-nums; }
 .dim { color: var(--text2); }

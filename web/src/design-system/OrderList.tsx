@@ -1,3 +1,4 @@
+import { Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 export interface OrderItem {
@@ -86,9 +87,7 @@ export function OrderList({ label, items, onOrder, onRemove }: { label: string; 
               <b>{x.title}</b>
               <span>{x.detail}</span>
             </span>
-            <md-icon-button aria-label={`Leave out ${x.title}`} title="Leave out" onClick={() => onRemove(x.key)}>
-              <md-icon>close</md-icon>
-            </md-icon-button>
+            <IconButton aria-label={`Leave out ${x.title}`} title="Leave out" onClick={() => onRemove(x.key)} icon={<Icon>close</Icon>} />
           </li>
         ))}
       </ul>

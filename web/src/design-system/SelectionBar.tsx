@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import type { ReactNode } from "react";
 
 interface Props {
@@ -13,11 +14,13 @@ interface Props {
 export function SelectionBar({ count, total, onAll, onClear, children }: Props) {
   return (
     <div className="selbar" role="toolbar" aria-label="Picked rows">
-      <md-icon-button aria-label="Clear the selection" title="Clear" onClick={onClear}>
-        <md-icon>close</md-icon>
-      </md-icon-button>
+      <IconButton aria-label="Clear the selection" title="Clear" onClick={onClear} icon={<Icon>close</Icon>} />
       <b aria-live="polite">{count} selected</b>
-      {count < total && <md-text-button onClick={onAll}>Select all {total}</md-text-button>}
+      {count < total && (
+        <Button variant="text" onClick={onAll}>
+          Select all {total}
+        </Button>
+      )}
       <span className="selbar-a">{children}</span>
     </div>
   );

@@ -11,10 +11,13 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
-button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
-a { color: inherit; }
+/* In a layer under the kit's (see layers.css), so a kit button keeps its own fill, colour and padding. */
+@layer reset {
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+  a { color: inherit; }
+  :is(button, a):focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+}
 /* Buttons that carry an md-focus-ring draw their own. */
-:is(button, a):focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 :is(button, a):has(> md-focus-ring):focus-visible { outline: none; }
 h1, h2, h3, h4, p { margin: 0; }
 .num { font-variant-numeric: tabular-nums; }
@@ -90,22 +93,9 @@ md-filled-text-field[type="textarea"] { resize: vertical; border-radius: 16px; -
 }
 .fld.compact { margin-bottom: 0; }
 .fld.compact:has(md-filled-select) { min-width: 200px; }
-md-filled-button.wide { width: 100%; margin-top: 8px; }
-md-filled-button.danger { --md-filled-button-container-color: var(--md-sys-color-error); --md-filled-button-label-text-color: var(--md-sys-color-on-error); }
-.confirm-m { margin: 0; color: var(--text); }
-md-text-button.danger {
-  --md-text-button-label-text-color: var(--md-sys-color-error);
-  --md-text-button-hover-label-text-color: var(--md-sys-color-error);
-  --md-text-button-focus-label-text-color: var(--md-sys-color-error);
-  --md-text-button-pressed-label-text-color: var(--md-sys-color-error);
-  --md-text-button-hover-state-layer-color: var(--md-sys-color-error);
-  --md-text-button-pressed-state-layer-color: var(--md-sys-color-error);
-}
-/* Flat buttons stay flat: Material lifts filled and tonal buttons on hover, which reads as a glitch here. */
-md-filled-button, md-filled-tonal-button {
-  --md-filled-button-hover-container-elevation: 0; --md-filled-button-focus-container-elevation: 0; --md-filled-button-pressed-container-elevation: 0;
-  --md-filled-tonal-button-hover-container-elevation: 0; --md-filled-tonal-button-focus-container-elevation: 0; --md-filled-tonal-button-pressed-container-elevation: 0;
-}
+.ydw-button.wide { width: 100%; margin-top: 8px; }
+/* A filled button stays flat when hovered. */
+:is(.ydw-button-filled, .ydw-button-tonal):hover:not(:disabled) { box-shadow: none; }
 
 .spinner { display: inline-block; flex: none; }
 .spinner.loading { display: block; margin: 96px auto; }
@@ -279,7 +269,7 @@ td.rowacts { padding-block: 0; }
 :is(.dt, .rowcards) .act.in { background: var(--gainbg); color: var(--md-sys-color-on-primary-container); }
 :is(.dt, .rowcards) .act.out { background: var(--lossbg); color: var(--md-sys-color-on-error-container); }
 .dt td.rowacts { width: 1%; text-align: right; }
-.dt td.rowacts md-icon-button { --md-icon-button-icon-color: var(--text3); --md-icon-button-hover-icon-color: var(--text); --md-icon-button-icon-size: 1.25rem; }
+.dt td.rowacts .ydw-icon-button { color: var(--text3); --icon: 1.25rem; }
 td:has(> .compact), td:has(> md-checkbox) { padding-block: 6px; }
 
 .fields2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -330,22 +320,22 @@ md-dialog:not(:has(.dlg-f)) .dlg-b { padding-bottom: 24px; }
 .dlg-f .l { margin-right: auto; font-size: 0.8125rem; color: var(--text2); }
 /* On a phone a footer's buttons share the row, and one alone fills it. */
 @media (max-width: 37.5em) {
-  .dlg-f > md-text-button, .dlg-f > md-filled-button, .dlg-f > md-filled-tonal-button, .dlg-f > md-outlined-button { flex: 1 1 auto; }
+  .dlg-f > .ydw-button { flex: 1 1 auto; }
   .dlg-f > span.l:not(:empty) { flex-basis: 100%; }
   .dlg-f > span.l:empty { display: none; }
 }
 .band { display: flex; gap: 12px; align-items: center; border-radius: 16px; background: var(--surface); color: var(--text); padding: 12px 12px 12px 16px; font-size: 0.8125rem; }
 .band.note { background: var(--note); color: var(--noteink); }
 /* A green tonal button clashes on the blue note, so there it is drawn in the note's own ink. */
-:is(.band.note, .sugg) md-filled-tonal-button { --md-filled-tonal-button-container-color: var(--noteink); --md-filled-tonal-button-label-text-color: var(--note); --md-filled-tonal-button-hover-label-text-color: var(--note); --md-filled-tonal-button-focus-label-text-color: var(--note); --md-filled-tonal-button-pressed-label-text-color: var(--note); --md-filled-tonal-button-hover-state-layer-color: var(--note); --md-filled-tonal-button-pressed-state-layer-color: var(--note); --md-filled-tonal-button-icon-color: var(--note); --md-filled-tonal-button-hover-icon-color: var(--note); --md-filled-tonal-button-focus-icon-color: var(--note); --md-filled-tonal-button-pressed-icon-color: var(--note); }
+:is(.band.note, .sugg) .ydw-button-tonal { --md-sys-color-secondary-container: var(--noteink); --md-sys-color-on-secondary-container: var(--note); }
 .band > .ms { font-size: 1.25rem; flex: none; }
 .band p { flex: 1; min-width: 0; }
 .band b { display: block; font-size: 0.875rem; font-weight: 650; }
 @media (max-width: 37.5em) {
   .band { flex-wrap: wrap; align-items: start; padding-right: 16px; }
   .band p { flex-basis: calc(100% - 32px); }
-  .band > :is(md-filled-button, md-filled-tonal-button, md-outlined-button, md-text-button) { width: 100%; }
-  .band > md-text-button { order: 1; }
+  .band > .ydw-button { width: 100%; }
+  .band > .ydw-button-text { order: 1; }
 }
 .part { display: flex; flex-direction: column; gap: 16px; }
 .part-h { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 0.9375rem; }
@@ -431,12 +421,12 @@ md-dialog:not(:has(.dlg-f)) .dlg-b { padding-bottom: 24px; }
 .empty > .ms { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-size: 1.75rem; margin-bottom: 6px; background: var(--surface); color: var(--text2); }
 .empty > b { font-size: 0.9375rem; font-weight: 600; }
 .empty > p { font-size: 0.8125rem; color: var(--text2); max-width: 300px; }
-.empty > :is(md-filled-button, md-filled-tonal-button) { margin-top: 10px; }
+.empty > :is(.ydw-button-filled, .ydw-button-tonal) { margin-top: 10px; }
 .empty.inline { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 4px 0; text-align: left; color: var(--text2); }
 .empty.inline > .ms { width: auto; height: auto; margin: 0; background: none; border-radius: 0; }
 .empty.inline > b { font-size: inherit; font-weight: inherit; }
 
-.secret { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px 0 16px; border-radius: 20px; background: var(--md-sys-color-surface-container-highest); --md-icon-button-state-layer-height: 32px; --md-icon-button-state-layer-width: 32px; --md-icon-button-icon-size: 1.125rem; }
+.secret { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px 0 16px; border-radius: 20px; background: var(--md-sys-color-surface-container-highest); }
 .secret > .ms { font-size: 1.125rem; color: var(--text2); }
 .secret .v { flex: 1; min-width: 0; font-size: 0.875rem; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -547,7 +537,7 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .adder { margin-top: 12px; padding: 20px 20px 16px; border-radius: 20px; background: var(--md-sys-color-surface-container); }
 .adder .fld { margin-bottom: 14px; }
 .more { margin-top: 4px; }
-.more > md-text-button { margin-left: -12px; }
+.more > .ydw-button-text { margin-left: -12px; }
 .more-b { padding-top: 8px; }
 .inline-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .inline-add .fld { width: auto; flex: 0 1 260px; }
@@ -643,10 +633,9 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .kh { display: none; align-self: center; font-size: 0.6875rem; color: var(--text3); white-space: nowrap; margin-right: 4px; }
 .compose.typing .kh { display: inline; }
 kbd { font: 600 0.625rem/1 var(--sans); padding: 2px 5px; border-radius: 5px; background: var(--surface2); color: var(--text2); box-shadow: inset 0 -1px 0 var(--edge); }
-.compose .send { border-radius: 50%; background: var(--accent); --md-icon-button-icon-color: var(--accent-ink); --md-icon-button-hover-icon-color: var(--accent-ink); --md-icon-button-focus-icon-color: var(--accent-ink); --md-icon-button-pressed-icon-color: var(--accent-ink); }
+.compose .send { flex: none; }
 .chat-err { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-radius: 16px; background: var(--surface2); color: var(--text2); }
 .chat-err .t { flex: 1; min-width: 0; }
-.compose .send[disabled] { background: color-mix(in srgb, var(--text) 10%, transparent); }
 
 .mid { display: flex; max-width: 240px; white-space: nowrap; }
 .mid > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -698,8 +687,8 @@ kbd { font: 600 0.625rem/1 var(--sans); padding: 2px 5px; border-radius: 5px; ba
 .selbar { display: flex; align-items: center; gap: 8px; min-height: 56px; margin-bottom: 16px; padding: 4px 8px 4px 4px; border-radius: 16px; background: var(--pc); color: var(--on-pc); }
 .selbar b { font-weight: 650; }
 .selbar-a { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.selbar md-text-button { --md-text-button-label-text-color: var(--on-pc); --md-text-button-icon-color: var(--on-pc); --md-text-button-hover-label-text-color: var(--on-pc); --md-text-button-hover-icon-color: var(--on-pc); --md-text-button-focus-label-text-color: var(--on-pc); --md-text-button-focus-icon-color: var(--on-pc); --md-text-button-pressed-label-text-color: var(--on-pc); --md-text-button-pressed-icon-color: var(--on-pc); }
-.selbar md-icon-button { --md-icon-button-icon-color: var(--on-pc); --md-icon-button-hover-icon-color: var(--on-pc); }
+.selbar .ydw-button-text { --md-sys-color-primary: var(--on-pc); }
+.selbar .ydw-icon-button { color: var(--on-pc); }
 @media (max-width: 37.5em) {
   /* The bar moves below its rows so it can stick to the bottom of the screen while they scroll; 96px clears the bottom navigation. */
   .card:has(> .selbar) { display: flex; flex-direction: column; }

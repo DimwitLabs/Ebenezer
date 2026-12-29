@@ -1,3 +1,4 @@
+import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { composing } from "./Fields";
@@ -96,7 +97,7 @@ export function FollowUps({ questions, onAsk }: { questions: string[]; onAsk: (q
     <div className="follow-ups">
       {questions.map((q) => (
         <md-assist-chip key={q} label={q} title={q} onClick={() => onAsk(q)}>
-          <md-icon slot="icon">subdirectory_arrow_right</md-icon>
+          <Icon slot="icon">subdirectory_arrow_right</Icon>
         </md-assist-chip>
       ))}
     </div>
@@ -122,7 +123,11 @@ export function ChatError({ text, action }: { text: string; action?: { label: st
         info
       </span>
       <span className="t">{text}</span>
-      {action && <md-text-button onClick={action.onClick}>{action.label}</md-text-button>}
+      {action && (
+        <Button variant="text" onClick={action.onClick}>
+          {action.label}
+        </Button>
+      )}
     </div>
   );
 }
@@ -239,9 +244,7 @@ export default function Chat({ className = "", fresh, started, stage, children, 
         <span className="kh">
           <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line
         </span>
-        <md-icon-button type="submit" className="send" disabled={!draft.trim() || busy} aria-label="Send" title="Send (Enter)">
-          <md-icon>arrow_upward</md-icon>
-        </md-icon-button>
+        <IconButton type="submit" variant="filled" className="send" disabled={!draft.trim() || busy} aria-label="Send" title="Send (Enter)" icon={<Icon>arrow_upward</Icon>} />
       </form>
     </div>
   );

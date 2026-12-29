@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 type Props = {
@@ -13,10 +14,9 @@ export function Adder({ label, open: given, onOpenChange, onSubmit, children }: 
   const close = () => set(false);
   if (!open)
     return (
-      <md-text-button className="adder-b" onClick={() => set(true)}>
-        <md-icon slot="icon">add</md-icon>
+      <Button variant="text" className="adder-b" onClick={() => set(true)} icon={<Icon>add</Icon>}>
         {label}
-      </md-text-button>
+      </Button>
     );
   if (onSubmit) {
     const submit = (e: FormEvent) => {

@@ -1,3 +1,4 @@
+import { Button, Icon } from "@dimwitlabs/youdimwit";
 import type { ReactNode } from "react";
 
 interface Props {
@@ -20,22 +21,25 @@ export function DialogActions({ note, remove, onBack, onCancel, cancel = "Cancel
     <>
       {note !== undefined && <span className="l">{note}</span>}
       {remove && (
-        <md-text-button className="danger l" onClick={remove.onClick}>
+        <Button variant="text" className="l" tone="danger" onClick={remove.onClick}>
           {remove.label}
-        </md-text-button>
+        </Button>
       )}
       {onBack && (
-        <md-text-button onClick={onBack} disabled={busy}>
+        <Button variant="text" onClick={onBack} disabled={busy}>
           Back
-        </md-text-button>
+        </Button>
       )}
-      {onCancel && <md-text-button onClick={onCancel}>{cancel}</md-text-button>}
+      {onCancel && (
+        <Button variant="text" onClick={onCancel}>
+          {cancel}
+        </Button>
+      )}
       {children}
       {label && (
-        <md-filled-button className={danger ? "danger" : undefined} onClick={onClick} disabled={busy || disabled}>
-          {icon && <md-icon slot="icon">{icon}</md-icon>}
+        <Button tone={danger ? "danger" : undefined} onClick={onClick} disabled={busy || disabled} icon={icon && <Icon>{icon}</Icon>}>
           {label}
-        </md-filled-button>
+        </Button>
       )}
     </>
   );

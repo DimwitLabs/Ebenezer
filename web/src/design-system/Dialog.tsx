@@ -1,3 +1,4 @@
+import { Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MdDialog } from "@material/web/dialog/dialog.js";
@@ -55,9 +56,7 @@ export default function Dialog({ title, icon, onClose, narrow, small, tone, step
       <div slot="headline" className="dlg-h">
         {icon && <IconBadge icon={icon} size={44} tone={tone ?? "pc"} />}
         <span className="dlg-t">{title}</span>
-        <md-icon-button onClick={() => ref.current?.close()} aria-label="Close">
-          <md-icon>close</md-icon>
-        </md-icon-button>
+        <IconButton onClick={() => ref.current?.close()} aria-label="Close" icon={<Icon>close</Icon>} />
       </div>
       <div slot="content" className="dlg-b">
         {steps && (

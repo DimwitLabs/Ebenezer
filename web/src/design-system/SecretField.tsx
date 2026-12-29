@@ -1,3 +1,4 @@
+import { Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import { useConfirm } from "./Confirm";
@@ -33,18 +34,16 @@ export default function SecretField({ label, state, value, onChange, onRemove, d
           <span className="v">Saved, hidden</span>
           {!disabled && (
             <>
-              <md-icon-button onClick={() => setReplacing(true)} aria-label={`Replace the ${label.toLowerCase()}`} title="Replace">
-                <md-icon>edit</md-icon>
-              </md-icon-button>
-              <md-icon-button
+              <IconButton size="xs" onClick={() => setReplacing(true)} aria-label={`Replace the ${label.toLowerCase()}`} title="Replace" icon={<Icon>edit</Icon>} />
+              <IconButton
+                size="xs"
                 onClick={async () =>
                   (await confirm({ title: `Remove the saved ${label.toLowerCase()}?`, message: "Anything that uses it stops working until a new one is saved.", action: "Remove" })) && onRemove()
                 }
                 aria-label={`Remove the ${label.toLowerCase()}`}
                 title="Remove"
-              >
-                <md-icon>delete</md-icon>
-              </md-icon-button>
+                icon={<Icon>delete</Icon>}
+              />
             </>
           )}
         </div>

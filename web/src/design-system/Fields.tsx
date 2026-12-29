@@ -87,12 +87,12 @@ interface SelectProps {
   "aria-label"?: string;
 }
 
-// shortcut: the kit's Select has no soft variant, so its soft styles are borrowed and its inner label hidden; drop the cast and the label once it has one.
+// The kit's label is text only, so ours, which can carry an info mark, shows instead and the kit's is hidden.
 export function Select({ label, value, options, onChange, disabled, className, info, "aria-label": ariaLabel }: SelectProps) {
   return (
     <div className={`fld${className ? ` ${className}` : ""}`}>
       {label && <Label text={label} info={info} />}
-      <KitSelect label={label ?? ariaLabel ?? ""} variant={"soft" as "filled"} value={value} options={options} onChange={onChange} disabled={disabled} />
+      <KitSelect label={label ?? ariaLabel ?? ""} variant="soft" value={value} options={options} onChange={onChange} disabled={disabled} />
     </div>
   );
 }

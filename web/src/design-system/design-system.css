@@ -50,7 +50,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .fld { width: 100%; min-width: 0; margin-bottom: 16px; }
 .fld.bare > .ydw-field-label { display: none; }
 .fld .ydw-select { min-width: 0; width: 100%; }
-.fld .ydw-select .ydw-field-box .ydw-field-label { display: none; }
+.fld .ydw-select .ydw-field-label { display: none; }
 .flabel { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; padding-inline: 4px; font: var(--md-sys-typescale-label-medium-weight) var(--md-sys-typescale-label-medium-size) / var(--md-sys-typescale-label-medium-line-height) var(--md-sys-typescale-label-medium-font); letter-spacing: var(--md-sys-typescale-label-medium-tracking); color: var(--md-sys-color-on-surface-variant); }
 .ydw-field-label > .flabel { margin: 0; padding: 0; }
 .info { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -4px 0; vertical-align: middle; border-radius: 50%; color: var(--text3); outline: none; }

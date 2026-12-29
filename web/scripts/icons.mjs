@@ -4,6 +4,8 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { kitIcons } from "@dimwitlabs/youdimwit";
+
 const web = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = join(web, "..");
 const out = join(web, "src/design-system/icons.woff2");
@@ -25,7 +27,7 @@ function walk(dir) {
   });
 }
 
-const used = new Set();
+const used = new Set(kitIcons);
 for (const file of [join(web, "src"), join(repo, "internal"), join(repo, "docs/src")].flatMap(walk)) {
   for (const m of readFileSync(file, "utf8").matchAll(/["'`>]\s*([a-z0-9_]+)\s*["'`<]/g)) if (known.has(m[1])) used.add(m[1]);
 }

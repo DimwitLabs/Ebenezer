@@ -2,6 +2,7 @@ import "@fontsource-variable/roboto-flex/wdth.css";
 import "@fontsource-variable/bricolage-grotesque/standard.css";
 import "./design-system/layers.css";
 import "@dimwitlabs/youdimwit/styles.css";
+import "./design-system/skin.css";
 import "./design-system/design-system.css";
 import "./styles.css";
 

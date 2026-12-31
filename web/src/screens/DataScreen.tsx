@@ -1,5 +1,5 @@
-import { Button, Checkbox, DataTable, Icon, IconButton, SectionCard } from "@dimwitlabs/youdimwit";
-import { useEffect, useRef, useState } from "react";
+import { Button, DataTable, Icon, IconButton, SectionCard, type Column } from "@dimwitlabs/youdimwit";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import ChangeRowsDialog from "../components/ChangeRowsDialog";
@@ -7,24 +7,21 @@ import Counts from "../components/Counts";
 import ImportDialog from "../components/ImportDialog";
 import { Badge } from "../design-system/Badge";
 import { Band } from "../design-system/Band";
-import { CardHead } from "../design-system/CardHead";
 import { useConfirm } from "../design-system/Confirm";
 import { PageHead } from "../design-system/PageHead";
 import { Item } from "../design-system/Item";
 import { align, FieldValue, shownFields } from "../design-system/FieldCell";
 import { Middle } from "../design-system/Middle";
-import { RowCards, type RowCard } from "../design-system/RowCards";
-import { SelectionBar } from "../design-system/SelectionBar";
 import { Tile } from "../design-system/Tile";
 import RowDialog from "../components/RowDialog";
 import SectionDialog from "../components/SectionDialog";
 import StatementDialog from "../components/StatementDialog";
 import { useSnack } from "../design-system/Snack";
 import TemplateDialog from "../components/TemplateDialog";
-import { del, post, type Holding, type Import, type Row, type Section, type SpendImport, type Template } from "../lib/api";
+import { del, post, type Field, type Holding, type Import, type Row, type Section, type SpendImport, type Template } from "../lib/api";
 import { ago, andList, date, money, nameCase, plural, qty, toNumber } from "../lib/format";
 import { howFilled } from "../lib/rows";
-import { useLoad, usePhone } from "../lib/hooks";
+import { useLoad } from "../lib/hooks";
 import { useGrouped, usePortfolio, useSession } from "../lib/session";
 
 type Open = { kind: "import" } | { kind: "statement" } | { kind: "row"; row: Row | null } | { kind: "section"; section: Section | null } | null;
@@ -37,12 +34,13 @@ interface RowsProps {
   reload: () => void;
   onEdit: (r: Row) => void;
   picked: Set<string>;
-  onPick: (ids: string[], on: boolean) => void;
+  onPicked: (next: Set<string>) => void;
+  /** What to do with the picked rows. */
+  actions: ReactNode;
 }
 
-function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
+function Rows({ section, rows, reload, onEdit, picked, onPicked, actions }: RowsProps) {
   const say = useSnack();
-  const phone = usePhone();
   const [shown, setShown] = useState(PAGE);
   const [confirm, confirming] = useConfirm();
   if (!rows) return null;
@@ -59,55 +57,58 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
   const tag = cols.find((f) => f.type === "choice");
   const trade = byKey("quantity") && byKey("price");
   const figure = byKey(lead) ?? byKey("amount") ?? (trade ? undefined : cols.find((f) => f.type === "money"));
-  const rest = cols.filter((f) => f !== title && f !== when && f !== tag && f !== figure && !(trade && (f.key === "quantity" || f.key === "price")));
   // A balance is what you set on its day; what it stands at after the spends paid from it since is shown under it, as every total counts it. A phone has room for the figure alone.
-  const now = (r: Row) => {
+  const now = (r: Row, brief?: boolean) => {
     const set = toNumber(String(r.data.balance ?? ""));
-    return r.spent && set !== null ? <span className="sm">{`${money(set - r.spent)} now${phone ? "" : `, after ${money(r.spent)} spent`}`}</span> : null;
+    return r.spent && set !== null ? <span className="sm">{`${money(set - r.spent)} now${brief ? "" : `, after ${money(r.spent)} spent`}`}</span> : null;
   };
-  const card = (r: Row): RowCard => {
+  const show = (f: Field, r: Row) => <FieldValue field={f} row={r.data} fields={section.fields} />;
+  // Quantity and price make one figure on a card, which the quantity's column carries.
+  const worth = (r: Row) => {
     const q = toNumber(String(r.data.quantity ?? ""));
     const pr = toNumber(String(r.data.price ?? ""));
-    return {
-      key: r.id,
-      pick: section.grouped ? undefined : { on: picked.has(r.id), label: `Select ${String(r.data[title.key] ?? "row")}`, toggle: () => onPick([r.id], !picked.has(r.id)) },
-      title: <FieldValue field={title} row={r.data} fields={section.fields} />,
-      meta: (
-        <>
-          {when && r.data[when.key] ? date(String(r.data[when.key])) : null}
-          {tag && r.data[tag.key] ? <FieldValue field={tag} row={r.data} fields={section.fields} /> : null}
-        </>
-      ),
-      figure: trade ? (
-        q !== null && pr !== null ? (
+    return q !== null && pr !== null ? (
+      <Figure
+        value={money(q * pr)}
+        sub={
           <>
-            <b>{money(q * pr)}</b>
-            <span className="sm">
-              {qty(q)} × <FieldValue field={byKey("price")!} row={r.data} fields={section.fields} />
-            </span>
+            {qty(q)} × {show(byKey("price")!, r)}
           </>
-        ) : null
-      ) : figure ? (
-        <b>
-          {figure.type === "money" && r.data[figure.key] ? "₹" : ""}
-          <FieldValue field={figure} row={r.data} fields={section.fields} />
-          {figure.key === "balance" && now(r)}
-        </b>
-      ) : null,
-      details: rest.map((f) => [f.label, <FieldValue key={f.key} field={f} row={r.data} fields={section.fields} />]),
-      actions: section.grouped ? null : (
-        <>
-          <Button variant="text" onClick={() => onEdit(r)} icon={<Icon>edit</Icon>}>
-            Edit
-          </Button>
-          <Button variant="text" onClick={() => remove(r)} icon={<Icon>delete</Icon>}>
-            Delete
-          </Button>
-        </>
-      ),
-    };
+        }
+      />
+    ) : null;
   };
-  const all = list.every((r) => picked.has(r.id));
+  const column = (f: Field): Column<Row> => ({
+    key: f.key,
+    header: f.label,
+    numeric: align(f) === "num",
+    cell: (r) => (
+      <div className={f.key === lead ? "lead" : undefined}>
+        {show(f, r)}
+        {f.key === "balance" && now(r)}
+      </div>
+    ),
+    ...(f === title
+      ? { role: "title", card: (r) => show(f, r) }
+      : f === when || f === tag
+        ? { role: "meta", card: (r) => (r.data[f.key] ? (f === when ? date(String(r.data[f.key])) : show(f, r)) : null) }
+        : trade && f.key === "quantity"
+          ? { role: "value", card: worth }
+          : trade && f.key === "price"
+            ? { role: "none" }
+            : f === figure
+              ? {
+                  role: "value",
+                  card: (r) => (
+                    <b>
+                      {f.type === "money" && r.data[f.key] ? "₹" : ""}
+                      {show(f, r)}
+                      {f.key === "balance" && now(r, true)}
+                    </b>
+                  ),
+                }
+              : { card: (r) => show(f, r) }),
+  });
   const remove = async (r: Row) => {
     const name = String(r.data[title.key] ?? "").trim() || "This row";
     if (!(await confirm({ title: "Delete This Row?", message: `${name} comes out of ${section.name} and out of every total. This can't be undone.`, action: "Delete" }))) return;
@@ -122,62 +123,48 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
   return (
     <>
       {confirming}
-      {phone ? (
-        <RowCards cards={list.slice(0, shown).map(card)} />
-      ) : (
-        <div className="tw">
-          <table className="dt">
-            <thead>
-              <tr>
-                {!section.grouped && (
-                  <th className="ck">
-                    <Checkbox
-                      checked={all}
-                      indeterminate={!all && list.some((r) => picked.has(r.id))}
-                      aria-label="Select every row"
-                      onChange={() =>
-                        onPick(
-                          list.map((r) => r.id),
-                          !all,
-                        )
-                      }
-                    />
-                  </th>
-                )}
-                {cols.map((f) => (
-                  <th key={f.key} className={align(f)}>
-                    {f.label}
-                  </th>
-                ))}
-                {!section.grouped && <th />}
-              </tr>
-            </thead>
-            <tbody>
-              {list.slice(0, shown).map((r) => (
-                <tr key={r.id} className={picked.has(r.id) ? "on" : undefined}>
-                  {!section.grouped && (
-                    <td className="ck">
-                      <Checkbox checked={picked.has(r.id)} aria-label={`Select ${String(r.data[title.key] ?? "row")}`} onChange={() => onPick([r.id], !picked.has(r.id))} />
-                    </td>
-                  )}
-                  {cols.map((f) => (
-                    <td key={f.key} className={`${align(f)}${f.key === lead ? " lead" : ""}`}>
-                      <FieldValue field={f} row={r.data} fields={section.fields} />
-                      {f.key === "balance" && now(r)}
-                    </td>
-                  ))}
-                  {!section.grouped && (
-                    <td className="rowacts">
+      <DataTable
+        label={section.name}
+        variant="outlined"
+        narrow="cards"
+        rows={list.slice(0, shown)}
+        rowKey={(r) => r.id}
+        columns={[
+          ...cols.map(column),
+          ...(section.grouped
+            ? []
+            : [
+                {
+                  key: "actions",
+                  header: "",
+                  role: "actions" as const,
+                  numeric: true,
+                  width: "1%",
+                  cell: (r: Row) => (
+                    <>
                       <IconButton onClick={() => onEdit(r)} aria-label="Edit row" icon={<Icon>edit</Icon>} />
                       <IconButton onClick={() => remove(r)} aria-label="Delete row" icon={<Icon>delete</Icon>} />
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                    </>
+                  ),
+                  card: (r: Row) => (
+                    <>
+                      <Button variant="text" onClick={() => onEdit(r)} icon={<Icon>edit</Icon>}>
+                        Edit
+                      </Button>
+                      <Button variant="text" onClick={() => remove(r)} icon={<Icon>delete</Icon>}>
+                        Delete
+                      </Button>
+                    </>
+                  ),
+                },
+              ]),
+        ]}
+        selected={section.grouped ? undefined : picked}
+        onSelectedChange={section.grouped ? undefined : onPicked}
+        allKeys={list.map((r) => r.id)}
+        selectAllLabel={(n) => `Select all ${n}`}
+        selectionActions={list.some((r) => picked.has(r.id)) ? actions : undefined}
+      />
       {list.length > shown && (
         <Button variant="text" onClick={() => setShown((n) => n + PAGE)}>
           Show {Math.min(PAGE, list.length - shown)} more of {list.length - shown}
@@ -187,7 +174,7 @@ function Rows({ section, rows, reload, onEdit, picked, onPick }: RowsProps) {
   );
 }
 
-const Figure = ({ value, sub }: { value: string; sub: string }) => (
+const Figure = ({ value, sub }: { value: string; sub: ReactNode }) => (
   <>
     <b>{value}</b>
     <span className="sm">{sub}</span>
@@ -195,7 +182,6 @@ const Figure = ({ value, sub }: { value: string; sub: string }) => (
 );
 
 function Holdings({ holdings, open, onToggle }: { holdings: Holding[]; open: boolean; onToggle: () => void }) {
-  const phone = usePhone();
   const held = holdings.filter((h) => h.quantity > 0);
   if (held.length === 0) return null;
   const name = (h: Holding) => (
@@ -207,32 +193,32 @@ function Holdings({ holdings, open, onToggle }: { holdings: Holding[]; open: boo
     </>
   );
   return (
-    <div className="card">
-      <CardHead
-        title="Worked out from the rows"
-        help="First in, first out. I can't price a holding without an ISIN; add the ISIN or the exchange symbol to its rows."
-        fold={{ open, onToggle, count: held.length, id: "held-b" }}
+    <SectionCard
+      className="card"
+      collapsible
+      toggle="header"
+      title="Worked out from the rows"
+      note="First in, first out. I can't price a holding without an ISIN; add the ISIN or the exchange symbol to its rows."
+      count={held.length.toLocaleString("en-IN")}
+      open={open}
+      onToggle={onToggle}
+    >
+      <DataTable
+        label="Worked out from the rows"
+        variant="outlined"
+        narrow="cards"
+        rows={held}
+        rowKey={(h) => h.key}
+        columns={[
+          { key: "name", header: "Holding", role: "title", cell: name },
+          { key: "isin", header: "ISIN", cell: (h) => h.isin || <Badge tone="bad">none</Badge> },
+          { key: "quantity", header: "Quantity", numeric: true, role: "value", cell: (h) => qty(h.quantity), card: (h) => <Figure value={money(h.cost)} sub={`${qty(h.quantity)} held`} /> },
+          { key: "cost", header: "Cost", numeric: true, cell: (h) => money(h.cost), role: "none" },
+          { key: "realised", header: "Realised", numeric: true, cell: (h) => money(h.realised) },
+          { key: "firstDate", header: "Since", role: "meta", cell: (h) => date(h.firstDate), card: (h) => `Since ${date(h.firstDate)}` },
+        ]}
       />
-      {open && (
-        <div id="held-b">
-          <DataTable
-            label="Worked out from the rows"
-            variant="outlined"
-            narrow="cards"
-            rows={held}
-            rowKey={(h) => h.key}
-            columns={[
-              { key: "name", header: "Holding", role: "title", cell: name },
-              { key: "isin", header: "ISIN", cell: (h) => h.isin || <Badge tone="bad">none</Badge> },
-              { key: "quantity", header: "Quantity", numeric: true, role: "value", cell: (h) => (phone ? <Figure value={money(h.cost)} sub={`${qty(h.quantity)} held`} /> : qty(h.quantity)) },
-              ...(phone ? [] : [{ key: "cost", header: "Cost", numeric: true, cell: (h: Holding) => money(h.cost) }]),
-              { key: "realised", header: "Realised", numeric: true, cell: (h) => money(h.realised) },
-              { key: "firstDate", header: "Since", role: "meta", cell: (h) => (phone ? `Since ${date(h.firstDate)}` : date(h.firstDate)) },
-            ]}
-          />
-        </div>
-      )}
-    </div>
+    </SectionCard>
   );
 }
 
@@ -257,7 +243,7 @@ export default function DataScreen() {
   const [fromImport, setFromImport] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
-  const rowsCard = useRef<HTMLDivElement>(null);
+  const rowsCard = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const st = location.state as { section?: string; action?: "import" | "add"; row?: string } | null;
@@ -308,13 +294,6 @@ export default function DataScreen() {
   const imp = imports.data?.find((i) => i.id === fromImport && i.sectionId === sid && !i.undoneAt);
   const view = rows.data && imp ? rows.data.filter((r) => r.importId === imp.id) : rows.data;
   const sel = (view ?? []).filter((r) => picked.has(r.id)).map((r) => r.id);
-  const pick = (ids: string[], on: boolean) =>
-    setPicked((was) => {
-      const next = new Set(was);
-      for (const id of ids) on ? next.add(id) : next.delete(id);
-      return next;
-    });
-
   const viewImport = (i: Import) => {
     setSelected(i.sectionId);
     setFromImport(i.id);
@@ -413,64 +392,67 @@ export default function DataScreen() {
 
       {section && (
         <div className="set-body gap">
-          <div className="card" ref={rowsCard}>
-            {sel.length > 0 ? (
-              <SelectionBar
-                count={sel.length}
-                total={view?.length ?? 0}
-                onAll={() =>
-                  pick(
-                    (view ?? []).map((r) => r.id),
-                    true,
-                  )
+          <SectionCard
+            ref={rowsCard}
+            className="card"
+            collapsible
+            toggle="header"
+            title={section.name}
+            note={section.description || undefined}
+            count={rows.data?.length.toLocaleString("en-IN")}
+            open={entriesOpen}
+            onToggle={() => toggle(sid)}
+            actions={
+              !section.grouped && (
+                <>
+                  <IconButton onClick={() => setOpen({ kind: "section", section })} aria-label="Edit section" title="Edit section" icon={<Icon>tune</Icon>} />
+                  <Button variant="tonal" onClick={() => setOpen({ kind: "import" })} icon={<Icon>upload</Icon>}>
+                    Import
+                  </Button>
+                  <Button variant="text" onClick={() => setOpen({ kind: "row", row: null })}>
+                    Add by hand
+                  </Button>
+                </>
+              )
+            }
+          >
+            {imp && view && (
+              <Band
+                tone="note"
+                icon="upload_file"
+                title={`${view.length === 1 ? "1 Row" : `${view.length} Rows`} From ${imp.source}`}
+                action={
+                  <Button variant="tonal" onClick={() => undoImport(imp, view.length)} icon={<Icon>undo</Icon>}>
+                    Undo import
+                  </Button>
                 }
-                onClear={() => setPicked(new Set())}
               >
-                <Button onClick={() => setChanging(true)} icon={<Icon>edit</Icon>}>
-                  Change
-                </Button>
-                <Button variant="text" onClick={removePicked} icon={<Icon>delete</Icon>}>
-                  Remove
-                </Button>
-              </SelectionBar>
-            ) : (
-              <CardHead title={section.name} help={section.description} fold={{ open: entriesOpen, onToggle: () => toggle(sid), count: rows.data?.length, id: "rows-b" }}>
-                {!section.grouped && (
-                  <div className="acts secacts">
-                    <IconButton onClick={() => setOpen({ kind: "section", section })} aria-label="Edit section" title="Edit section" icon={<Icon>tune</Icon>} />
-                    <Button variant="tonal" onClick={() => setOpen({ kind: "import" })} icon={<Icon>upload</Icon>}>
-                      Import
-                    </Button>
-                    <Button variant="text" onClick={() => setOpen({ kind: "row", row: null })}>
-                      Add by hand
-                    </Button>
-                  </div>
-                )}
-              </CardHead>
+                Imported {ago(imp.createdAt)}.{" "}
+                <button type="button" className="linkbtn" onClick={() => setFromImport(null)}>
+                  Show every row
+                </button>
+              </Band>
             )}
-            {entriesOpen && (
-              <div id="rows-b">
-                {imp && view && (
-                  <Band
-                    tone="note"
-                    icon="upload_file"
-                    title={`${view.length === 1 ? "1 Row" : `${view.length} Rows`} From ${imp.source}`}
-                    action={
-                      <Button variant="tonal" onClick={() => undoImport(imp, view.length)} icon={<Icon>undo</Icon>}>
-                        Undo import
-                      </Button>
-                    }
-                  >
-                    Imported {ago(imp.createdAt)}.{" "}
-                    <button type="button" className="linkbtn" onClick={() => setFromImport(null)}>
-                      Show every row
-                    </button>
-                  </Band>
-                )}
-                <Rows key={section.id} section={section} rows={view} reload={rows.reload} onEdit={(row) => setOpen({ kind: "row", row })} picked={picked} onPick={pick} />
-              </div>
-            )}
-          </div>
+            <Rows
+              key={section.id}
+              section={section}
+              rows={view}
+              reload={rows.reload}
+              onEdit={(row) => setOpen({ kind: "row", row })}
+              picked={picked}
+              onPicked={setPicked}
+              actions={
+                <>
+                  <Button onClick={() => setChanging(true)} icon={<Icon>edit</Icon>}>
+                    Change
+                  </Button>
+                  <Button variant="text" onClick={removePicked} icon={<Icon>delete</Icon>}>
+                    Remove
+                  </Button>
+                </>
+              }
+            />
+          </SectionCard>
           {holdings && <Holdings holdings={held.data ?? []} open={heldOpen} onToggle={() => toggle(`${sid}:held`)} />}
           {!grouped && (
             <div className="grid">

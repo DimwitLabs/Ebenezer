@@ -69,7 +69,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .prog { margin: -10px 0 14px; }
 
 .chips { margin-bottom: 16px; }
-.ydw-tabs.tabs { margin-bottom: 20px; }
+.tabs { margin-bottom: 20px; }
 
 .head { margin-bottom: 20px; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -103,18 +103,6 @@ h1, h2, h3, h4, p { margin: 0; }
 ::view-transition-group(view) { animation-duration: 0.2s; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
-.card-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; min-height: 40px; }
-.card-h h3 { font-family: var(--brand); font-size: 1.125rem; line-height: 1.5rem; font-weight: var(--brand-weight); letter-spacing: -0.1px; }
-.card-h .help { margin-top: 2px; }
-.ch-t { flex: 0 1 auto; min-width: 0; position: relative; display: flex; align-items: flex-start; gap: 8px; text-align: left; color: inherit; }
-/* The head reaches over the card's padding, so all of a folded card is one target, and it lifts as a whole; its own buttons keep their own hover. */
-.card-h.ch-fold { cursor: pointer; margin: -24px -24px -10px; padding: 24px; border-radius: 28px; }
-.card-h.ch-fold.shut { margin-bottom: -24px; }
-.card:has(> .ch-fold) { transition: box-shadow 0.2s; }
-.card:has(> .ch-fold.shut:hover):not(:has(.acts:hover)) { box-shadow: var(--e2); }
-.ch-c { flex: none; font-size: 1.375rem; line-height: 1.5rem; color: var(--text2); transition: rotate 0.15s; }
-.card-h.shut .ch-c { rotate: -90deg; }
-.ch-n { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; line-height: 1.375rem; vertical-align: 2px; background: var(--surface); color: var(--text2); font-variant-numeric: tabular-nums; }
 .s3 { grid-column: span 3; }
 .s12 { grid-column: span 12; }
 .chart { width: 100%; min-width: 0; height: 280px; }
@@ -146,7 +134,7 @@ th.l, td.l { text-align: left; }
 td { padding: 11px 10px; text-align: right; white-space: nowrap; }
 :is(thead, tfoot) td, tbody tr:not(:last-child) td { border-bottom: 1px solid var(--line); }
 :is(td, .ydw-table th) .nm { display: block; font-weight: 500; line-height: 1.25; }
-:is(td, .rowcards, .ydw-table) .sm { display: block; font-size: 0.75rem; color: var(--text3); }
+:is(td, .ydw-table) .sm { display: block; font-size: 0.75rem; color: var(--text3); }
 td.wrap { white-space: normal; }
 td.rowacts { padding-block: 0; }
 .dt { border-collapse: separate; border-spacing: 0; }
@@ -156,16 +144,16 @@ td.rowacts { padding-block: 0; }
 .dt tbody td { padding: 10px 12px; height: 56px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); font-variant-numeric: tabular-nums; }
 .dt tbody tr:last-child td { border-bottom: 0; }
 .dt tbody tr:hover td { background: color-mix(in srgb, var(--text) 3%, transparent); }
-:is(.dt td, .rowcards, .ydw-table) .nm { font-weight: 600; }
+:is(.dt td, .ydw-table) .nm { font-weight: 600; }
 :is(.dt, .ydw-table table) .ydw-middle { max-width: 320px; }
-.dt td.lead { font-weight: 600; color: var(--text); }
-.dt td.lead .sm { font-weight: 400; }
-:is(.dt, .rowcards) .metal { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: #d4a72c; }
-:is(.dt, .rowcards) .metal.silver { background: #a3abb3; }
-:is(.dt td, .rowcards) .none { color: var(--text3); }
-:is(.dt, .rowcards) .act { display: inline-block; white-space: nowrap; min-width: 4rem; padding: 2px 10px; border-radius: 999px; text-align: center; font-size: 0.75rem; font-weight: 600; line-height: 1.25rem; background: var(--md-sys-color-surface-container-high); color: var(--text2); }
-:is(.dt, .rowcards) .act.in { background: var(--gainbg); color: var(--md-sys-color-on-primary-container); }
-:is(.dt, .rowcards) .act.out { background: var(--lossbg); color: var(--md-sys-color-on-error-container); }
+.ydw-table td .lead { font-weight: 600; }
+.ydw-table td .lead .sm { font-weight: 400; }
+:is(.dt, .ydw-table) .metal { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: #d4a72c; }
+:is(.dt, .ydw-table) .metal.silver { background: #a3abb3; }
+:is(.dt td, .ydw-table) .none { color: var(--text3); }
+:is(.dt, .ydw-table) .act { display: inline-block; white-space: nowrap; min-width: 4rem; padding: 2px 10px; border-radius: 999px; text-align: center; font-size: 0.75rem; font-weight: 600; line-height: 1.25rem; background: var(--md-sys-color-surface-container-high); color: var(--text2); }
+:is(.dt, .ydw-table) .act.in { background: var(--gainbg); color: var(--md-sys-color-on-primary-container); }
+:is(.dt, .ydw-table) .act.out { background: var(--lossbg); color: var(--md-sys-color-on-error-container); }
 .dt td.rowacts { width: 1%; text-align: right; }
 .dt td.rowacts .ydw-icon-button { color: var(--text3); --icon: 1.25rem; --space: 10px; }
 td:has(> .compact), td:has(> .ydw-checkbox) { padding-block: 6px; }
@@ -178,13 +166,14 @@ td:has(> .compact), td:has(> .ydw-checkbox) { padding-block: 6px; }
 .error:not(.ib) { color: var(--md-sys-color-on-error-container); background: var(--lossbg); padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; }
 .switch { position: relative; display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 20px; border-radius: 16px; background: var(--surface); cursor: pointer; margin-bottom: 16px; min-height: 64px; }
 .card .switch, .fold .switch { background: var(--md-sys-color-surface-container); }
+.switch:has(:disabled)::before { opacity: 0; }
 .switch .t { flex: 1; min-width: 0; }
 .switch b { display: block; font-weight: 500; font-size: 0.875rem; line-height: 1.25rem; letter-spacing: normal; }
 .switch .s { font-size: 0.8125rem; line-height: 1.125rem; color: var(--text2); }
 .radio { display: flex; gap: 12px; align-items: flex-start; padding: 8px 4px; cursor: pointer; }
-.radio md-radio { flex: none; margin-top: 2px; }
+.radio .ydw-radio { flex: none; margin: -8px -10px -10px; }
 .radio b { display: block; font-weight: 500; }
-.radio span span { font-size: 0.8125rem; color: var(--text2); }
+.radio > span:not(.ydw-radio) span { font-size: 0.8125rem; color: var(--text2); }
 .frow { display: grid; grid-template-columns: minmax(0, 1fr) 150px 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .frow .fld.compact { min-width: 0; }
 /* The select is 210px wide at least by default and ran under the delete button. */
@@ -204,17 +193,17 @@ html:has(dialog[open]) { overflow: hidden; }
   .ydw-dialog:is(.wide, .narrow) { width: min(1000px, calc(100vw - 32px)); max-width: none; height: fit-content; max-height: min(760px, calc(100dvh - 48px)); }
   .ydw-dialog.narrow { width: min(640px, calc(100vw - 32px)); }
 }
-.ydw-dialog.small { width: min(440px, calc(100vw - 32px)); }
+.ydw-dialog.small { width: min(440px, calc(100vw - 32px)); max-width: none; }
 /* The page's card colour, so the fields and message boxes on it stand out. */
 .ydw-dialog { background: var(--card); }
 .ydw-dialog-footer { align-items: center; }
 .ydw-dialog-body { color: var(--md-sys-color-on-surface); }
-.dlg-b > :last-child:not(dialog) { margin-bottom: 0; }
+.dlg-b > :last-child { margin-bottom: 0; }
 :is(.ydw-dialog-footer, .ydw-dialog-actions) .l { margin-right: auto; }
 :is(.ydw-dialog-footer, .ydw-dialog-actions) span.l { font-size: 0.8125rem; color: var(--text2); }
 /* On a phone a footer's buttons share the row, and one alone fills it. */
 @media (max-width: 37.5em) {
-  .ydw-dialog-footer > .ydw-button { flex: 1 1 auto; }
+  :is(.ydw-dialog-footer, .ydw-dialog-actions) > .ydw-button { flex: 1 1 auto; }
   .ydw-dialog-footer > span.l:not(:empty) { flex-basis: 100%; }
   .ydw-dialog-footer > span.l:empty { display: none; }
 }
@@ -242,7 +231,6 @@ html:has(dialog[open]) { overflow: hidden; }
 
 .folds { display: flex; flex-direction: column; gap: 14px; }
 .fold { scroll-margin-top: 80px; }
-.fold > summary, a.fold { min-height: 76px; }
 .ydw-fold > .ydw-fold-body { padding: 0; color: inherit; }
 .fold-b { padding: 8px 28px 28px; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); padding-top: 22px; }
 .fold-group { margin: 22px 0 2px 8px; }
@@ -269,6 +257,7 @@ html:has(dialog[open]) { overflow: hidden; }
 
 
 .ydw-drop-zone { width: 100%; }
+.dlg-b > .ydw-drop-zone { margin-top: 16px; }
 
 .item { display: flex; align-items: center; gap: 14px; padding: 10px 0; min-height: 60px; }
 .item:where(:has(~ .item)) { border-bottom: 1px solid var(--line); }
@@ -327,11 +316,10 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .inline-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .inline-add .fld { width: auto; flex: 0 1 260px; }
 .fold-b, .adder, .more-b, .under { display: flex; flex-direction: column; gap: 16px; }
-.group { display: flex; flex-direction: column; gap: 6px; }
-:is(.fold-b, .adder, .more-b, .under, .group) > :is(*:not(dialog), .fld, .chips, .switch, .status-row, .icons, .adder-b, .more, .adder) { margin-block: 0; }
+:is(.fold-b, .adder, .more-b, .under, .group > .ydw-field-group-control) > :is(*:not(dialog), .fld, .chips, .switch, .status-row, .icons, .adder-b, .more, .adder) { margin-block: 0; }
 :is(.fold-b, .adder, .more-b, .under) .fld { margin-bottom: 0; }
 :is(.fold-b, .adder, .more-b, .under) :is(.fields2, .fields3) { row-gap: 16px; }
-:is(.fold-b, .adder, .more-b, .under, .group) > .adder-b { align-self: flex-start; }
+:is(.fold-b, .adder, .more-b, .under, .group > .ydw-field-group-control) > .adder-b { align-self: flex-start; }
 /* Some symbols only come solid, so icons on a tone are filled and bare icons outlined. */
 :is(.item-i, .pfi, .ib) { font-variation-settings: "FILL" 1, "opsz" 24, "wght" 400; }
 
@@ -354,6 +342,7 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
 .hlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
 /* A whole row is a big area, so its hover is fainter. */
 :is(.item, .hrow).ydw-state { --md-sys-state-hover-state-layer-opacity: 0.05; }
+:is(.item, .hrow).ydw-state::before { z-index: 1; }
 .hrow { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 12px; text-align: left; font: inherit; color: inherit; }
 .hrow::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
 .av { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.3px; background: var(--sc); color: var(--on-sc); }
@@ -372,19 +361,10 @@ a.item:where(:has(~ .item))::after { content: ""; position: absolute; inset: aut
   .hlist > .hrow:nth-last-child(2):nth-child(odd)::after { display: block; }
 }
 
-.msg { display: flex; gap: 10px; align-items: flex-end; max-width: 100%; }
-.msg.me { justify-content: flex-end; }
-.msg img { width: 30px; height: 30px; flex: none; }
-.bub { max-width: min(640px, 85%); padding: 10px 16px; border-radius: 20px; line-height: 1.55; overflow-wrap: anywhere; }
-.bub p + p { margin-top: 10px; }
-.msg.me .bub { background: var(--pc); color: var(--on-pc); border-bottom-right-radius: 6px; }
-.msg.eb .bub { background: var(--note); color: var(--noteink); border-bottom-left-radius: 6px; }
-.bub.thinking { display: inline-flex; align-items: center; gap: 10px; color: var(--text2); }
 .chat { display: flex; flex-direction: column; min-height: 0; padding: 24px 24px 16px; }
 .msgs { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; margin-right: -18px; padding-right: 12px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 25%, transparent) transparent; }
-.msgs .msg.eb { align-items: flex-start; }
-.eb-b { min-width: 0; max-width: min(640px, 92%); display: flex; flex-direction: column; }
-.eb-b .bub { max-width: 100%; }
+/* The label beside the spinner while a reply is being written. */
+.thinking { display: inline-flex; align-items: center; gap: 10px; color: var(--text2); }
 .follow-ups { align-self: flex-start; display: inline-grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 8px; max-width: 100%; margin-top: 10px; }
 .follow-ups .ydw-chip { --radius: 12px; width: 100%; max-width: 100%; }
 .fnote { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.75rem; color: var(--text3); font-weight: 500; }
@@ -423,42 +403,6 @@ kbd { font: 600 0.625rem/1 var(--sans); padding: 2px 5px; border-radius: 5px; ba
   .ydw-middle, .dt .ydw-middle { max-width: 150px; }
 }
 
-.rowcards { list-style: none; margin: 0 -8px; padding: 0; }
-.rowcards li + li { border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
-.rc-head { -webkit-tap-highlight-color: transparent; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 8px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.rc-main { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
-.rc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.8125rem; color: var(--text2); }
-.rc-fig { text-align: right; font-variant-numeric: tabular-nums; }
-:is(.rc-fig, .ydw-table-card-value) b { font-weight: 600; }
-.rc-chev { font-size: 1.25rem; color: var(--text3); transition: rotate 0.2s; }
-.rowcards li.open .rc-chev { rotate: 180deg; }
-.rowcards li.pick { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; }
-.rowcards li.pick > .rc-body { grid-column: 1 / -1; }
-/* A picked row's tint is inset, so it touches neither the header nor the row next to it. */
-.rowcards li.on, .dt tbody tr.on td { position: relative; z-index: 0; }
-.rowcards li.on::before, .dt tbody tr.on td::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; background: color-mix(in srgb, var(--pc) 45%, transparent); }
-.rowcards li.on::before { border-radius: 12px; }
-.dt tbody tr.on td:first-child::before { border-radius: 12px 0 0 12px; }
-.dt tbody tr.on td:last-child::before { border-radius: 0 12px 12px 0; }
-.ydw-banner + :is(.tw, .rowcards) { margin-top: 16px; }
-.dt th.ck, .dt td.ck { width: 40px; padding-right: 0; }
-.selbar { display: flex; align-items: center; gap: 8px; min-height: 56px; margin-bottom: 16px; padding: 4px 8px 4px 4px; border-radius: 16px; background: var(--pc); color: var(--on-pc); }
-.selbar b { font-weight: 650; }
-.selbar-a { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.selbar .ydw-button-text { --md-sys-color-primary: var(--on-pc); }
-.selbar .ydw-icon-button { color: var(--on-pc); }
-@media (max-width: 37.5em) {
-  /* The bar moves below its rows so it can stick to the bottom of the screen while they scroll; 96px clears the bottom navigation. */
-  .card:has(> .selbar) { display: flex; flex-direction: column; }
-  .selbar { order: 1; position: sticky; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 2; margin: 16px 0 0; flex-wrap: wrap; box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
-  .selbar-a { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; padding: 0 4px 4px 8px; }
-}
-.rc-body { padding: 6px 0 12px; }
-.rc-body dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; padding: 12px 8px; border-radius: 12px; background: color-mix(in srgb, var(--text) 4%, transparent); }
-.rc-body dt { font-size: 0.75rem; color: var(--text3); }
-.rc-body dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
-.rc-acts { display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; }
-.rc-head:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
-@media (prefers-reduced-motion: reduce) { .rc-chev { transition: none; } }
-.rc-fig .sm { font-weight: 400; }
+.ydw-table-card-value b { font-weight: 600; }
+.ydw-banner + :is(.tw, .ydw-table) { margin-top: 16px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

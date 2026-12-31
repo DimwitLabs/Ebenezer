@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Icon, IconButton, StatusLine } from "@dimwitlabs/youdimwit";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { del, post, type Job, type JobRun } from "../lib/api";
@@ -102,11 +102,10 @@ export default function RunNow({ job, onDone, label = "Run now", disabled, icon 
 }
 
 export function Status({ job, fallback, children }: { job?: Job; fallback?: string; children?: ReactNode }) {
-  const tone = !job?.lastRun ? "idle" : job.lastRun.ok === false ? "bad" : "ok";
+  const tone = !job?.lastRun ? "neutral" : job.lastRun.ok === false ? "error" : "success";
   return (
     <div className="status-row">
-      <span className={`okdot${tone === "bad" ? " bad" : tone === "idle" ? " idle" : ""}`} />
-      <span className="help">{job ? lastRunText(job) : (fallback ?? "…")}</span>
+      <StatusLine tone={tone}>{job ? lastRunText(job) : (fallback ?? "…")}</StatusLine>
       {!job?.running && <CatchUp run={job?.lastRun} />}
       {children && <span className="status-a">{children}</span>}
     </div>

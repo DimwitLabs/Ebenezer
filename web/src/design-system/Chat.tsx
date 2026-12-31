@@ -1,4 +1,4 @@
-import { Button, Chip, CircularProgress, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, ChatMessage, Chip, CircularProgress, Icon, IconButton } from "@dimwitlabs/youdimwit";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { composing } from "./Fields";
@@ -35,13 +35,13 @@ export function Said({ text }: { text: string }) {
 
 export function Mine({ text }: { text: string }) {
   return (
-    <div className="msg me">
-      <div className="bub">
-        <Said text={text} />
-      </div>
-    </div>
+    <ChatMessage from="mine">
+      <Said text={text} />
+    </ChatMessage>
   );
 }
+
+const FACE = <img src="/favicon.svg" alt="Ebenezer" />;
 
 // Types the reply out at a steady pace, so even a long answer is done in about a second and a half.
 export function Typed({ text, onDone }: { text: string; onDone?: () => void }) {
@@ -78,16 +78,10 @@ export function Typed({ text, onDone }: { text: string; onDone?: () => void }) {
 // With typing set, text types itself out and children and after wait until it is done.
 export function Theirs({ text, typing = false, onTyped, children, after }: { text?: string; typing?: boolean; onTyped?: () => void; children?: ReactNode; after?: ReactNode }) {
   return (
-    <div className="msg eb">
-      <img src="/favicon.svg" alt="Ebenezer" />
-      <div className="eb-b">
-        <div className="bub">
-          {text && (typing ? <Typed text={text} onDone={onTyped} /> : <Said text={text} />)}
-          {!typing && children}
-        </div>
-        {!typing && after}
-      </div>
-    </div>
+    <ChatMessage from="theirs" avatar={FACE} meta={!typing && after}>
+      {text && (typing ? <Typed text={text} onDone={onTyped} /> : <Said text={text} />)}
+      {!typing && children}
+    </ChatMessage>
   );
 }
 
@@ -106,13 +100,12 @@ export function FollowUps({ questions, onAsk }: { questions: string[]; onAsk: (q
 
 export function Thinking({ label }: { label: string }) {
   return (
-    <div className="msg eb">
-      <img src="/favicon.svg" alt="Ebenezer" />
-      <div className="bub thinking">
+    <ChatMessage from="theirs" avatar={FACE}>
+      <span className="thinking">
         <CircularProgress size={24} aria-label={label} />
         {label}
-      </div>
-    </div>
+      </span>
+    </ChatMessage>
   );
 }
 

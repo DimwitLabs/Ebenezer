@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, Icon, IconButton, StepProgress, type StepProgressStep } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -64,20 +64,22 @@ function nextText(s: Schedule): string {
   return `Next run ${when} ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
-function StepRow({ step, job, state, onDone }: { step: Schedule["steps"][number]; job: Job; state: State; onDone: () => void }) {
+const KIT_STATE = { done: "done", fail: "blocked", run: "active", wait: "pending" } as const;
+
+function stepOf(step: Schedule["steps"][number], job: Job, state: State, onDone: () => void): StepProgressStep {
   const p = job.progress;
-  return (
-    <li className={`st-${state}`}>
-      <Dot state={state} />
-      <div className="l1">
-        <span>{step.label}</span>
-        <span className="acts1">
-          {state !== "run" && state !== "wait" && job.lastRun && job.lastRun.facts.length > 0 && <Facts title={step.label} when={ago(job.lastRun.startedAt)} facts={job.lastRun.facts} />}
-          {state !== "run" && <RunNow job={job} onDone={onDone} icon label={`Run ${step.label} alone`} />}
-        </span>
-      </div>
-      {state === "run" ? (
-        <div className="l2 prog-line">
+  return {
+    label: step.label,
+    state: KIT_STATE[state],
+    actions: state !== "run" && (
+      <>
+        {state !== "wait" && job.lastRun && job.lastRun.facts.length > 0 && <Facts title={step.label} when={ago(job.lastRun.startedAt)} facts={job.lastRun.facts} />}
+        <RunNow job={job} onDone={onDone} icon label={`Run ${step.label} alone`} />
+      </>
+    ),
+    note:
+      state === "run" ? (
+        <div className="prog-line">
           {p && p.total > 0 ? <Progress done={p.done} total={p.total} label={step.label} /> : null}
           <span className="dim">{p?.text ?? "Running now"}</span>
         </div>
@@ -95,9 +97,8 @@ function StepRow({ step, job, state, onDone }: { step: Schedule["steps"][number]
             </>
           )}
         </div>
-      )}
-    </li>
-  );
+      ),
+  };
 }
 
 function ScheduleRow({ s, byName, onAct, onDone }: { s: Schedule; byName: Map<string, Job>; onAct: () => void; onDone: () => void }) {
@@ -160,12 +161,9 @@ function ScheduleRow({ s, byName, onAct, onDone }: { s: Schedule; byName: Map<st
         )}
       </header>
       {open && (
-        <ol className="rsteps">
-          {s.steps.map((st, i) => {
-            const job = jobs[i];
-            return job && <StepRow key={st.job} step={st} job={job} state={states[i]} onDone={onDone} />;
-          })}
-        </ol>
+        <div className="rsteps">
+          <StepProgress aria-label={`${s.label} steps`} steps={s.steps.flatMap((st, i) => (jobs[i] ? [stepOf(st, jobs[i], states[i], onDone)] : []))} />
+        </div>
       )}
     </section>
   );

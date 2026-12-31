@@ -1,8 +1,7 @@
-import { Select as KitSelect, Switch, TextField as KitTextField } from "@dimwitlabs/youdimwit";
+import { Select as KitSelect, Switch, TextField as KitTextField, Tooltip } from "@dimwitlabs/youdimwit";
 import { useState, type ChangeEvent, type FormEvent, type HTMLInputTypeAttribute, type InputHTMLAttributes, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
 
 import { grouped } from "../lib/format";
-import Tip from "./Tip";
 
 // Safari reports isComposing false on the Enter that picks an IME candidate, but still sends keyCode 229 for it.
 export function composing(e: KeyboardEvent) {
@@ -18,13 +17,16 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onC
   rows?: number;
 };
 
+// A real button, so a click on it inside a field's label is not passed on to the field.
 export function Info({ text }: { text: string }) {
   return (
-    <Tip text={text} className="info">
-      <span className="ms" aria-label="More about this">
-        info
-      </span>
-    </Tip>
+    <Tooltip text={text}>
+      <button type="button" className="tip-at info" aria-label="More about this">
+        <span className="ms" aria-hidden="true">
+          info
+        </span>
+      </button>
+    </Tooltip>
   );
 }
 
@@ -46,7 +48,8 @@ export function TextField({ value, onChange, label, className, info, type, rows,
   const [typing, setTyping] = useState(false);
   const field = {
     label: (label && info ? <Label text={label} info={info} /> : (label ?? ariaLabel ?? "")) as string,
-    "aria-label": label ? undefined : ariaLabel,
+    // Named without the info button that sits in its label.
+    "aria-label": label ? info && label : ariaLabel,
     variant: "soft" as const,
     compact: true,
     className: `fld${label ? "" : " bare"}${className ? ` ${className}` : ""}`,
@@ -92,8 +95,17 @@ interface SelectProps {
 export function Select({ label, value, options, onChange, disabled, className, info, "aria-label": ariaLabel }: SelectProps) {
   return (
     <div className={`fld${className ? ` ${className}` : ""}`}>
-      {label && info && <Label text={label} info={info} />}
-      <KitSelect label={label ?? ariaLabel ?? ""} variant="soft" className={!label || info ? "own-label" : undefined} value={value} options={options} onChange={onChange} disabled={disabled} />
+      <KitSelect
+        label={label && info ? <Label text={label} info={info} /> : (label ?? ariaLabel ?? "")}
+        variant="soft"
+        compact
+        aria-label={info && label}
+        className={label ? undefined : "own-label"}
+        value={value}
+        options={options}
+        onChange={onChange}
+        disabled={disabled}
+      />
     </div>
   );
 }

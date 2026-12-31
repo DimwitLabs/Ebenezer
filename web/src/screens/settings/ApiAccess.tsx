@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton } from "@dimwitlabs/youdimwit";
+import { Button, CopyButton, Icon } from "@dimwitlabs/youdimwit";
 import { useState } from "react";
 
 import { Badge } from "../../design-system/Badge";
@@ -65,14 +65,6 @@ function NewToken({ portfolios, onMade, onClose }: { portfolios: Portfolio[]; on
       setBusy(false);
     }
   };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(made!.token);
-      say("Token copied");
-    } catch {
-      say("I couldn't copy it; select it and copy by hand", true);
-    }
-  };
 
   if (made)
     return (
@@ -80,7 +72,15 @@ function NewToken({ portfolios, onMade, onClose }: { portfolios: Portfolio[]; on
         <p className="confirm-m">Copy this token now. I keep only a fingerprint of it, so I can't show it again.</p>
         <div className="tokshow">
           <code>{made.token}</code>
-          <IconButton onClick={() => void copy()} aria-label="Copy the token" title="Copy" icon={<Icon>content_copy</Icon>} />
+          <CopyButton
+            value={made.token}
+            aria-label="Copy the token"
+            title="Copy"
+            copiedLabel=""
+            failedLabel=""
+            onCopied={() => say("Token copied")}
+            onFailed={() => say("I couldn't copy it; select it and copy by hand", true)}
+          />
         </div>
         <p className="help">Send it as the header Authorization: Bearer, followed by the token.</p>
       </Dialog>

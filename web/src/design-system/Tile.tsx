@@ -8,6 +8,7 @@ export function Tile({
   pressed,
   disabled,
   add,
+  stacked,
   onClick,
   children,
 }: {
@@ -17,6 +18,7 @@ export function Tile({
   pressed?: boolean;
   disabled?: boolean;
   add?: boolean;
+  stacked?: boolean;
   onClick: () => void;
   children?: ReactNode;
 }) {
@@ -26,6 +28,7 @@ export function Tile({
       size="s"
       mark="none"
       look={add ? "add" : undefined}
+      layout={stacked ? "stacked" : undefined}
       pressed={pressed}
       disabled={disabled}
       onClick={onClick}

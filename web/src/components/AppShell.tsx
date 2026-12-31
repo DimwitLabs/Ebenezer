@@ -179,6 +179,7 @@ export default function AppShell() {
                   key={p.id}
                   selected={p.id === portfolio?.id}
                   single
+                  check="end"
                   onSelect={() => switchTo(p.id)}
                   icon={
                     <span className="pfi ms" style={{ "--sw": p.color } as CSSProperties}>

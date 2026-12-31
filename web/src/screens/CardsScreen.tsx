@@ -266,7 +266,7 @@ export default function CardsScreen() {
             onEdit={grouped ? undefined : () => setEditing({ card: c })}
           />
         ))}
-        {!grouped && <Tile add icon="add_card" title="Add a card" hint="Its statements and dues, counted from here on" onClick={() => setEditing({ card: null })} />}
+        {!grouped && <Tile add stacked icon="add_card" title="Add a card" hint="Its statements and dues, counted from here on" onClick={() => setEditing({ card: null })} />}
       </div>
       {perks && <PerksDialog card={perks} onClose={() => setPerks(null)} />}
       {importing === "statement" && <StatementUpload onStatement={fromStatement} onClose={() => setImporting(null)} />}

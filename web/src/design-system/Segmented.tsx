@@ -23,8 +23,9 @@ export function Segmented<K extends string>({
     <ButtonGroup connected aria-label={label} className={`seg${className ? ` ${className}` : ""}`}>
       {options.map(([k, l, icon]) => {
         const on = value === k;
+        const sorted = on && desc !== undefined;
         return (
-          <Button key={k} variant="tonal" selected={on} onClick={() => onChange(k)} icon={on && desc !== undefined ? <Icon>{desc ? "arrow_downward" : "arrow_upward"}</Icon> : icon}>
+          <Button key={k} variant="tonal" selected={on} onClick={() => onChange(k)} trailingIcon={sorted} icon={sorted ? <Icon>{desc ? "arrow_downward" : "arrow_upward"}</Icon> : icon}>
             {l}
             {counts?.[k] !== undefined && <i className="seg-n">{counts[k]}</i>}
           </Button>

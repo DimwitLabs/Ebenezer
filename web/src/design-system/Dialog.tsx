@@ -17,7 +17,7 @@ interface Props {
 
 // A form is the kit's full-screen dialog, which fills a phone and floats on wider screens.
 export default function Dialog({ title, icon, onClose, narrow, small, tone, steps, step, footer, children }: Props) {
-  const shared = { open: true, onClose, headline: title, icon: icon && <Icon>{icon}</Icon>, tone };
+  const shared = { open: true, onClose, headline: title, icon: icon && <Icon>{icon}</Icon>, tone, close: "end" as const };
   if (small)
     return (
       <KitDialog {...shared} actions={footer} className="small">

@@ -1,10 +1,10 @@
+import { FieldGroup } from "@dimwitlabs/youdimwit";
 import type { ReactNode } from "react";
 
 export function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="group" role="group" aria-label={label}>
-      <span className="flabel">{label}</span>
+    <FieldGroup className="group" label={label}>
       {children}
-    </div>
+    </FieldGroup>
   );
 }

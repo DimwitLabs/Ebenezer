@@ -87,8 +87,10 @@ export default function PortfolioScreen() {
         aria-label="Sections"
         idBase="sections"
         className="tabs"
-        scrollable
-        flush
+        scrollable="auto"
+        fade
+        arrows
+        activation="manual"
         iconPosition="beside"
         value={String(index)}
         onChange={(id) => {

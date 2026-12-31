@@ -27,9 +27,9 @@ export default function Fold({ id = "", icon, title, summary, badge, to, childre
     </Tag>
   );
 
-  if (to) return <FoldCard className="fold" icon={icon} title={title} summary={summary} badge={tag} href={to} />;
+  if (to) return <FoldCard className="fold" icon={icon} title={title} summary={summary} summaryLines={2} badge={tag} href={to} />;
   return (
-    <FoldCard className="fold" id={id} icon={icon} title={title} summary={summary} badge={tag} open={open} onToggle={setOpen} lazy>
+    <FoldCard className="fold" id={id} icon={icon} title={title} summary={summary} summaryLines={2} badge={tag} open={open} onToggle={setOpen} lazy>
       <div className="fold-b">{children}</div>
     </FoldCard>
   );

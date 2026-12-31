@@ -157,7 +157,12 @@ export function FieldValue({ field, row, fields }: { field: Field; row: Data; fi
   return (
     <>
       {main(field, raw)}
-      {sub && <span className="sm">{sub}</span>}
+      {sub && (
+        <>
+          {" "}
+          <span className="sm">{sub}</span>
+        </>
+      )}
     </>
   );
 }

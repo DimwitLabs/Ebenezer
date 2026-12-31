@@ -1,9 +1,8 @@
-import { Button, Icon, Tag } from "@dimwitlabs/youdimwit";
+import { Tag } from "@dimwitlabs/youdimwit";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 
 const TONE = { ok: "info", bad: "negative", new: "tertiary", on: "positive", warn: "warning" } as const;
 
-// A badge that does something is a small button; one that only says something is a tag.
 export function Badge({
   children,
   icon,
@@ -25,21 +24,25 @@ export function Badge({
   href?: string;
   download?: boolean;
 }) {
-  const glyph = icon ? <Icon>{icon}</Icon> : undefined;
-  if (href)
+  const look = { size: "s", tone: tone ? TONE[tone] : "neutral", icon } as const;
+  if (href || onClick) {
     return (
-      <Button variant="tonal" size="xs" className={`badge ${className}`} icon={glyph} href={href} download={download} title={title} aria-label={title} onClick={onClick}>
+      <Tag
+        {...look}
+        className={`badge ${className}`}
+        href={href}
+        download={download}
+        title={title}
+        aria-label={href ? title : undefined}
+        aria-disabled={disabled || undefined}
+        onClick={disabled ? (e) => e.preventDefault() : onClick}
+      >
         {children}
-      </Button>
+      </Tag>
     );
-  if (onClick)
-    return (
-      <Button variant="tonal" size="xs" className={`badge ${className}`} icon={glyph} title={title} onClick={onClick} disabled={disabled}>
-        {children}
-      </Button>
-    );
+  }
   const tag = (
-    <Tag size="s" tone={tone ? TONE[tone] : "neutral"} icon={icon} className={title ? undefined : `badge ${className}`}>
+    <Tag {...look} className={title ? undefined : `badge ${className}`}>
       {children}
     </Tag>
   );

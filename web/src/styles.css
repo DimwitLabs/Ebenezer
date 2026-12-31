@@ -747,6 +747,9 @@ td.num .fixin { text-align: right; }
 }
 .todnews .item-t b, .todnews .item-t > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 37.5em) {
+  .item.tested { flex-wrap: wrap; row-gap: 4px; }
+  .item.tested .item-t { overflow-wrap: anywhere; }
+  .item.tested .item-a { flex-basis: 100%; padding-left: 42px; }
   .status-row { flex-wrap: wrap; }
   .status-row .ydw-status-line { flex-basis: 100%; }
   .status-a { margin-left: 18px; }

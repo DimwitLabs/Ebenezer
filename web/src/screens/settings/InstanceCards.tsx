@@ -166,6 +166,7 @@ export default function InstanceCards({ inst }: { inst: Inst }) {
         {!editAlerts && view.settings.ntfyUrl ? (
           <>
             <Item
+              className="tested"
               icon="notifications_active"
               title={view.settings.ntfyUrl.replace(/^https?:\/\//, "")}
               detail={auth === "token" ? "Signs in with a token" : auth === "password" ? `Signs in as ${view.settings.ntfyUser}` : "No sign-in"}
@@ -229,6 +230,7 @@ export default function InstanceCards({ inst }: { inst: Inst }) {
         {!editMail && view.settings.smtpHost ? (
           <>
             <Item
+              className="tested"
               icon="outgoing_mail"
               title={view.settings.smtpFrom || view.settings.smtpHost}
               detail={`${view.settings.smtpHost}:${view.settings.smtpPort} · ${view.settings.smtpSecurity === "none" ? "no encryption" : view.settings.smtpSecurity.toUpperCase()}`}

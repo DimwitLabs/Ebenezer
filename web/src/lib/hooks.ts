@@ -51,6 +51,3 @@ export function useMedia(query: string) {
   }, [query]);
   return on;
 }
-
-// Same breakpoint as the CSS phone layout (37.5em).
-export const usePhone = () => useMedia("(max-width: 37.5em)");

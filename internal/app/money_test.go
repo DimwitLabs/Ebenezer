@@ -1,6 +1,9 @@
 package app
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestIndianMoney(t *testing.T) {
 	cases := map[string]string{
@@ -25,21 +28,23 @@ func TestIndianMoney(t *testing.T) {
 }
 
 func TestSpanSaysYearsMonthsAndDays(t *testing.T) {
-	today := Today()
-	ago := func(y, m, d int) int { return int(today.Sub(today.AddDate(-y, -m, -d)).Hours() / 24) }
-	for days, want := range map[int]string{
-		0:             "0 days",
-		1:             "1 day",
-		ago(1, 0, 0):  "1 year",
-		ago(0, 2, 0):  "2 months",
-		ago(6, 10, 0): "6 years and 10 months",
-		ago(2, 0, 1):  "2 years and 1 day",
+	date := func(y, m, d int) time.Time { return time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC) }
+	mid, early := date(2026, 12, 29), date(2027, 1, 2)
+	for _, c := range []struct {
+		from, to time.Time
+		want     string
+	}{
+		{mid, mid, "0 days"},
+		{date(2026, 12, 28), mid, "1 day"},
+		{date(2025, 12, 29), mid, "1 year"},
+		{date(2026, 10, 29), mid, "2 months"},
+		{date(2020, 2, 29), mid, "6 years and 10 months"},
+		{date(2024, 12, 28), mid, "2 years and 1 day"},
+		{date(2020, 2, 21), mid, "6 years, 10 months and 8 days"},
+		{date(2020, 2, 23), early, "6 years, 10 months and 10 days"},
 	} {
-		if got := Span(days); got != want {
-			t.Errorf("Span(%d) = %q, want %q", days, got, want)
+		if got := spanTo(c.to, int(c.to.Sub(c.from).Hours()/24)); got != c.want {
+			t.Errorf("%s to %s = %q, want %q", c.from.Format(time.DateOnly), c.to.Format(time.DateOnly), got, c.want)
 		}
-	}
-	if got := Span(ago(6, 10, 0) + 8); got != "6 years, 10 months and 8 days" {
-		t.Errorf("three parts read %q", got)
 	}
 }

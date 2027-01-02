@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Rupees formats an amount with Indian grouping (1,23,456) and losses in brackets, matching the web app.
@@ -29,8 +30,9 @@ func Short(n float64) string {
 }
 
 // Span counts back from today on the calendar, so the same number of days can read a day differently across a leap year or a short month.
-func Span(days int) string {
-	to := Today()
+func Span(days int) string { return spanTo(Today(), days) }
+
+func spanTo(to time.Time, days int) string {
 	from := to.AddDate(0, 0, -days)
 	y, m, d := to.Year()-from.Year(), int(to.Month())-int(from.Month()), to.Day()-from.Day()
 	if d < 0 {

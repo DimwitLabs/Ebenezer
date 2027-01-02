@@ -7,11 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2027-01-02
+
 ### Changed
 
-- **Colours From The Newer Material Rules:** My colours now come from YouDimwit, the kit I am moving to, which follows Material's newer colour rules. Light mode barely moves. Dark mode is a little darker, the red for errors is stronger, and my note card in dark mode is now a pale card where it was a dark blue one. The page, the cards and the text keep the tones picked by hand.
-
-- **Buttons, Fields And Dialogs From One Kit:** My buttons, fields, dialogs, menus, tabs, chips, switches, checkboxes and the rest are now YouDimwit's, in place of Google's Material web library and my own hand-built ones. They work as before. Forms open as one sheet that fills a phone, the cards in Settings open with a rotating chevron, and a pressed button answers with a soft tint.
+- **One Kit Underneath:** My buttons, fields, dialogs, menus, tabs, tables and the rest are now built on [YouDimwit](https://you.dimwit.me), in place of Google's Material web library and most of my own hand-built ones. My colours and layout stay as they were. Up close, a pressed button answers with a soft tint where it had a ripple, and date fields show your browser's own calendar icon. *If you see nothing has changed, things are working as intended.*
 
 ### Fixed
 
